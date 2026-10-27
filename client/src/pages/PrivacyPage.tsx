@@ -37,19 +37,19 @@ function PrivacyPage() {
 
         <h2>Qué datos recolectamos</h2>
         <p>
-          Al confirmar un pedido te pedimos tu nombre, tu número de WhatsApp y, si elegís delivery,
-          tu dirección. También guardamos el contenido del pedido, la modalidad elegida y las notas
-          que quieras agregar. Los datos del carrito y tus favoritos se guardan solo en tu
+          Al enviar una reserva te pedimos tu nombre, tu número de WhatsApp y, si elegís delivery,
+          tu dirección. También guardamos el contenido de la reserva, la modalidad elegida y las
+          notas que quieras agregar. Los datos del carrito y tus favoritos se guardan solo en tu
           dispositivo.
         </p>
 
         <h2>Para qué los usamos</h2>
         <ul>
-          <li>Gestionar, preparar y entregar tu pedido, y contactarte por él.</li>
-          <li>Llevar un registro de clientes y pedidos del Local.</li>
+          <li>Gestionar, preparar y entregar tu reserva, y contactarte por ella.</li>
+          <li>Llevar un registro de clientes y reservas del Local.</li>
           <li>
-            Solo si lo aceptás de forma expresa y opcional al confirmar el pedido: enviarte
-            novedades y promociones por WhatsApp.
+            Solo si lo aceptás de forma expresa y opcional al enviar la reserva: enviarte novedades
+            y promociones por WhatsApp.
           </li>
         </ul>
         <p>No vendemos tus datos ni los cedemos a terceros con fines propios de ellos.</p>
@@ -71,7 +71,7 @@ function PrivacyPage() {
         <p>
           Podés acceder a tus datos, rectificarlos o actualizarlos, y solicitar su supresión, así
           como retirar en cualquier momento el consentimiento para recibir promociones. Escribinos
-          {contactUrl ? ' por WhatsApp' : ''} indicando el teléfono con el que hiciste el pedido.
+          {contactUrl ? ' por WhatsApp' : ''} indicando el teléfono con el que hiciste la reserva.
         </p>
 
         <div className={styles.legal}>

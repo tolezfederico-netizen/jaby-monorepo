@@ -46,9 +46,9 @@ function readTipHidden(): boolean {
 
 const STATUS_LABELS = {
   pending: 'Pendiente',
-  confirmed: 'Confirmado',
+  confirmed: 'Confirmada',
   in_progress: 'En curso',
-  completed: 'Completado',
+  completed: 'Completada',
 } as const
 
 function formatTime(iso: string | null | undefined): string {
@@ -214,12 +214,12 @@ function DashboardPage() {
       {/* Pedidos del día */}
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Pedidos de hoy
+          Reservas de hoy
           <span className={styles.sectionCount}>{todayOrders.length}</span>
         </h2>
 
         {ordersLoading ? (
-          <p className={styles.loadingText}>Cargando pedidos...</p>
+          <p className={styles.loadingText}>Cargando reservas...</p>
         ) : (
           <div className={styles.statsGrid}>
             <button
@@ -245,7 +245,7 @@ function DashboardPage() {
               </span>
               <span className={styles.statBody}>
                 <span className={styles.statNumber}>{counts.confirmed}</span>
-                <span className={styles.statLabel}>Confirmados</span>
+                <span className={styles.statLabel}>Confirmadas</span>
               </span>
             </button>
             <button
@@ -271,12 +271,12 @@ function DashboardPage() {
               </span>
               <span className={styles.statBody}>
                 <span className={styles.statNumber}>{counts.completed}</span>
-                <span className={styles.statLabel}>Completados</span>
+                <span className={styles.statLabel}>Completadas</span>
               </span>
             </button>
             <div
               className={`${styles.statCard} ${styles.statRevenue}`}
-              title="Suma de pedidos confirmados, en curso y completados"
+              title="Suma de reservas confirmadas, en curso y completadas"
             >
               <span className={styles.statIcon}>
                 <CashIcon size={20} />
@@ -293,15 +293,15 @@ function DashboardPage() {
       <div className={styles.dashboardGrid}>
         <section className={`${styles.section} ${styles.dashboardCard}`}>
           <div className={styles.cardHeading}>
-            <h2 className={styles.sectionTitle}>Últimos pedidos</h2>
+            <h2 className={styles.sectionTitle}>Últimas reservas</h2>
             <button className={styles.textLink} onClick={() => navigate('/orders')}>
               Ver todos
             </button>
           </div>
           {ordersLoading ? (
-            <p className={styles.loadingText}>Cargando pedidos...</p>
+            <p className={styles.loadingText}>Cargando reservas...</p>
           ) : latestOrders.length === 0 ? (
-            <p className={styles.emptyText}>Todavía no hay pedidos.</p>
+            <p className={styles.emptyText}>Todavía no hay reservas.</p>
           ) : (
             <div className={styles.recentOrders}>
               {latestOrders.map((order) => (
@@ -327,15 +327,15 @@ function DashboardPage() {
             </div>
           )}
           <button className={styles.ordersFooterLink} onClick={() => navigate('/orders')}>
-            Ver todos los pedidos →
+            Ver todas las reservas →
           </button>
         </section>
 
         <section className={`${styles.section} ${styles.dashboardCard}`}>
-          <h2 className={styles.sectionTitle}>Pedidos de los últimos 7 días</h2>
+          <h2 className={styles.sectionTitle}>Reservas de los últimos 7 días</h2>
           <div
             className={styles.chart}
-            aria-label="Cantidad de pedidos por día durante los últimos siete días"
+            aria-label="Cantidad de reservas por día durante los últimos siete días"
           >
             {weeklyOrders.map((day) => (
               <div key={day.key} className={styles.chartColumn}>
@@ -361,8 +361,8 @@ function DashboardPage() {
             <span className={styles.quickLinkIcon} aria-hidden="true">
               <OrdersIcon size={20} />
             </span>
-            <span className={styles.quickLinkTitle}>Pedidos</span>
-            <span className={styles.quickLinkDesc}>Ver y gestionar todos los pedidos</span>
+            <span className={styles.quickLinkTitle}>Reservas</span>
+            <span className={styles.quickLinkDesc}>Ver y gestionar todas las reservas</span>
           </button>
           <button className={styles.quickLink} onClick={() => navigate('/products')}>
             <span className={styles.quickLinkIcon} aria-hidden="true">
@@ -384,7 +384,7 @@ function DashboardPage() {
       {showDeactivateConfirm && (
         <ConfirmModal
           title="Desactivar tienda"
-          message="¿Seguro que querés desactivar la tienda? Los clientes no podrán hacer pedidos mientras esté desactivada."
+          message="¿Seguro que querés desactivar la tienda? Los clientes no podrán hacer reservas mientras esté desactivada."
           confirmLabel="Desactivar"
           isDanger={true}
           onConfirm={() => {

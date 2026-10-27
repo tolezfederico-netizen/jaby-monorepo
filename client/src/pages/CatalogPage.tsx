@@ -40,7 +40,7 @@ function ClosedNotice({ reopenTime }: { reopenTime: string | null }) {
       <p className={styles.closedTitle}>Actualmente estamos cerrados</p>
       {reopenTime && (
         <p className={styles.closedSub}>
-          Volvemos a recibir pedidos a partir de las {reopenTime} hs.
+          Volvemos a tomar reservas a partir de las {reopenTime} hs.
         </p>
       )}
     </div>

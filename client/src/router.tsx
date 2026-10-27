@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import CatalogPage from './pages/CatalogPage'
 import CheckoutPage from './pages/CheckoutPage'
 import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function ScrollToTop() {
@@ -30,6 +31,10 @@ export const router = createBrowserRouter([
       {
         path: '/privacidad',
         element: <PrivacyPage />,
+      },
+      {
+        path: '/terminos',
+        element: <TermsPage />,
       },
       {
         path: '*',

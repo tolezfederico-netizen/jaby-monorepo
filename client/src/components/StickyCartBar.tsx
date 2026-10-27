@@ -32,7 +32,7 @@ function StickyCartBar() {
       </span>
       <span className={styles.separator}>·</span>
       <span>{formatPrice(totalPrice)}</span>
-      <span className={styles.action}>Ver pedido</span>
+      <span className={styles.action}>Ver reserva</span>
       <span className={styles.arrow} aria-hidden="true">
         ›
       </span>

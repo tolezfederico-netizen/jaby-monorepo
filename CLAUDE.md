@@ -10,7 +10,7 @@ Nombre comercial actual: **Antojos Ya**. El repo, los paquetes npm y las claves 
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
 - `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
-Rutas: client `/`, `/checkout`. Admin: Dashboard, Pedidos, Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Configuración, Login.
+Rutas: client `/`, `/checkout`, `/privacidad`, `/terminos`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Configuración, Login.
 
 ## Comandos (desde la raíz)
 
@@ -43,6 +43,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - Contenido multimedia (`media_content`): TikTok e Instagram Reels. El oEmbed de TikTok ya no devuelve miniatura: el thumbnail se sube a mano en ambos (`thumbnail_source: 'manual'`); la Edge Function `fetch-media-thumbnail` queda como intento que nunca pisa una miniatura existente. Máx. 10 por plataforma. Destacados: máx. 6 (`MAX_FEATURED_PRODUCTS` en admin; si falla el 5.º/6.º, revisar trigger/constraint en la DB).
 - Banner promocional: editable desde Configuración; el admin usa su propio `hooks/useBanner.ts` (el de la tienda filtra `is_active`).
 - Privacidad (Ley 25.326): checkout informa el uso de datos y tiene checkbox opcional `marketing_consent` (guardado en `customers` con fecha; solo se pone en true, nunca se revoca solo). Política en `/privacidad` (`PrivacyPage.tsx`). Si se agregan datos nuevos o usos nuevos (ej. envío de promociones), actualizar esa página.
+- Lenguaje de reserva (como en Grow): tienda, admin, WhatsApp y Edge Function hablan de **reservas**, nunca de compra, venta ni pedido (tablas, estados y rutas conservan los nombres técnicos `orders`, `pending`…). La reserva no obliga al pago; la compraventa se celebra con el pago y la entrega (local o domicilio). Términos en `/terminos` (`TermsPage.tsx`). Checkout exige "Soy mayor de 18" (bebidas alcohólicas, Ley 24.788; no se guarda) y el footer lleva la leyenda.
 - No agregar librerías de gráficos: el gráfico del Dashboard es CSS/SVG propio.
 - Textos de UI en español rioplatense.
 

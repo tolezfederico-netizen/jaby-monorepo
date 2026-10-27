@@ -98,7 +98,7 @@ function CoverageZonesModal({
             )}
             {hasMinimum && (
               <div className={styles.fact}>
-                <span className={styles.factLabel}>Pedido mínimo</span>
+                <span className={styles.factLabel}>Monto mínimo</span>
                 <strong className={styles.factValue}>{formatPrice(minimumOrder)}</strong>
               </div>
             )}

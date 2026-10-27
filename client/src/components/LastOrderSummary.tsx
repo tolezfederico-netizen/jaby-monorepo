@@ -72,7 +72,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
 
     if (unavailable.length > 0) {
       setRepeatError(
-        `No se pudo repetir el pedido:\n${unavailable.map((item) => `• ${item}`).join('\n')}`
+        `No se pudo repetir la reserva:\n${unavailable.map((item) => `• ${item}`).join('\n')}`
       )
       return
     }
@@ -114,7 +114,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
         <span className={styles.triggerIcon} aria-hidden="true">
           ↺
         </span>
-        <span>Ver mi último pedido</span>
+        <span>Ver mi última reserva</span>
       </button>
 
       {isOpen &&
@@ -133,7 +133,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
                     ↺
                   </span>
                   <div>
-                    <h2 id="last-order-title">Tu último pedido</h2>
+                    <h2 id="last-order-title">Tu última reserva</h2>
                     <p className={styles.subtitle}>
                       {modality} · {confirmedAt}
                     </p>
@@ -183,7 +183,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
               )}
 
               <button type="button" className={styles.repeatButton} onClick={repeatOrder}>
-                Repetir pedido
+                Repetir reserva
               </button>
             </section>
           </div>,
