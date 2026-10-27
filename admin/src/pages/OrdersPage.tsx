@@ -754,7 +754,7 @@ function OrdersPage() {
               className={`${styles.filterBtn} ${filterStatus === 'all' ? styles.filterBtnActive : ''}`}
               onClick={() => handleStatusFilterChange('all')}
             >
-              Todos
+              Todas
               <span className={`${styles.filterCount} ${styles.filterCount_all}`}>
                 {counts?.active ?? activeOrders.length}
               </span>
