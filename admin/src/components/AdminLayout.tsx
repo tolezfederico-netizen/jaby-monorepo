@@ -14,7 +14,7 @@ import styles from './AdminLayout.module.css'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', exact: true, Icon: DashboardIcon },
-  { to: '/orders', label: 'Pedidos', exact: false, Icon: OrdersIcon },
+  { to: '/orders', label: 'Reservas', exact: false, Icon: OrdersIcon },
   { to: '/products', label: 'Productos', exact: false, Icon: ProductsIcon },
   { to: '/categories', label: 'Categorías', exact: false, Icon: CategoriesIcon },
   { to: '/contenido-multimedia', label: 'Contenido Multimedia', exact: false, Icon: MediaIcon },

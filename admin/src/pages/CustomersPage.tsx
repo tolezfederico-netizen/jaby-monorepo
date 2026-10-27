@@ -61,12 +61,12 @@ function exportToExcel(customers: CustomerType[], fileName: string) {
   const headers = [
     'Nombre',
     'Teléfono',
-    'Pedidos realizados',
+    'Reservas realizadas',
     'Última modalidad',
     'Última dirección',
     'Historial de direcciones',
-    'Primer pedido',
-    'Último pedido',
+    'Primera reserva',
+    'Última reserva',
     'Acepta promociones',
   ]
 
@@ -197,7 +197,7 @@ function CustomerCard({ customer, onClick }: CustomerCardProps) {
         </span>
       </div>
       <span className={styles.totalOrders}>
-        {customer.total_orders} pedido{customer.total_orders !== 1 ? 's' : ''}
+        {customer.total_orders} reserva{customer.total_orders !== 1 ? 's' : ''}
       </span>
     </div>
   )
@@ -220,7 +220,8 @@ function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
           <div className={styles.dialogTitleBlock}>
             <h2 className={styles.dialogTitle}>{customer.name}</h2>
             <span className={styles.dialogSubtitle}>
-              {customer.total_orders} pedido{customer.total_orders !== 1 ? 's' : ''} realizados
+              {customer.total_orders} reserva{customer.total_orders !== 1 ? 's' : ''} realizada
+              {customer.total_orders !== 1 ? 's' : ''}
             </span>
           </div>
           <button className={styles.closeButton} onClick={onClose} aria-label="Cerrar">
@@ -293,7 +294,7 @@ function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
             <span className={styles.value}>
               {customer.marketing_consent
                 ? 'Aceptó recibir novedades y promociones (confirmalo por WhatsApp antes del primer envío)'
-                : 'No aceptó (solo contactar por sus pedidos)'}
+                : 'No aceptó (solo contactar por sus reservas)'}
             </span>
           </div>
 
@@ -302,11 +303,11 @@ function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
             <div className={styles.timestamps}>
               <div className={styles.timestampRow}>
                 <span className={styles.timestampDot} />
-                <span>Primer pedido: {formatDate(customer.first_seen_at)}</span>
+                <span>Primera reserva: {formatDate(customer.first_seen_at)}</span>
               </div>
               <div className={styles.timestampRow}>
                 <span className={`${styles.timestampDot} ${styles.timestampDotConfirmed}`} />
-                <span>Último pedido: {formatDate(customer.last_seen_at)}</span>
+                <span>Última reserva: {formatDate(customer.last_seen_at)}</span>
               </div>
             </div>
           </div>
@@ -430,7 +431,7 @@ function CustomersPage() {
 
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: 'recent', label: 'Recientes' },
-    { key: 'orders', label: 'Más pedidos' },
+    { key: 'orders', label: 'Más reservas' },
     { key: 'name', label: 'Nombre A–Z' },
   ]
 

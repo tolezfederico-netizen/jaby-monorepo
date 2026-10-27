@@ -122,7 +122,7 @@ serve(async (req) => {
       !storeConfig.is_app_active ||
       !isWithinHours(storeConfig.business_hours_open, storeConfig.business_hours_close)
     ) {
-      return badRequest('El local no está recibiendo pedidos en este momento')
+      return badRequest('El local no está tomando reservas en este momento')
     }
 
     // 1. Traer los productos reales involucrados en el pedido
@@ -203,9 +203,7 @@ serve(async (req) => {
 
       const minimum = storeConfig.delivery_minimum_order ?? 0
       if (minimum > 0 && itemsTotal < minimum) {
-        return badRequest(
-          `El pedido mínimo para delivery es de $${minimum.toLocaleString('es-AR')}`
-        )
+        return badRequest(`El monto mínimo para delivery es de $${minimum.toLocaleString('es-AR')}`)
       }
 
       verifiedDeliveryCost = storeConfig.delivery_cost ?? 0
@@ -220,7 +218,7 @@ serve(async (req) => {
     const { data: seqData, error: seqError } = await supabase.rpc('next_order_number')
 
     if (seqError || seqData === null) {
-      throw new Error('No se pudo obtener el número de pedido')
+      throw new Error('No se pudo obtener el número de reserva')
     }
 
     const orderNumber: number = seqData
@@ -243,7 +241,7 @@ serve(async (req) => {
       .single()
 
     if (orderError || !order) {
-      throw new Error('No se pudo crear el pedido')
+      throw new Error('No se pudo crear la reserva')
     }
 
     // Insertar los items del pedido (usando los valores verificados, no los del payload)
@@ -264,7 +262,7 @@ serve(async (req) => {
       if (rollbackError) {
         console.error('Error al deshacer el pedido sin ítems:', order.id, rollbackError.message)
       }
-      throw new Error('No se pudieron guardar los items del pedido')
+      throw new Error('No se pudieron guardar los productos de la reserva')
     }
 
     // Upsert de cliente — solo si se recibió un número de teléfono

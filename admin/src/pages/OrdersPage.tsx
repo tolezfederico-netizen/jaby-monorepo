@@ -30,9 +30,9 @@ import styles from './OrdersPage.module.css'
 
 const STATUS_LABELS: Record<OrderStatusType, string> = {
   pending: 'Pendiente',
-  confirmed: 'Confirmado',
+  confirmed: 'Confirmada',
   in_progress: 'En curso',
-  completed: 'Completado',
+  completed: 'Completada',
 }
 
 function getNextStatus(
@@ -57,15 +57,15 @@ function getNextStatus(
 function getNextLabel(status: OrderStatusType, modality: 'pickup' | 'delivery'): string | null {
   if (modality === 'delivery') {
     const map: Partial<Record<OrderStatusType, string>> = {
-      pending: 'Confirmar pedido',
+      pending: 'Confirmar reserva',
       confirmed: 'Poner en curso',
-      in_progress: 'Marcar completado',
+      in_progress: 'Marcar completada',
     }
     return map[status] ?? null
   }
   const map: Partial<Record<OrderStatusType, string>> = {
-    pending: 'Confirmar pedido',
-    confirmed: 'Marcar listo para retirar',
+    pending: 'Confirmar reserva',
+    confirmed: 'Marcar lista para retirar',
   }
   return map[status] ?? null
 }
@@ -79,15 +79,15 @@ function getWaUrl(
   let text: string | null = null
   if (modality === 'delivery') {
     if (status === 'confirmed') {
-      text = `¡Hola ${name}! Tu pedido fue *confirmado* y ya lo estamos preparando. ¡Gracias por elegirnos!`
+      text = `¡Hola ${name}! Tu reserva fue *confirmada* y ya la estamos preparando. Pagás al recibirla. ¡Gracias por elegirnos!`
     } else if (status === 'in_progress') {
-      text = `¡Hola ${name}! Tu pedido está *en camino*. Te avisamos cuando esté listo para entregar.`
+      text = `¡Hola ${name}! Tu reserva está *en camino*. Te avisamos cuando esté por llegar.`
     }
   } else {
     if (status === 'confirmed') {
-      text = `¡Hola ${name}! Tu pedido fue *recibido con éxito* y ya lo estamos preparando. Te avisamos cuando esté listo para que pases a buscarlo.`
+      text = `¡Hola ${name}! Tu reserva fue *confirmada* y ya la estamos preparando. Te avisamos cuando esté lista para que pases a buscarla y pagarla en el local.`
     } else if (status === 'completed') {
-      text = `¡Hola ${name}! Tu pedido está *listo para retirar*. ¡Te esperamos!`
+      text = `¡Hola ${name}! Tu reserva está *lista para retirar*. Pagás al retirarla. ¡Te esperamos!`
     }
   }
   if (!text) return null
@@ -148,8 +148,8 @@ function getUnattendedUrgency(order: OrderWithItemsType): UnattendedUrgency {
   return 'abandoned'
 }
 
-function getDateGroup(order: OrderWithItemsType): 'Hoy' | 'Ayer' | 'Esta semana' | 'Más antiguos' {
-  if (!order.created_at) return 'Más antiguos'
+function getDateGroup(order: OrderWithItemsType): 'Hoy' | 'Ayer' | 'Esta semana' | 'Más antiguas' {
+  if (!order.created_at) return 'Más antiguas'
   const date = new Date(order.created_at)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -159,7 +159,7 @@ function getDateGroup(order: OrderWithItemsType): 'Hoy' | 'Ayer' | 'Esta semana'
   if (date >= yesterday) return 'Ayer'
   const weekStart = new Date(today)
   weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7))
-  return date >= weekStart ? 'Esta semana' : 'Más antiguos'
+  return date >= weekStart ? 'Esta semana' : 'Más antiguas'
 }
 
 interface OrderCardProps {
@@ -341,13 +341,13 @@ function OrderDetailPanel({
         </span>
         <div className={styles.panelHeaderRight}>
           {position && (
-            <div className={styles.panelNav} aria-label="Navegar entre pedidos">
+            <div className={styles.panelNav} aria-label="Navegar entre reservas">
               <button
                 type="button"
                 className={styles.panelNavBtn}
                 onClick={onPrev}
                 disabled={position.index <= 0}
-                aria-label="Pedido anterior"
+                aria-label="Reserva anterior"
               >
                 <ChevronLeftIcon size={16} />
               </button>
@@ -359,7 +359,7 @@ function OrderDetailPanel({
                 className={styles.panelNavBtn}
                 onClick={onNext}
                 disabled={position.index >= position.total - 1}
-                aria-label="Pedido siguiente"
+                aria-label="Reserva siguiente"
               >
                 <ChevronRightIcon size={16} />
               </button>
@@ -507,13 +507,13 @@ function OrderDetailPanel({
               {order.confirmed_at && (
                 <div className={styles.timestampRow}>
                   <span className={`${styles.timestampDot} ${styles.timestampDotConfirmed}`} />
-                  <span>Confirmado: {formatDate(order.confirmed_at)}</span>
+                  <span>Confirmada: {formatDate(order.confirmed_at)}</span>
                 </div>
               )}
               {order.completed_at && (
                 <div className={styles.timestampRow}>
                   <span className={`${styles.timestampDot} ${styles.timestampDotCompleted}`} />
-                  <span>Completado: {formatDate(order.completed_at)}</span>
+                  <span>Completada: {formatDate(order.completed_at)}</span>
                 </div>
               )}
             </div>
@@ -593,7 +593,7 @@ function OrdersPage() {
     })
     .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
 
-  const dateGroups = ['Hoy', 'Ayer', 'Esta semana', 'Más antiguos'] as const
+  const dateGroups = ['Hoy', 'Ayer', 'Esta semana', 'Más antiguas'] as const
 
   const productImages = new Map<string, string | null | undefined>(
     (products ?? []).map((product) => [product.id, product.image_url] as const)
@@ -654,8 +654,8 @@ function OrdersPage() {
         onSuccess: () => {
           setSuccessMessage(
             is_archived
-              ? `Pedido #${String(order.order_number).padStart(4, '0')} archivado.`
-              : `Pedido #${String(order.order_number).padStart(4, '0')} desarchivado.`
+              ? `Reserva #${String(order.order_number).padStart(4, '0')} archivada.`
+              : `Reserva #${String(order.order_number).padStart(4, '0')} desarchivada.`
           )
           window.setTimeout(() => setSuccessMessage(null), 3000)
         },
@@ -694,7 +694,7 @@ function OrdersPage() {
       { id: order.id, status: 'confirmed' },
       {
         onSuccess: () => {
-          setSuccessMessage(`Pedido #${String(order.order_number).padStart(4, '0')} confirmado.`)
+          setSuccessMessage(`Reserva #${String(order.order_number).padStart(4, '0')} confirmada.`)
           window.setTimeout(() => setSuccessMessage(null), 3000)
         },
         onError: () => console.error('Error al confirmar el pedido', order.id),
@@ -775,7 +775,7 @@ function OrdersPage() {
               className={`${styles.filterBtn} ${filterStatus === 'archived' ? styles.filterBtnActive : ''}`}
               onClick={() => handleStatusFilterChange('archived')}
             >
-              Archivados
+              Archivadas
               <span className={`${styles.filterCount} ${styles.filterCount_archived}`}>
                 {counts?.archived ?? archivedOrders.length}
               </span>
@@ -790,9 +790,9 @@ function OrdersPage() {
         )}
 
         {isListLoading ? (
-          <p className={styles.loadingText}>Cargando pedidos...</p>
+          <p className={styles.loadingText}>Cargando reservas...</p>
         ) : filtered.length === 0 ? (
-          <p className={styles.emptyText}>No hay pedidos con estos filtros.</p>
+          <p className={styles.emptyText}>No hay reservas con estos filtros.</p>
         ) : (
           <div className={styles.groupedList}>
             {dateGroups.map((group) => {
@@ -831,15 +831,15 @@ function OrdersPage() {
             {filterStatus !== 'archived' && !showOlder && (
               <>
                 <p className={styles.loadMoreHint}>
-                  Se muestran los pedidos de los últimos {RECENT_ORDERS_DAYS} días y los que siguen
-                  abiertos.
+                  Se muestran las reservas de los últimos {RECENT_ORDERS_DAYS} días y las que siguen
+                  abiertas.
                 </p>
                 <button
                   type="button"
                   className={styles.filterBtn}
                   onClick={() => setShowOlder(true)}
                 >
-                  Ver completados más antiguos
+                  Ver completadas más antiguas
                 </button>
               </>
             )}
@@ -857,7 +857,7 @@ function OrdersPage() {
               filterStatus !== 'archived' &&
               olderOrders.isFetching &&
               !olderOrders.isFetchingNextPage && (
-                <p className={styles.loadMoreHint}>Cargando pedidos antiguos...</p>
+                <p className={styles.loadMoreHint}>Cargando reservas antiguas...</p>
               )}
           </div>
         )}
@@ -892,8 +892,8 @@ function OrdersPage() {
 
       {orderToDelete && (
         <ConfirmModal
-          title="Eliminar pedido"
-          message={`¿Eliminar el pedido #${String(orderToDelete.order_number).padStart(4, '0')} de ${orderToDelete.customer_name}? Esta acción no se puede deshacer.`}
+          title="Eliminar reserva"
+          message={`¿Eliminar la reserva #${String(orderToDelete.order_number).padStart(4, '0')} de ${orderToDelete.customer_name}? Esta acción no se puede deshacer.`}
           confirmLabel="Eliminar"
           isDanger={true}
           onConfirm={handleDeleteConfirm}
