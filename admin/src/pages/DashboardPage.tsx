@@ -283,7 +283,7 @@ function DashboardPage() {
               </span>
               <span className={styles.statBody}>
                 <span className={styles.statNumber}>{formatPrice(todayRevenue)}</span>
-                <span className={styles.statLabel}>Vendido hoy</span>
+                <span className={styles.statLabel}>Reservado hoy</span>
               </span>
             </div>
           </div>
@@ -295,7 +295,7 @@ function DashboardPage() {
           <div className={styles.cardHeading}>
             <h2 className={styles.sectionTitle}>Últimas reservas</h2>
             <button className={styles.textLink} onClick={() => navigate('/orders')}>
-              Ver todos
+              Ver todas
             </button>
           </div>
           {ordersLoading ? (

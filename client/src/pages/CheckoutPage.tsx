@@ -75,16 +75,16 @@ function buildWhatsAppMessage(
 ): string {
   const lines: string[] = []
 
-  lines.push(`🛒 Reserva #${padOrderNumber(orderNumber)}`)
-  lines.push(`👤 Nombre: ${customerName}`)
-  lines.push(`📦 Modalidad: ${modality === 'delivery' ? 'Delivery' : 'Retiro en local'}`)
+  lines.push(`Reserva #${padOrderNumber(orderNumber)}`)
+  lines.push(`Nombre: ${customerName}`)
+  lines.push(`Modalidad: ${modality === 'delivery' ? 'Delivery' : 'Retiro en local'}`)
 
   if (modality === 'delivery' && address) {
-    lines.push(`📍 Dirección: ${address}`)
+    lines.push(`Dirección: ${address}`)
   }
 
   if (notes) {
-    lines.push(`📝 Notas: ${notes}`)
+    lines.push(`Notas: ${notes}`)
   }
 
   lines.push('─────────────────')
@@ -100,13 +100,13 @@ function buildWhatsAppMessage(
   lines.push('─────────────────')
 
   if (showPrices) {
-    lines.push(`💰 Total estimado: ${formatPrice(total)}`)
+    lines.push(`Total estimado: ${formatPrice(total)}`)
     if (modality === 'delivery' && deliveryCost > 0) {
-      lines.push(`🚗 Costo de envío: ${formatPrice(deliveryCost)}`)
+      lines.push(`Costo de envío: ${formatPrice(deliveryCost)}`)
     }
   }
 
-  lines.push(`💵 Pago: ${modality === 'delivery' ? 'al recibir' : 'al retirar en el local'}`)
+  lines.push(`Pago: ${modality === 'delivery' ? 'al recibir' : 'al retirar en el local'}`)
 
   return lines.join('\n')
 }
