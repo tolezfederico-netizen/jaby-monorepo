@@ -48,9 +48,9 @@ interface GloboPedidoProps {
 function GloboPedido({ items, total, className }: GloboPedidoProps) {
   return (
     <div className={`${styles.globo} ${className ?? ''}`}>
-      <p>🛒 Reserva #0001</p>
-      <p>👤 Nombre: Tu nombre</p>
-      <p>📦 Modalidad: Retiro en local</p>
+      <p>Reserva #0001</p>
+      <p>Nombre: Tu nombre</p>
+      <p>Modalidad: Retiro en local</p>
       <p className={styles.globoRule}>─────────────</p>
       {items.map((item) => (
         <p key={item.name} className={styles.globoItem}>
@@ -59,8 +59,8 @@ function GloboPedido({ items, total, className }: GloboPedidoProps) {
         </p>
       ))}
       <p className={styles.globoRule}>─────────────</p>
-      {total != null && <p>💰 Total estimado: {formatPrice(total)}</p>}
-      <p>💵 Pago: al retirar en el local</p>
+      {total != null && <p>Total estimado: {formatPrice(total)}</p>}
+      <p>Pago: al retirar en el local</p>
       <span className={styles.globoMeta} aria-hidden="true">
         <span className={styles.tickOne}>✓</span>
         <span className={styles.tickGray}>✓✓</span>
