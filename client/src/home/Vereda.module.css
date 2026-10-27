@@ -1,0 +1,352 @@
+/* El tramo vertical: la vereda de noche, después de soltar la cuadra */
+
+/* ─── 7 · La esquina ───────────────────────────────────────────────────────── */
+.esquina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.post {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 420px);
+  padding-bottom: 2.5rem;
+}
+
+.pole {
+  position: absolute;
+  z-index: -1;
+  top: -2.5rem;
+  bottom: 0;
+  left: 50%;
+  width: 10px;
+  margin-left: -5px;
+  background: var(--barrio-poste);
+  border-radius: 4px;
+  box-shadow: inset -3px 0 0 var(--barrio-cordon);
+}
+
+/* Cartel de calle enlozado: aparece con un balanceo, colgado del poste */
+.streetSign,
+.hoursSign {
+  transform-origin: 50% -1.5rem;
+}
+
+.streetSign {
+  width: 100%;
+  padding: 0.7rem 1rem 0.8rem;
+  text-align: center;
+  background: var(--barrio-calle-cartel);
+  border: 3px solid var(--barrio-calle-cartel-borde);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px var(--barrio-calle-cartel),
+    0 16px 30px var(--barrio-sombra);
+}
+
+.streetKicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--barrio-calle-cartel-borde);
+  opacity: 0.8;
+}
+
+.streetName {
+  font-size: clamp(1.4rem, 6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--barrio-calle-cartel-borde);
+}
+
+.hoursSign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: 82%;
+  padding: 0.6rem 0.9rem;
+  text-align: center;
+  background: var(--barrio-panel);
+  border: 1px solid var(--barrio-panel-borde);
+  border-radius: 10px;
+  box-shadow: 0 12px 24px var(--barrio-sombra);
+}
+
+.hoursState {
+  font-weight: 800;
+  color: var(--cerrado);
+}
+
+.hoursSign[data-open] .hoursState {
+  color: var(--abierto);
+}
+
+.hoursRow {
+  font-size: 0.9rem;
+  color: var(--barrio-texto-suave);
+}
+
+.esquina[data-visible] .streetSign {
+  animation: swing 1.6s ease-out both;
+}
+
+.esquina[data-visible] .hoursSign {
+  animation: swing 1.8s ease-out 0.15s both;
+}
+
+.info {
+  width: 100%;
+}
+
+/* ─── 8 · Charla de vereda ─────────────────────────────────────────────────── */
+.charla {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+
+.kicker {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--barrio-luz);
+}
+
+.title {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ask,
+.answer {
+  position: relative;
+  max-width: 85%;
+  padding: 0.55rem 0.8rem 0.6rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--wa-texto);
+  border-radius: 14px;
+  box-shadow: 0 8px 18px var(--barrio-sombra);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ask {
+  align-self: flex-start;
+  font-weight: 600;
+  background: var(--wa-globo-in);
+  border-top-left-radius: 2px;
+}
+
+.answer {
+  align-self: flex-end;
+  background: var(--wa-globo-out);
+  border-top-right-radius: 2px;
+}
+
+.who {
+  display: block;
+  margin-bottom: 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--barrio-luz);
+}
+
+.answer .who {
+  color: var(--wa-verde);
+}
+
+/* Los globos aparecen al llegar: primero la pregunta, después la respuesta */
+.pair:not([data-visible]) .ask,
+.pair:not([data-visible]) .answer {
+  opacity: 0;
+  transform: translateY(14px) scale(0.92);
+}
+
+.pair .answer {
+  transition-delay: 0.35s;
+}
+
+/* ─── 9 · Cierre ───────────────────────────────────────────────────────────── */
+.cierre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2rem;
+  text-align: center;
+  background: var(--barrio-panel);
+  border: 1px solid var(--barrio-panel-borde);
+  border-radius: 24px;
+  box-shadow: 0 0 60px var(--barrio-luz-suave);
+}
+
+.cierreArt {
+  width: min(240px, 80%);
+}
+
+.artWall {
+  fill: var(--barrio-pared-2);
+}
+
+.artSign {
+  fill: var(--barrio-cerca);
+}
+
+.artGlass {
+  fill: var(--barrio-luz);
+  opacity: 0.9;
+}
+
+.cierre[data-visible] .artGlass {
+  animation: shopLight 1.2s ease-out 0.6s both;
+}
+
+.artDoor {
+  fill: var(--barrio-luz-glow);
+}
+
+.artGround {
+  stroke: var(--barrio-cordon);
+  stroke-width: 2;
+}
+
+.artBubble path {
+  fill: var(--wa-globo-out);
+}
+
+.artBubble text {
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--wa-tilde-azul);
+}
+
+.cierre[data-visible] .artBubble {
+  animation: bubbleIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.artBubble {
+  transform-box: fill-box;
+  transform-origin: 10% 100%;
+}
+
+.cierreTitle {
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.cierreText {
+  max-width: 32rem;
+  color: var(--barrio-texto-suave);
+}
+
+.cierreButton {
+  min-height: 48px;
+  margin-top: 0.4rem;
+  padding: 0.7rem 1.6rem;
+  font: inherit;
+  font-weight: 800;
+  color: var(--color-button-text);
+  background: var(--color-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px var(--barrio-sombra);
+  cursor: pointer;
+}
+
+.cierreButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.cierreButton:focus-visible {
+  outline: 3px solid var(--barrio-luz);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pair:not([data-visible]) .ask,
+  .pair:not([data-visible]) .answer {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes swing {
+  0% {
+    transform: rotate(-14deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    transform: rotate(9deg);
+  }
+  55% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes shopLight {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}

@@ -10,7 +10,12 @@ function StickyCartBar() {
   if (totalItems === 0) return null
 
   return (
-    <button type="button" className={styles.bar} onClick={() => navigate('/checkout')}>
+    <button
+      type="button"
+      data-cart-target
+      className={styles.bar}
+      onClick={() => navigate('/checkout')}
+    >
       <svg
         className={styles.icon}
         width="20"
@@ -32,7 +37,7 @@ function StickyCartBar() {
       </span>
       <span className={styles.separator}>·</span>
       <span>{formatPrice(totalPrice)}</span>
-      <span className={styles.action}>Ver pedido</span>
+      <span className={styles.action}>Ver reserva</span>
       <span className={styles.arrow} aria-hidden="true">
         ›
       </span>

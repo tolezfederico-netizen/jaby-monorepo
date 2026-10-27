@@ -20,6 +20,86 @@
 
   --radius-md: 8px;
   --radius-lg: 12px;
+  /* Escena de la home (calle de barrio al atardecer) y animaciones de espera */
+  --header-h: 104px;
+  --barrio-cielo-1: #6a3f98;
+  --barrio-cielo-2: #3a2a72;
+  --barrio-cielo-3: #161639;
+  --barrio-horizonte: #c2569b;
+  --barrio-luna: #f8e9c9;
+  --barrio-estrella: rgba(255, 255, 255, 0.75);
+  --barrio-lejos: #2e2763;
+  --barrio-medio: #221d4d;
+  --barrio-cerca: #191637;
+  --barrio-pared: #2b2453;
+  --barrio-pared-2: #352c63;
+  --barrio-vereda: #2a2550;
+  --barrio-baldosa: #332d5e;
+  --barrio-cordon: #4a4280;
+  --barrio-calle: #141331;
+  --barrio-calle-linea: rgba(248, 233, 201, 0.35);
+  --barrio-arbol: #1a2c48;
+  --barrio-arbol-2: #223a5a;
+  --barrio-cable: #0d0b24;
+  --barrio-poste: #120f2c;
+  --barrio-luz: #ffc76b;
+  --barrio-luz-glow: rgba(255, 199, 107, 0.38);
+  --barrio-luz-suave: rgba(255, 199, 107, 0.14);
+  --barrio-ventana-off: #3d3570;
+  --barrio-figura: #0c0a1f;
+  --barrio-figura-luz: #b9a3ff;
+  --barrio-perro: #b9876a;
+  --barrio-colectivo-franja: #f8e9c9;
+  --barrio-vidrio: rgba(150, 200, 255, 0.12);
+  --barrio-vidrio-borde: rgba(200, 220, 255, 0.35);
+  --barrio-cartel-1: #ffe27a;
+  --barrio-cartel-2: #9fe8c9;
+  --barrio-cartel-3: #ffb3d9;
+  --barrio-cartel-4: #a9c4ff;
+  --barrio-cartel-5: #ffc09a;
+  --barrio-cartel-tinta: #1d1838;
+  --barrio-calle-cartel: #1f3f8f;
+  --barrio-calle-cartel-borde: #f4f1ea;
+  --barrio-panel: rgba(20, 18, 48, 0.86);
+  --barrio-panel-borde: rgba(255, 255, 255, 0.1);
+  --barrio-texto-suave: rgba(236, 231, 250, 0.76);
+  --barrio-sombra: rgba(5, 4, 20, 0.5);
+  --barrio-hoja: #e3a24a;
+  --barrio-maceta: #c66b4a;
+  --barrio-planta: #5fbf8a;
+  --wa-verde: #25d366;
+  --wa-globo-out: #005c4b;
+  --wa-globo-in: #202c33;
+  --wa-texto: #e9edef;
+  --wa-tilde-gris: #8696a0;
+  --wa-tilde-azul: #53bdeb;
+  --abierto: #4ade80;
+  --cerrado: #ff9b8a;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 64px;
+  }
+}
+
+/* Animaciones en loop: se pausan cuando su bloque está lejos de la pantalla */
+[data-paused],
+[data-paused] *,
+[data-paused] *::before,
+[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Reducir movimiento: la escena y las animaciones de espera quedan quietas y ya dibujadas */
+@media (prefers-reduced-motion: reduce) {
+  [data-anim],
+  [data-anim] *,
+  [data-anim] *::before,
+  [data-anim] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 *,

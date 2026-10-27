@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import WhatsAppIcon from './WhatsAppIcon'
+import { PerroOlfateando } from './animations/Esperas'
 import styles from './Header.module.css'
 
 interface HeaderProps {
@@ -141,7 +143,7 @@ function Header({
   return (
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ''}`}>
       <div className={styles.headerInner}>
-        <div className={styles.storeInfo}>
+        <Link to="/" className={styles.storeInfo} aria-label={`${storeName}: ir al inicio`}>
           <img src="/logo.png" alt="Logo Antojos Ya" className={styles.logo} />
           <div className={styles.storeText}>
             <h1 className={styles.storeName}>{storeName}</h1>
@@ -166,7 +168,7 @@ function Header({
               </span>
             </div>
           </div>
-        </div>
+        </Link>
 
         <div className={styles.searchArea} ref={searchRef}>
           <div className={styles.searchWrapper}>
@@ -223,7 +225,7 @@ function Header({
                   </button>
                 ))
               ) : (
-                <p className={styles.noResults}>No se encontraron productos</p>
+                <PerroOlfateando compact title="No se encontraron productos" />
               )}
             </div>
           )}

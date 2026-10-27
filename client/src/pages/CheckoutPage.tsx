@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
@@ -7,6 +7,7 @@ import Footer from '../components/Footer'
 import { formatPrice, MAX_ORDER_ITEMS, toWhatsAppNumber } from '@jaby/shared'
 import type { OrderModalityType } from '@jaby/shared'
 import { saveLastOrder } from '../lib/orderStorage'
+import { VeredaVacia, ReservaEnviada } from '../components/animations/Esperas'
 import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -75,7 +76,7 @@ function buildWhatsAppMessage(
 ): string {
   const lines: string[] = []
 
-  lines.push(`🛒 Pedido #${padOrderNumber(orderNumber)}`)
+  lines.push(`🛒 Reserva #${padOrderNumber(orderNumber)}`)
   lines.push(`👤 Nombre: ${customerName}`)
   lines.push(`📦 Modalidad: ${modality === 'delivery' ? 'Delivery' : 'Retiro en local'}`)
 
@@ -106,6 +107,8 @@ function buildWhatsAppMessage(
     }
   }
 
+  lines.push(`💵 Pago: ${modality === 'delivery' ? 'al recibir' : 'al retirar en el local'}`)
+
   return lines.join('\n')
 }
 
@@ -115,7 +118,7 @@ function CheckoutHeader({ title }: { title: string }) {
   const navigate = useNavigate()
   return (
     <div className={styles.pageHeader}>
-      <button className={styles.backLink} onClick={() => navigate('/')}>
+      <button className={styles.backLink} onClick={() => navigate('/productos')}>
         <span aria-hidden="true">←</span> Volver
       </button>
       <h1 className={styles.title}>{title}</h1>
@@ -132,7 +135,7 @@ function CartSummary() {
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>Tu pedido</h2>
+      <h2 className={styles.sectionTitle}>Tu reserva</h2>
       <ul className={styles.cartList}>
         {items.map(({ product, quantity }) => (
           <li key={product.id} className={styles.cartItem}>
@@ -198,7 +201,26 @@ function CheckoutPage() {
   const [notes, setNotes] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [marketingConsent, setMarketingConsent] = useState(false)
+  const [isAdult, setIsAdult] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Reserva ya registrada: se muestra el ticket con sello y después se abre WhatsApp
+  const [sentUrl, setSentUrl] = useState<string | null>(null)
+  const finishedRef = useRef(false)
+
+  const finishOrder = useCallback(
+    (waUrl: string) => {
+      if (finishedRef.current) return
+      finishedRef.current = true
+      clearCart()
+      navigate('/')
+      window.location.href = waUrl
+    },
+    [clearCart, navigate]
+  )
+
+  const handleSentContinue = useCallback(() => {
+    if (sentUrl) finishOrder(sentUrl)
+  }, [sentUrl, finishOrder])
 
   const deliveryCost = config?.delivery_cost ?? 0
   const whatsappNumber = config?.whatsapp_number ?? ''
@@ -215,28 +237,13 @@ function CheckoutPage() {
           backgroundColor: '#0D0D1A',
         }}
       >
-        <CheckoutHeader title="Tu pedido" />
+        <CheckoutHeader title="Tu reserva" />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
-          <svg
-            className={styles.emptyCartIcon}
-            width="48"
-            height="48"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="9" cy="20" r="1" />
-            <circle cx="19" cy="20" r="1" />
-            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6" />
-            <path d="M12 10h4M14 8v4" />
-          </svg>
-          <p className={styles.emptyCartTitle}>Tu carrito está vacío</p>
-          <p className={styles.emptyCartText}>Agregá productos desde el catálogo para continuar.</p>
-          <button className={styles.backButton} onClick={() => navigate('/')}>
+          <VeredaVacia
+            title="Tu carrito está vacío"
+            text="Agregá productos desde el catálogo para continuar."
+          />
+          <button className={styles.backButton} onClick={() => navigate('/productos')}>
             Ver catálogo
           </button>
         </div>
@@ -255,9 +262,9 @@ function CheckoutPage() {
           backgroundColor: '#0D0D1A',
         }}
       >
-        <CheckoutHeader title="Tu pedido" />
+        <CheckoutHeader title="Tu reserva" />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
-          <p>El local no está recibiendo pedidos en este momento.</p>
+          <p>El local no está tomando reservas en este momento.</p>
           <button className={styles.backButton} onClick={() => navigate('/')}>
             Volver
           </button>
@@ -269,6 +276,7 @@ function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (sentUrl) return
     setError(null)
 
     if (!customerName.trim()) {
@@ -285,11 +293,16 @@ function CheckoutPage() {
     }
     const deliveryMinimum = config?.delivery_minimum_order ?? 0
     if (modality === 'delivery' && deliveryMinimum > 0 && totalPrice < deliveryMinimum) {
-      setError(`El pedido mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`)
+      setError(`El monto mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`)
       return
     }
     if (items.length > MAX_ORDER_ITEMS) {
-      setError(`Podés pedir hasta ${MAX_ORDER_ITEMS} productos distintos por pedido.`)
+      setError(`Podés reservar hasta ${MAX_ORDER_ITEMS} productos distintos por reserva.`)
+      return
+    }
+
+    if (!isAdult) {
+      setError('Para reservar tenés que confirmar que sos mayor de 18 años.')
       return
     }
 
@@ -367,22 +380,24 @@ function CheckoutPage() {
         modality,
         confirmedAt: new Date().toISOString(),
       })
-      clearCart()
-      navigate('/')
-      window.location.href = waUrl
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        finishOrder(waUrl)
+      } else {
+        setSentUrl(waUrl)
+      }
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message)
         return
       }
-      setError('No se pudo registrar el pedido. Intentá de nuevo.')
+      setError('No se pudo registrar la reserva. Intentá de nuevo.')
     }
   }
 
   return (
     <>
       <div className={styles.page}>
-        <CheckoutHeader title="Confirmar pedido" />
+        <CheckoutHeader title="Confirmar reserva" />
 
         <div className={styles.desktopLayout}>
           <div className={styles.desktopLeft}>
@@ -403,7 +418,9 @@ function CheckoutPage() {
                       <StoreIcon />
                       Retiro en local
                     </span>
-                    <span className={styles.modalityBtnDesc}>Pasás a buscar tu pedido</span>
+                    <span className={styles.modalityBtnDesc}>
+                      Pasás a buscarla y pagás en el local
+                    </span>
                   </button>
 
                   <button
@@ -458,7 +475,9 @@ function CheckoutPage() {
                     required
                     disabled={createOrder.isPending}
                   />
-                  <span className={styles.fieldHint}>Te avisamos cuando tu pedido esté listo.</span>
+                  <span className={styles.fieldHint}>
+                    Te avisamos cuando tu reserva esté lista.
+                  </span>
                 </div>
 
                 {modality === 'delivery' && (
@@ -513,6 +532,15 @@ function CheckoutPage() {
                 <label className={styles.consentLabel}>
                   <input
                     type="checkbox"
+                    checked={isAdult}
+                    onChange={(e) => setIsAdult(e.target.checked)}
+                    disabled={createOrder.isPending}
+                  />
+                  <span>Soy mayor de 18 años *</span>
+                </label>
+                <label className={styles.consentLabel}>
+                  <input
+                    type="checkbox"
                     checked={marketingConsent}
                     onChange={(e) => setMarketingConsent(e.target.checked)}
                     disabled={createOrder.isPending}
@@ -520,10 +548,19 @@ function CheckoutPage() {
                   <span>Quiero recibir novedades y promociones por WhatsApp (opcional)</span>
                 </label>
                 <p className={styles.consentText}>
-                  Usamos tus datos (nombre, teléfono y dirección) para gestionar tu pedido y
-                  contactarte por él. Más información en nuestra{' '}
+                  Usamos tus datos (nombre, teléfono y dirección) para gestionar tu reserva y
+                  contactarte por ella. Más información en nuestra{' '}
                   <Link to="/privacidad" className={styles.consentLink}>
                     Política de privacidad
+                  </Link>
+                  .
+                </p>
+                <p className={styles.consentText}>
+                  La reserva no te obliga a pagar: pagás{' '}
+                  {modality === 'delivery' ? 'al recibirla' : 'al retirarla en el local'}, y recién
+                  ahí se concreta la operación. Al enviarla aceptás los{' '}
+                  <Link to="/terminos" className={styles.consentLink}>
+                    Términos y condiciones
                   </Link>
                   .
                 </p>
@@ -541,7 +578,7 @@ function CheckoutPage() {
                 disabled={createOrder.isPending}
               >
                 {createOrder.isPending ? (
-                  'Registrando pedido...'
+                  'Enviando reserva...'
                 ) : (
                   <>
                     <svg
@@ -553,7 +590,7 @@ function CheckoutPage() {
                     >
                       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
                     </svg>
-                    Confirmar y enviar por WhatsApp
+                    Reservar y enviar por WhatsApp
                   </>
                 )}
               </button>
@@ -563,6 +600,9 @@ function CheckoutPage() {
       </div>
 
       <Footer />
+      {sentUrl && (
+        <ReservaEnviada isDelivery={modality === 'delivery'} onContinue={handleSentContinue} />
+      )}
     </>
   )
 }
