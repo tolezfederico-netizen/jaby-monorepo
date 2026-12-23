@@ -30,7 +30,7 @@ Tareas ordenadas para llevar a este sistema lo que sirve de Grow. El porqué est
 | 0.1 | Cerrar lo suelto                            | Sonnet | medio    | Hecha 23/12|
 | 0.2 | Revisar la base publicada y hacer un backup | Opus   | alto     | Hecha 23/12|
 | 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Hecha 23/12|
-| 0.4 | `typecheck` y tests                         | Sonnet | medio    | Pendiente |
+| 0.4 | `typecheck` y tests                         | Sonnet | medio    | Hecha 23/12|
 | 0.5 | Pruebas de SQL en local                     | Opus   | alto     | Pendiente |
 | 0.6 | Backup semanal y keep-alive                 | Sonnet | medio    | Pendiente |
 

@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 0, tarea 0.4: `typecheck` y tests (Sonnet, esfuerzo medio).
+Etapa 0, tarea 0.5: pruebas de SQL en local (Opus, esfuerzo alto).
+
+Tarea 0.4 hecha el 23/12/2026 (carrito y horarios probados por el usuario en escritorio): `npm run typecheck`, `npm test` (26 tests), build y lint pasan. El reducer del carrito pasó a `client/src/context/cartReducer.ts` y los horarios a `client/src/lib/hours.ts`.
 
 Tarea 0.3 hecha el 23/12/2026: MCP `supabase` conectado en esta PC (solo lectura, solo este proyecto) y `list_migrations` devuelve las 8 versiones de `supabase/migrations/`. Si al iniciar sesión sale un HTTP 422, reintentar **Authenticate**.
 
@@ -38,4 +40,5 @@ A confirmar por el usuario: que haya cambiado la clave de la base que quedó esc
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.
-- `npx tsc` en la raíz usa TypeScript 6 y falla por `baseUrl`; el de las apps es 5.9 y pasa.
+- `npx tsc` en la raíz usa TypeScript 6 y falla por `baseUrl`; usar `npm run typecheck`.
+- Vitest queda en la versión 3 y Vite 5 está fijado en la raíz: sin eso, npm instala además Vite 7.

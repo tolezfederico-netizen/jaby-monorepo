@@ -46,9 +46,10 @@ Rutas: client `/`, `/checkout`, `/privacidad`, `/terminos`. Admin: Dashboard, Re
 
 - `npm install` (Node 24: ver `.nvmrc`; engines `24.x`. Vercel ya no construye con Node 20)
 - `npm run dev` levanta client + admin. `npm run build:client` / `build:admin` / `build`.
-- El build de admin corre `tsc && vite build` (falla ante errores de tipos); el de client es solo `vite build`.
+- Los builds de las dos apps corren `tsc && vite build` (fallan ante errores de tipos).
+- `npm run typecheck` (cada app con su TypeScript 5.9; no usar `npx tsc` en la raíz) y `npm test` (Vitest, config en `vitest.config.ts`).
 - `npm run lint`, `npm run format:check`, `npm run format`. Prettier: sin punto y coma, comillas simples, 2 espacios, 100 columnas.
-- **No hay tests automatizados.** Validar con build + lint + probar a mano en el navegador.
+- Los tests (`*.test.ts` junto al código) cubren solo lógica pura: WhatsApp, precios, horarios y carrito. El resto se valida con typecheck + build + lint + probar a mano en el navegador.
 - Variables: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `admin/.env.local` y `client/.env.local` (ignorados por git; ver `.env.example`). Nunca leer, imprimir ni commitear `.env*`.
 
 ## Backend (Supabase, plan gratuito, sa-east-1)
