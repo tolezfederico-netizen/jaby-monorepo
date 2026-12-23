@@ -301,6 +301,16 @@
   color: rgba(240, 235, 248, 0.55);
 }
 
+.minimumNotice {
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--color-warning);
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+}
+
 /* Form */
 .form {
   display: flex;

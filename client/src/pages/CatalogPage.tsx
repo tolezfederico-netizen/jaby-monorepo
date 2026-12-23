@@ -16,6 +16,7 @@ import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import LastOrderSummary from '../components/LastOrderSummary'
 import WhatsAppIcon from '../components/WhatsAppIcon'
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favoritesStorage'
+import { getNewProductIds } from '../lib/newProducts'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
 import styles from './CatalogPage.module.css'
@@ -54,6 +55,7 @@ interface ProductCardProps {
   showPrice: boolean
   canOrder: boolean
   featured?: boolean
+  isNew: boolean
   cardId?: string
   onAdded?: (productName: string) => void
   isFavorite: boolean
@@ -66,6 +68,7 @@ function ProductCard({
   showPrice,
   canOrder,
   featured,
+  isNew,
   cardId,
   onAdded,
   isFavorite,
@@ -122,7 +125,10 @@ function ProductCard({
         </div>
       )}
       <div className={styles.productInfo}>
-        <span className={styles.productName}>{product.name}</span>
+        <span className={styles.productName}>
+          {isNew && <span className={styles.newBadge}>Nuevo</span>}
+          {product.name}
+        </span>
         {product.description && <span className={styles.productDesc}>{product.description}</span>}
         <div className={styles.productFooter}>
           {showPrice && product.price != null && (
@@ -654,6 +660,7 @@ function CatalogPage() {
       ? favoriteIds.includes(product.id)
       : selectedCategory === null || product.category_id === selectedCategory
   )
+  const newProductIds = getNewProductIds(allProducts ?? [])
   const availableFavoriteProducts = (allProducts ?? []).filter(
     (product) => favoriteIds.includes(product.id) && product.is_active && !product.is_out_of_stock
   )
@@ -730,6 +737,7 @@ function CatalogPage() {
                     showPrice={showPrices}
                     canOrder={canOrder}
                     featured
+                    isNew={newProductIds.has(p.id)}
                     onAdded={handleProductAdded}
                     isFavorite={favoriteIds.includes(p.id)}
                     onToggleFavorite={handleToggleFavorite}
@@ -829,6 +837,7 @@ function CatalogPage() {
                   product={p}
                   showPrice={showPrices}
                   canOrder={canOrder}
+                  isNew={newProductIds.has(p.id)}
                   cardId={`product-${p.id}`}
                   onAdded={handleProductAdded}
                   isFavorite={favoriteIds.includes(p.id)}

@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 1, tarea 1.5: detalles del checkout (Sonnet, esfuerzo medio). La 1.1 a la 1.4 están commiteadas y pusheadas (23/12/2026). De la 1.4 falta solo abrir el link de WhatsApp de la tienda publicada desde un celular.
+Etapa 2, tarea 2.1: tabla de administradores (Opus, esfuerzo alto). La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
+
+Tarea 1.5 hecha el 23/12/2026: el checkout dice cuánto falta para el mínimo de delivery (con precios ocultos, solo el mínimo) y arranca con la modalidad de la última reserva si el delivery está abierto. "Nuevo" sale en productos de hasta 14 días (`client/src/lib/newProducts.ts`), salvo que sean más de la mitad del catálogo. Se probó en el navegador, en celular y escritorio, con datos cambiados solo en memoria: hoy ningún producto es reciente. typecheck, 111 tests, lint y build pasan.
 
 Tarea 1.4 hecha el 23/12/2026: `create-order` desplegada y migración `20261223000000_normalize_phones.sql` aplicada (solo datos, `schema.sql` no cambió). La regla está en `shared/utils/phone.ts`, copiada en `supabase/functions/create-order/phone.ts` y en la migración; `pruebas-sql/telefonos.test.ts` controla que las tres coincidan. En la base quedaron normalizados 15 de 20 clientes, 14 de 19 reservas y el WhatsApp del local; no había repetidos para unir. Quedan 5 clientes y las reservas #64, #74, #75, #77 y #79 (todos de prueba) con dígitos de más: no se adivinan; se borran desde el admin si el usuario quiere. El usuario probó en escritorio la reserva #82, Reservas, Clientes y Configuración.
 

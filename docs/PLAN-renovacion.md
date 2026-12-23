@@ -68,7 +68,7 @@ Listo cuando: los tres corrieron bien a mano.
 | 1.2 | Buscador que distinga sabores y tamaños   | Sonnet | medio    | Hecha 23/12 |
 | 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Hecha 23/12 |
 | 1.4 | Teléfonos en un solo formato              | Opus   | alto     | Hecha 23/12 |
-| 1.5 | Detalles del checkout                     | Sonnet | medio    | Pendiente   |
+| 1.5 | Detalles del checkout                     | Sonnet | medio    | Hecha 23/12 |
 
 **1.1** `orders.total` ya incluye el envío. Corregir `DashboardPage` y `OrdersPage`: el subtotal es `total - delivery_cost` y el total es `total`. Una sola función para eso, con test. En el WhatsApp del checkout, agregar el total final, porque hoy muestra los productos y el envío por separado.
 Cuidado: el servidor calcula así desde el 03/09/2026. Verificar en la base si las reservas anteriores guardaban el total sin envío, comparando con la suma de `order_items`; si las hay, decidir con el usuario.

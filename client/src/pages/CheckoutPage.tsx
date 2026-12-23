@@ -13,7 +13,7 @@ import {
   toWhatsAppNumber,
 } from '@jaby/shared'
 import type { OrderModalityType } from '@jaby/shared'
-import { saveLastOrder } from '../lib/orderStorage'
+import { readLastOrder, saveLastOrder } from '../lib/orderStorage'
 import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -218,6 +218,21 @@ function CheckoutPage() {
   const whatsappNumber = config?.whatsapp_number ?? ''
   const canOrder = isAppActive && isStoreOpen
 
+  // Arranca con la modalidad de la última reserva. Una sola vez, al llegar la configuración: después
+  // manda lo que elija la persona, aunque el delivery cierre mientras completa los datos.
+  const [modalityRestored, setModalityRestored] = useState(false)
+  if (config && !modalityRestored) {
+    setModalityRestored(true)
+    if (isDeliveryAvailable && readLastOrder()?.modality === 'delivery') setModality('delivery')
+  }
+
+  const deliveryMinimum = config?.delivery_minimum_order ?? 0
+  const missingForDelivery = Math.max(0, deliveryMinimum - totalPrice)
+  // Con los precios ocultos no se dice cuánto falta: mostraría cuánto suma el carrito
+  const deliveryMinimumText = showPrices
+    ? `Te faltan ${formatPrice(missingForDelivery)} para el mínimo de delivery (${formatPrice(deliveryMinimum)}).`
+    : `El monto mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`
+
   // Redirect si el carrito está vacío
   if (items.length === 0) {
     return (
@@ -297,9 +312,8 @@ function CheckoutPage() {
       setError('Ingresá la dirección con la altura (ej: Av. Corrientes 1234).')
       return
     }
-    const deliveryMinimum = config?.delivery_minimum_order ?? 0
-    if (modality === 'delivery' && deliveryMinimum > 0 && totalPrice < deliveryMinimum) {
-      setError(`El monto mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`)
+    if (modality === 'delivery' && missingForDelivery > 0) {
+      setError(deliveryMinimumText)
       return
     }
     if (items.length > MAX_ORDER_ITEMS) {
@@ -451,6 +465,11 @@ function CheckoutPage() {
                     </span>
                   </button>
                 </div>
+                {modality === 'delivery' && missingForDelivery > 0 && (
+                  <p className={styles.minimumNotice} role="status">
+                    {deliveryMinimumText}
+                  </p>
+                )}
               </section>
 
               {/* Datos del cliente */}
