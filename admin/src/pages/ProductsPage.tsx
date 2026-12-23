@@ -9,7 +9,7 @@ import {
   useUploadProductImage,
 } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
-import type { ProductType } from '@jaby/shared'
+import { searchProducts, type ProductType } from '@jaby/shared'
 import ConfirmModal from '../components/ConfirmModal'
 import {
   PauseIcon,
@@ -322,15 +322,14 @@ function ProductsPage() {
     if (searchParams.get('filter')) setSearchParams({})
   }
 
-  const filteredProducts = all.filter((p) => {
-    const matchesName = p.name.toLowerCase().includes(searchName.toLowerCase().trim())
+  const filteredProducts = searchProducts(all, searchName).filter((p) => {
     const matchesCategory = searchCategoryId === '' || p.category_id === searchCategoryId
     const matchesStatus =
       statusFilter === 'all' ||
       (statusFilter === 'active' && p.is_active) ||
       (statusFilter === 'paused' && !p.is_active) ||
       (statusFilter === 'out_of_stock' && p.is_out_of_stock)
-    return matchesName && matchesCategory && matchesStatus
+    return matchesCategory && matchesStatus
   })
 
   const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? '—'
@@ -344,7 +343,7 @@ function ProductsPage() {
             <input
               type="text"
               className={styles.searchInput}
-              placeholder="Buscar por nombre..."
+              placeholder="Buscar por nombre o descripción..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
             />
@@ -438,6 +437,11 @@ function ProductsPage() {
                 <span className={styles.cardName} title={product.name}>
                   {product.name}
                 </span>
+                {product.description && (
+                  <span className={styles.cardDesc} title={product.description}>
+                    {product.description}
+                  </span>
+                )}
                 <span className={styles.cardCategory}>{categoryName(product.category_id)}</span>
                 <div className={styles.cardTags}>
                   <span className={styles.cardPrice}>

@@ -289,6 +289,16 @@
   text-overflow: ellipsis;
 }
 
+.cardDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+}
+
 .cardCategory {
   font-size: 0.75rem;
   color: var(--color-text-secondary);

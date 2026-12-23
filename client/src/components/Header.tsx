@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ProductType } from '@jaby/shared'
-import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
+import { formatPrice, searchProducts, toWhatsAppNumber } from '@jaby/shared'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import WhatsAppIcon from './WhatsAppIcon'
 import styles from './Header.module.css'
@@ -96,11 +96,8 @@ function Header({
     return () => document.removeEventListener('mousedown', handleDocumentClick)
   }, [])
 
-  const normalizedSearch = debouncedSearch.trim().toLocaleLowerCase()
-  const matchingProducts = normalizedSearch
-    ? products
-        .filter((product) => product.name.toLocaleLowerCase().includes(normalizedSearch))
-        .slice(0, 8)
+  const matchingProducts = debouncedSearch.trim()
+    ? searchProducts(products, debouncedSearch).slice(0, 8)
     : []
   const showSearchResults = isSearchFocused && search.trim().length > 0
 

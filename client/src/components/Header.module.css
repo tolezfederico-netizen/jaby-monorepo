@@ -212,20 +212,24 @@
   min-width: 0;
 }
 
-.resultName {
+/* Hasta dos líneas: el sabor o el tamaño suelen ir al final del texto. */
+.resultName,
+.resultDesc {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.resultName {
   font-size: 0.8125rem;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .resultDesc {
-  overflow: hidden;
   color: rgba(240, 235, 248, 0.6);
   font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .resultPrice {

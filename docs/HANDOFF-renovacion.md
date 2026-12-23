@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 1, tarea 1.2: buscador que distinga sabores y tamaños (Sonnet, esfuerzo medio). La 1.1 está commiteada, sin pushear.
+Etapa 1, tarea 1.3: catálogos de más de 1.000 productos (Sonnet, esfuerzo medio). La 1.1 y la 1.2 están commiteadas, sin pushear.
+
+Tarea 1.2 hecha el 23/12/2026: la regla está en `shared/utils/search.ts` (todas las palabras, en nombre o descripción, sin acentos) y la usan el encabezado de la tienda y Productos del admin, que ahora muestra la descripción en cada tarjeta. typecheck, 59 tests, lint y build pasan; el buscador de la tienda se probó en el navegador en vista móvil. Productos del admin lo probó el usuario en escritorio.
 
 Tarea 1.1 hecha el 23/12/2026: los importes salen de `shared/utils/orderAmounts.ts` (el envío no se vuelve a sumar) y el WhatsApp del checkout con envío muestra subtotal, envío y total. typecheck, 54 tests, lint y build pasan. Probada en el navegador con la reserva de prueba #81 (WhatsApp, inicio, lista y detalle). Solo la reserva de prueba #61 (02/09) guardó el total sin envío; no se tocó.
 

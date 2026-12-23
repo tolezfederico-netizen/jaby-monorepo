@@ -25,13 +25,13 @@ Tareas ordenadas para llevar a este sistema lo que sirve de Grow. El porqué est
 
 ## Etapa 0. Preparar el terreno
 
-| #   | Tarea                                       | Modelo | Esfuerzo | Estado    |
-| --- | ------------------------------------------- | ------ | -------- | --------- |
-| 0.1 | Cerrar lo suelto                            | Sonnet | medio    | Hecha 23/12|
-| 0.2 | Revisar la base publicada y hacer un backup | Opus   | alto     | Hecha 23/12|
-| 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Hecha 23/12|
-| 0.4 | `typecheck` y tests                         | Sonnet | medio    | Hecha 23/12|
-| 0.5 | Pruebas de SQL en local                     | Opus   | alto     | Hecha 23/12|
+| #   | Tarea                                       | Modelo | Esfuerzo | Estado      |
+| --- | ------------------------------------------- | ------ | -------- | ----------- |
+| 0.1 | Cerrar lo suelto                            | Sonnet | medio    | Hecha 23/12 |
+| 0.2 | Revisar la base publicada y hacer un backup | Opus   | alto     | Hecha 23/12 |
+| 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Hecha 23/12 |
+| 0.4 | `typecheck` y tests                         | Sonnet | medio    | Hecha 23/12 |
+| 0.5 | Pruebas de SQL en local                     | Opus   | alto     | Hecha 23/12 |
 | 0.6 | Backup semanal y keep-alive                 | Sonnet | medio    | Hecha 23/12 |
 
 **0.1** Revisar con el usuario los cambios sin commitear (`Footer`, `SettingsPage.module.css`, `TODO.md`) y los archivos nuevos (`docs/`, `.claude/`, el PDF y el txt de contexto), y commitearlos por tema. En `TODO.md`, sacar lo ya resuelto y dejar un enlace a este plan. Lo suelto de `Jaby-diseno-5` se revisa aparte.
@@ -62,13 +62,13 @@ Listo cuando: los tres corrieron bien a mano.
 
 ## Etapa 1. Correcciones rápidas
 
-| #   | Tarea                                     | Modelo | Esfuerzo | Estado    |
-| --- | ----------------------------------------- | ------ | -------- | --------- |
+| #   | Tarea                                     | Modelo | Esfuerzo | Estado      |
+| --- | ----------------------------------------- | ------ | -------- | ----------- |
 | 1.1 | **El envío sumado dos veces en el admin** | Sonnet | medio    | Hecha 23/12 |
-| 1.2 | Buscador que distinga sabores y tamaños   | Sonnet | medio    | Pendiente |
-| 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Pendiente |
-| 1.4 | Teléfonos en un solo formato              | Opus   | alto     | Pendiente |
-| 1.5 | Detalles del checkout                     | Sonnet | medio    | Pendiente |
+| 1.2 | Buscador que distinga sabores y tamaños   | Sonnet | medio    | Hecha 23/12 |
+| 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Pendiente   |
+| 1.4 | Teléfonos en un solo formato              | Opus   | alto     | Pendiente   |
+| 1.5 | Detalles del checkout                     | Sonnet | medio    | Pendiente   |
 
 **1.1** `orders.total` ya incluye el envío. Corregir `DashboardPage` y `OrdersPage`: el subtotal es `total - delivery_cost` y el total es `total`. Una sola función para eso, con test. En el WhatsApp del checkout, agregar el total final, porque hoy muestra los productos y el envío por separado.
 Cuidado: el servidor calcula así desde el 03/09/2026. Verificar en la base si las reservas anteriores guardaban el total sin envío, comparando con la suma de `order_items`; si las hay, decidir con el usuario.
