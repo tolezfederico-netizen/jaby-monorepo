@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 1, tarea 1.1: el envío sumado dos veces en el admin (Sonnet, esfuerzo medio).
+Etapa 1, tarea 1.2: buscador que distinga sabores y tamaños (Sonnet, esfuerzo medio). La 1.1 está sin commitear (código y docs): commitearla si el usuario lo pide.
+
+Tarea 1.1 hecha el 23/12/2026: los importes salen de `shared/utils/orderAmounts.ts` (el envío no se vuelve a sumar) y el WhatsApp del checkout con envío muestra subtotal, envío y total. typecheck, 54 tests, lint y build pasan. Probada en el navegador con la reserva de prueba #81 (WhatsApp, inicio, lista y detalle). Solo la reserva de prueba #61 (02/09) guardó el total sin envío; no se tocó.
 
 Tarea 0.6 hecha el 23/12/2026: keep-alive, backup semanal y prueba de restauración corrieron bien en GitHub. Secrets y restauración en [BACKUPS.md](BACKUPS.md). Los tres usan los secrets ya cargados; el backup corre en este repo público por la variable `PERMITIR_BACKUP_PUBLICO=si`.
 
@@ -42,6 +44,9 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas
+
+- Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario.
+- El delivery atiende de 22:00 a 01:00 y `create-order` también lo controla. Para probar de día hay que abrirlo en Configuración (apertura y cierre, afecta a la tienda publicada), con permiso del usuario, y restaurarlo confirmando en la base: un primer intento de guardar no tomó.
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.

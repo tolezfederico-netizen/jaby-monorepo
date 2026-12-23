@@ -25,7 +25,7 @@ import {
   TrashIcon,
   WhatsAppIcon,
 } from '../components/icons'
-import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
+import { formatPrice, getOrderAmounts, toWhatsAppNumber } from '@jaby/shared'
 import styles from './OrdersPage.module.css'
 
 const STATUS_LABELS: Record<OrderStatusType, string> = {
@@ -238,9 +238,7 @@ function OrderCard({
           )}
         </div>
         <div className={styles.cardTotalBox}>
-          <span className={styles.cardTotal}>
-            {formatPrice(order.total + (order.delivery_cost ?? 0))}
-          </span>
+          <span className={styles.cardTotal}>{formatPrice(order.total)}</span>
           <span className={styles.cardItems}>
             {countUnits(order)} {countUnits(order) === 1 ? 'producto' : 'productos'}
           </span>
@@ -479,7 +477,7 @@ function OrderDetailPanel({
           <div className={styles.totals}>
             <div className={styles.totalRow}>
               <span>Subtotal</span>
-              <span>{formatPrice(order.total)}</span>
+              <span>{formatPrice(getOrderAmounts(order).subtotal)}</span>
             </div>
             {order.modality === 'delivery' && (
               <div className={styles.totalRow}>
@@ -493,7 +491,7 @@ function OrderDetailPanel({
             )}
             <div className={`${styles.totalRow} ${styles.totalRowFinal}`}>
               <span>Total</span>
-              <span>{formatPrice(order.total + (order.delivery_cost ?? 0))}</span>
+              <span>{formatPrice(order.total)}</span>
             </div>
           </div>
 

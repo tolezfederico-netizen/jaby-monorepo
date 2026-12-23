@@ -64,7 +64,7 @@ Listo cuando: los tres corrieron bien a mano.
 
 | #   | Tarea                                     | Modelo | Esfuerzo | Estado    |
 | --- | ----------------------------------------- | ------ | -------- | --------- |
-| 1.1 | **El envío sumado dos veces en el admin** | Sonnet | medio    | Pendiente |
+| 1.1 | **El envío sumado dos veces en el admin** | Sonnet | medio    | Hecha 23/12 |
 | 1.2 | Buscador que distinga sabores y tamaños   | Sonnet | medio    | Pendiente |
 | 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Pendiente |
 | 1.4 | Teléfonos en un solo formato              | Opus   | alto     | Pendiente |

@@ -91,7 +91,7 @@ function DashboardPage() {
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
     .filter((order) => ['confirmed', 'in_progress', 'completed'].includes(order.status))
-    .reduce((total, order) => total + order.total + (order.delivery_cost ?? 0), 0)
+    .reduce((total, order) => total + order.total, 0)
 
   const counts = {
     pending: todayOrders.filter((o) => o.status === 'pending').length,
@@ -315,7 +315,7 @@ function DashboardPage() {
                     <span className={styles.recentOrderTime}>{formatTime(order.created_at)}</span>
                   </span>
                   <span className={styles.recentOrderMeta}>
-                    <span>{formatPrice(order.total + (order.delivery_cost ?? 0))}</span>
+                    <span>{formatPrice(order.total)}</span>
                     <span
                       className={`${styles.orderStatus} ${styles[`orderStatus_${order.status}`]}`}
                     >

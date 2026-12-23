@@ -4,7 +4,7 @@ import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
 import { useCreateOrder } from '../hooks/useCreateOrder'
 import Footer from '../components/Footer'
-import { formatPrice, MAX_ORDER_ITEMS, toWhatsAppNumber } from '@jaby/shared'
+import { formatPrice, getOrderAmounts, MAX_ORDER_ITEMS, toWhatsAppNumber } from '@jaby/shared'
 import type { OrderModalityType } from '@jaby/shared'
 import { saveLastOrder } from '../lib/orderStorage'
 import styles from './CheckoutPage.module.css'
@@ -69,7 +69,7 @@ function buildWhatsAppMessage(
   address: string,
   notes: string,
   items: Array<{ name: string; quantity: number; price: number | undefined; subtotal: number }>,
-  total: number,
+  subtotal: number,
   deliveryCost: number,
   showPrices: boolean
 ): string {
@@ -100,9 +100,12 @@ function buildWhatsAppMessage(
   lines.push('─────────────────')
 
   if (showPrices) {
-    lines.push(`Total estimado: ${formatPrice(total)}`)
     if (modality === 'delivery' && deliveryCost > 0) {
+      lines.push(`Subtotal: ${formatPrice(subtotal)}`)
       lines.push(`Costo de envío: ${formatPrice(deliveryCost)}`)
+      lines.push(`Total estimado: ${formatPrice(subtotal + deliveryCost)}`)
+    } else {
+      lines.push(`Total estimado: ${formatPrice(subtotal)}`)
     }
   }
 
@@ -335,7 +338,10 @@ function CheckoutPage() {
       // Se usan los precios verificados por el servidor; si la función no los devuelve
       // (versión anterior desplegada), se cae a los del carrito
       const verifiedDeliveryCost = result.delivery_cost ?? finalDeliveryCost
-      const verifiedItemsTotal = result.total != null ? result.total - verifiedDeliveryCost : total
+      const { subtotal: verifiedItemsTotal } = getOrderAmounts({
+        total: result.total ?? total + verifiedDeliveryCost,
+        delivery_cost: verifiedDeliveryCost,
+      })
       const messageItems = result.items
         ? result.items.map((i) => ({
             name: i.product_name,
