@@ -66,7 +66,7 @@ Listo cuando: los tres corrieron bien a mano.
 | --- | ----------------------------------------- | ------ | -------- | ----------- |
 | 1.1 | **El envío sumado dos veces en el admin** | Sonnet | medio    | Hecha 23/12 |
 | 1.2 | Buscador que distinga sabores y tamaños   | Sonnet | medio    | Hecha 23/12 |
-| 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Pendiente   |
+| 1.3 | Catálogos de más de 1.000 productos       | Sonnet | medio    | Hecha 23/12 |
 | 1.4 | Teléfonos en un solo formato              | Opus   | alto     | Pendiente   |
 | 1.5 | Detalles del checkout                     | Sonnet | medio    | Pendiente   |
 

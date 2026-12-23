@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 1, tarea 1.3: catálogos de más de 1.000 productos (Sonnet, esfuerzo medio). La 1.1 y la 1.2 están commiteadas y pusheadas (23/12/2026).
+Etapa 1, tarea 1.4: teléfonos en un solo formato (Opus, esfuerzo alto). La 1.1 y la 1.2 están commiteadas y pusheadas; la 1.3, commiteada y sin pushear (23/12/2026).
+
+Tarea 1.3 hecha el 23/12/2026: las dos apps leen el catálogo con `shared/utils/fetchAll.ts` (tandas de 1.000, orden por nombre e id). typecheck, 63 tests, lint, build y formato pasan. La tienda se probó en el navegador con tandas de 5 puestas un momento (17 productos en 4 pedidos). El usuario probó Productos en el admin (17 de 17).
 
 Tarea 1.2 hecha el 23/12/2026: la regla está en `shared/utils/search.ts` (todas las palabras, en nombre o descripción, sin acentos) y la usan el encabezado de la tienda y Productos del admin, que ahora muestra la descripción en cada tarjeta. typecheck, 59 tests, lint y build pasan; el buscador de la tienda se probó en el navegador en vista móvil. Productos del admin lo probó el usuario en escritorio.
 

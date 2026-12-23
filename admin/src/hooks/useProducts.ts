@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import { ProductSchema, ProductCreateSchema, ProductUpdateSchema } from '@jaby/shared'
+import { ProductSchema, ProductCreateSchema, ProductUpdateSchema, fetchAll } from '@jaby/shared'
 import type { ProductCreateType, ProductUpdateType } from '@jaby/shared'
 import { compressImage } from '../lib/compressImage'
 
@@ -19,12 +19,9 @@ async function fetchLongOutOfStockProductCount() {
 }
 
 async function fetchAllProducts() {
-  const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .order('name', { ascending: true })
-
-  if (error) throw new Error(error.message)
+  const data = await fetchAll((from, to) =>
+    supabase.from('products').select('*').order('name').order('id').range(from, to)
+  )
 
   return ProductSchema.array().parse(data)
 }

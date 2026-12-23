@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { ProductSchema } from '@jaby/shared'
+import { ProductSchema, fetchAll } from '@jaby/shared'
 
 interface UseProductsOptions {
   categoryId?: string
@@ -10,23 +10,23 @@ interface UseProductsOptions {
 }
 
 async function fetchProducts(options: UseProductsOptions) {
-  let query = supabase.from('products').select('*').order('name', { ascending: true })
+  const data = await fetchAll((from, to) => {
+    let query = supabase.from('products').select('*').order('name').order('id')
 
-  if (options.categoryId) {
-    query = query.eq('category_id', options.categoryId)
-  }
+    if (options.categoryId) {
+      query = query.eq('category_id', options.categoryId)
+    }
 
-  if (options.featuredOnly) {
-    query = query.eq('is_featured', true)
-  }
+    if (options.featuredOnly) {
+      query = query.eq('is_featured', true)
+    }
 
-  if (options.search && options.search.trim().length > 0) {
-    query = query.ilike('name', `%${options.search.trim()}%`)
-  }
+    if (options.search && options.search.trim().length > 0) {
+      query = query.ilike('name', `%${options.search.trim()}%`)
+    }
 
-  const { data, error } = await query
-
-  if (error) throw new Error(error.message)
+    return query.range(from, to)
+  })
 
   return ProductSchema.array().parse(data)
 }

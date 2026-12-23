@@ -4,6 +4,7 @@ export { formatPrice } from './utils/formatPrice'
 export { toWhatsAppNumber } from './utils/whatsapp'
 export { getOrderAmounts } from './utils/orderAmounts'
 export { searchProducts } from './utils/search'
+export { fetchAll } from './utils/fetchAll'
 export {
   getMediaContent,
   createMediaContent,
