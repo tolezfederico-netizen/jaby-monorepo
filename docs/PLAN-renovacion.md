@@ -28,8 +28,8 @@ Tareas ordenadas para llevar a este sistema lo que sirve de Grow. El porqué est
 | #   | Tarea                                       | Modelo | Esfuerzo | Estado    |
 | --- | ------------------------------------------- | ------ | -------- | --------- |
 | 0.1 | Cerrar lo suelto                            | Sonnet | medio    | Hecha 23/12|
-| 0.2 | Revisar la base publicada y hacer un backup | Opus   | alto     | Pendiente |
-| 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Pendiente |
+| 0.2 | Revisar la base publicada y hacer un backup | Opus   | alto     | Hecha 23/12|
+| 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Hecha 23/12|
 | 0.4 | `typecheck` y tests                         | Sonnet | medio    | Pendiente |
 | 0.5 | Pruebas de SQL en local                     | Opus   | alto     | Pendiente |
 | 0.6 | Backup semanal y keep-alive                 | Sonnet | medio    | Pendiente |
@@ -56,7 +56,7 @@ Listo cuando: `npm run typecheck` y `npm test` pasan.
 Grow: `pruebas-sql/base.mjs`.
 Listo cuando: hay una prueba que confirma que `anon` no lee `orders` ni `customers`.
 
-**0.6** Workflows de backup semanal cifrado, prueba de restauración y keep-alive (contra `store_config`). El backup exige que el repo sea privado: verificarlo. Los secrets los carga el usuario.
+**0.6** Workflows de backup semanal cifrado, prueba de restauración y keep-alive diario (contra `store_config`): el plan gratuito pausa el proyecto tras unos 7 días sin actividad, así que uno semanal queda al límite. El backup exige que el repo sea privado: verificarlo. Los secrets los carga el usuario.
 Grow: `.github/workflows/`.
 Listo cuando: los tres corrieron bien a mano.
 

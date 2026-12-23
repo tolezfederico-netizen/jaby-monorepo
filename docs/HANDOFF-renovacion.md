@@ -6,16 +6,21 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** tarea 0.1 hecha: lo suelto quedó commiteado (sin push). No se tocó la base. El footer nuevo y el encabezado de Configuración no se revisaron en el navegador.
+**23/12/2026:** tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
 
 ## Próximo paso
 
-Etapa 0, tarea 0.2 (Opus, esfuerzo alto).
+Etapa 0, tarea 0.4: `typecheck` y tests (Sonnet, esfuerzo medio).
+
+Tarea 0.3 hecha el 23/12/2026: MCP `supabase` conectado en esta PC (solo lectura, solo este proyecto) y `list_migrations` devuelve las 8 versiones de `supabase/migrations/`. Si al iniciar sesión sale un HTTP 422, reintentar **Authenticate**.
+
+A confirmar por el usuario: que haya cambiado la clave de la base que quedó escrita en un chat.
 
 ## Entorno
 
-- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 quedan sin pushear los commits de la tarea 0.1.
-- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito. No se verificó si está pausado.
+- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
+- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
+- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 8 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, porque hasta la tarea 2.1 cualquier usuario con sesión es admin. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel (las dos apps).
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
@@ -26,7 +31,8 @@ Etapa 0, tarea 0.2 (Opus, esfuerzo alto).
 - 23/12/2026: sumar pago online con Mercado Pago, además de las reservas, y las notificaciones.
 - 23/12/2026: traer las skills de Grow e indicar modelo y esfuerzo por tarea.
 - 23/12/2026: el usuario planteó que las marcas importan en kioscos y comercios variados. Entran en la tarea 5.4; la página Marcas queda para más adelante.
-- Pendientes de responder: D1 a D7, en el análisis.
+- 23/12/2026 (D1): todos los datos de la base son de prueba del usuario y son prescindibles; nadie más usó el sistema. No se borró nada: antes de un borrado, confirmarlo igual.
+- Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas
 
