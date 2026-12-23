@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1, la 2.2 y la 2.3. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas de la 2.1 a la 2.4. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 2, tarea 2.4: pantallas del admin para los estados nuevos (Sonnet, esfuerzo medio).
+Etapa 2, tarea 2.5: página de seguimiento de la reserva (Opus, esfuerzo alto).
+
+Tarea 2.4 hecha el 23/12/2026, sin cambios de base: "Cancelar reserva" con confirmación y aviso por WhatsApp; "Eliminar" solo en completadas y canceladas (lo limita el panel, no la base). Los textos al cliente están en `admin/src/lib/orderMessages.ts`, con tests. Claude probó en el admin local, en escritorio y celular, con las escrituras y `window.open` simulados: no se canceló ninguna reserva ni se abrió WhatsApp. La cancelación contra la base la cubre `pruebas-sql/`; desde el panel no se hizo ninguna real.
 
 Tarea 2.3 hecha el 23/12/2026: migración `20261223040000_create_order.sql` aplicada, `create-order` desplegada y tienda publicada. `create_order` valida y guarda todo en una transacción, `create-order` quedó como puerta de entrada con la misma respuesta y el checkout manda `attempt_key`. El teléfono pasó a ser obligatorio en `create-order`. Claude probó desde la tienda local, contra la base publicada: dos envíos simultáneos con la misma clave (una sola reserva), reintento desde el checkout hasta WhatsApp, producto inexistente, sin teléfono, delivery cerrado, clave con otro teléfono, precio cambiado en el pedido y límite con 4 envíos a la vez. El delivery, solo en `pruebas-sql/` (estaba cerrado). Quedaron de prueba las reservas #83, #84 y #85 y el cliente "Prueba 2.3".
 

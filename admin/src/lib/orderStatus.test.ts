@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OrderStatusSchema } from '@jaby/shared'
 import type { OrderModalityType, OrderStatusType } from '@jaby/shared'
-import { getNextStep, getStatusLabel } from './orderStatus'
+import { canCancel, canDelete, getNextStep, getStatusLabel } from './orderStatus'
 
 function recorrido(modality: OrderModalityType) {
   const estados: OrderStatusType[] = ['pending']
@@ -40,6 +40,12 @@ describe('estados de una reserva', () => {
       expect(getNextStep(status, 'delivery')).toBeNull()
     }
   )
+
+  it('solo se cancela lo abierto y solo se elimina lo terminado', () => {
+    const { options } = OrderStatusSchema
+    expect(options.filter(canCancel)).toEqual(['pending', 'confirmed', 'in_progress'])
+    expect(options.filter(canDelete)).toEqual(['completed', 'cancelled'])
+  })
 
   it('todos los estados tienen nombre, también sin modalidad', () => {
     for (const status of OrderStatusSchema.options) {

@@ -880,7 +880,12 @@
   transition: background-color 0.15s ease;
 }
 
-.deleteButton:hover {
+.deleteButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.deleteButton:hover:not(:disabled) {
   background: var(--color-error-bg);
 }
 

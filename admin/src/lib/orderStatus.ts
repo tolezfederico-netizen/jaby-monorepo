@@ -46,3 +46,13 @@ export function getNextStep(
       return null
   }
 }
+
+/** Se cancela lo que sigue abierto; completed y cancelled son finales. */
+export function canCancel(status: OrderStatusType): boolean {
+  return status === 'pending' || status === 'confirmed' || status === 'in_progress'
+}
+
+/** Solo se elimina lo terminado: una reserva abierta primero se cancela. */
+export function canDelete(status: OrderStatusType): boolean {
+  return status === 'completed' || status === 'cancelled'
+}

@@ -12,8 +12,9 @@ import {
 } from '../hooks/useOrders'
 import type { OrderWithItemsType } from '../hooks/useOrders'
 import type { OrderStatusType } from '@jaby/shared'
-import { getNextStep, getStatusLabel, TAB_STATUSES } from '../lib/orderStatus'
+import { canCancel, canDelete, getNextStep, getStatusLabel, TAB_STATUSES } from '../lib/orderStatus'
 import type { TabStatus } from '../lib/orderStatus'
+import { getOrderMessageUrl } from '../lib/orderMessages'
 import ConfirmModal from '../components/ConfirmModal'
 import { useProducts } from '../hooks/useProducts'
 import {
@@ -29,30 +30,6 @@ import {
 } from '../components/icons'
 import { formatPhone, formatPrice, getOrderAmounts, toWhatsAppNumber } from '@jaby/shared'
 import styles from './OrdersPage.module.css'
-
-function getWaUrl(
-  status: OrderStatusType,
-  modality: 'pickup' | 'delivery',
-  name: string,
-  phone: string
-): string | null {
-  let text: string | null = null
-  if (modality === 'delivery') {
-    if (status === 'confirmed') {
-      text = `¡Hola ${name}! Tu reserva fue *confirmada* y ya la estamos preparando. Pagás al recibirla. ¡Gracias por elegirnos!`
-    } else if (status === 'in_progress') {
-      text = `¡Hola ${name}! Tu reserva está *en camino*. Te avisamos cuando esté por llegar.`
-    }
-  } else {
-    if (status === 'confirmed') {
-      text = `¡Hola ${name}! Tu reserva fue *confirmada* y ya la estamos preparando. Te avisamos cuando esté lista para que pases a buscarla y pagarla en el local.`
-    } else if (status === 'in_progress') {
-      text = `¡Hola ${name}! Tu reserva está *lista para retirar*. Pagás al retirarla. ¡Te esperamos!`
-    }
-  }
-  if (!text) return null
-  return `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(text)}`
-}
 
 type FilterStatus = TabStatus | 'all' | 'archived'
 type FilterModality = 'all' | 'pickup' | 'delivery'
@@ -256,6 +233,7 @@ function OrderCard({
 interface OrderDetailPanelProps {
   order: OrderWithItemsType | null
   onStatusChange: (id: string, status: OrderStatusType, order: OrderWithItemsType) => void
+  onCancelOrder: (order: OrderWithItemsType) => void
   onDelete: (order: OrderWithItemsType) => void
   onClose: () => void
   isPending: boolean
@@ -272,6 +250,7 @@ interface OrderDetailPanelProps {
 function OrderDetailPanel({
   order,
   onStatusChange,
+  onCancelOrder,
   onDelete,
   onClose,
   isPending,
@@ -502,10 +481,22 @@ function OrderDetailPanel({
       )}
 
       <div className={styles.panelFooter}>
-        <button type="button" className={styles.deleteButton} onClick={() => onDelete(order)}>
-          <TrashIcon size={16} />
-          Eliminar
-        </button>
+        {canCancel(order.status) && (
+          <button
+            type="button"
+            className={styles.deleteButton}
+            onClick={() => onCancelOrder(order)}
+            disabled={isPending}
+          >
+            Cancelar reserva
+          </button>
+        )}
+        {canDelete(order.status) && (
+          <button type="button" className={styles.deleteButton} onClick={() => onDelete(order)}>
+            <TrashIcon size={16} />
+            Eliminar
+          </button>
+        )}
         {nextStep && (
           <button
             className={styles.actionButton}
@@ -532,6 +523,7 @@ function OrdersPage() {
   const [filterModality, setFilterModality] = useState<FilterModality>('all')
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [orderToDelete, setOrderToDelete] = useState<OrderWithItemsType | null>(null)
+  const [orderToCancel, setOrderToCancel] = useState<OrderWithItemsType | null>(null)
   const [pendingWaUrl, setPendingWaUrl] = useState<string | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(false)
   const [searchCustomer, setSearchCustomer] = useState('')
@@ -622,10 +614,8 @@ function OrdersPage() {
       { id, status },
       {
         onSuccess: () => {
-          if (order.customer_phone) {
-            const url = getWaUrl(status, order.modality, order.customer_name, order.customer_phone)
-            if (url) setPendingWaUrl(url)
-          }
+          const url = getOrderMessageUrl(status, order)
+          if (url) setPendingWaUrl(url)
         },
         onError: () => showStatusError(order),
       }
@@ -648,6 +638,12 @@ function OrdersPage() {
         onError: () => console.error('Error al archivar el pedido', order.id),
       }
     )
+  }
+
+  const handleCancelConfirm = () => {
+    if (!orderToCancel) return
+    handleStatusChange(orderToCancel.id, 'cancelled', orderToCancel)
+    setOrderToCancel(null)
   }
 
   const handleDeleteRequest = (order: OrderWithItemsType) => setOrderToDelete(order)
@@ -867,6 +863,7 @@ function OrdersPage() {
       <OrderDetailPanel
         order={selectedOrder}
         onStatusChange={handleStatusChange}
+        onCancelOrder={setOrderToCancel}
         onDelete={handleDeleteRequest}
         isPending={updateStatus.isPending}
         statusError={statusError}
@@ -891,6 +888,18 @@ function OrdersPage() {
           isDanger={true}
           onConfirm={handleDeleteConfirm}
           onCancel={handleDeleteCancel}
+        />
+      )}
+
+      {orderToCancel && (
+        <ConfirmModal
+          title="Cancelar reserva"
+          message={`¿Cancelar la reserva #${String(orderToCancel.order_number).padStart(4, '0')} de ${orderToCancel.customer_name}? No se puede volver atrás.`}
+          confirmLabel="Cancelar reserva"
+          cancelLabel="Volver"
+          isDanger={true}
+          onConfirm={handleCancelConfirm}
+          onCancel={() => setOrderToCancel(null)}
         />
       )}
 
