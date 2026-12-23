@@ -1,20 +1,24 @@
 # Pendientes
 
+Las tareas en orden, con modelo y esfuerzo, están en [docs/PLAN-renovacion.md](docs/PLAN-renovacion.md). Acá queda solo lo que el plan no cubre.
+
 ## Funcionalidad
+
 - [ ] Página de detalle de producto (también resuelve variantes con nombre base idéntico, ej. sabores de Doritos).
-- [ ] Recordar la última modalidad (pickup/delivery) y pre-seleccionarla en checkout (`last_modality` ya existe en `customers`).
-- [ ] Aviso en el carrito: "te faltan $X para el mínimo de delivery" (`delivery_minimum_order`).
-- [ ] Badge "Nuevo" para productos recientes (vigencia temporal desde `created_at`).
-- [ ] Revisar que el buscador del header distinga productos con el mismo nombre y distinta variante en la descripción.
 
 ## Técnico
-- [ ] Code-splitting del bundle de admin (~1,3 MB): `import()` dinámico o `manualChunks`.
+
+- [ ] Cargar `xlsx-js-style` recién al exportar: hoy infla el chunk de Clientes del admin (~640 KB).
 - [ ] Mover `OrderWithItemsSchema` a `shared`.
-- [ ] Unificar (o al menos mantener sincronizados) los schemas de pedido de `shared` y de la Edge Function; sumar `is_archived` si llegara a hacer falta.
-- [ ] Versionar el esquema base de la DB en `supabase/migrations/` (hoy solo hay migraciones desde sept 2026).
+- [ ] Unificar (o al menos mantener sincronizados) los schemas de pedido de `shared` y de la Edge Function.
 
 ## Operativo
+
 - [ ] Subir a mano las miniaturas de TikTok que falten.
-- [ ] Verificar en producción que se pueden marcar 5 y 6 destacados.
 - [ ] Decidir si se permite borrar categorías con productos (hoy bloqueado).
-- [ ] Probar un pedido real de punta a punta tras el deploy.
+- [ ] Revisar `/privacidad` con un profesional y evaluar inscripción en el registro de la AAIP.
+
+## Ya incluidos en el plan
+
+- Buscador que distinga variantes: tarea 1.2.
+- Aviso del mínimo de delivery, recordar la última modalidad y etiqueta "Nuevo": tarea 1.5.

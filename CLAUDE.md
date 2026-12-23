@@ -2,6 +2,36 @@
 
 Tienda online de bebidas y antojos (negocio local argentino). El cliente arma el pedido, se registra en Supabase y se redirige a WhatsApp con un mensaje pre-armado. No hay pasarela de pago. Incluye panel admin.
 Nombre comercial actual: **Antojos Ya**. El repo, los paquetes npm y las claves de localStorage conservan los nombres viejos (`jaby`, `antojos-express-*`): no renombrar sin pedirlo.
+Se vende como **Tienda Express** a comercios de barrio de productos variados: lo nuevo no puede depender de un negocio en particular.
+
+**En curso (desde el 23/12/2026): renovación con lo aprendido en Grow.** Al empezar un chat, leer `docs/HANDOFF-renovacion.md` y, de `docs/PLAN-renovacion.md`, solo la etapa que toque. El porqué está en `docs/ANALISIS-renovacion.md`.
+
+## Forma de trabajo con Claude Code
+
+- **Roles**: Claude analiza, edita, corre lint y build, y se revisa. El usuario aprueba el SQL, corre `supabase db push`, despliega funciones, maneja secrets y credenciales, prueba en el navegador y lanza el push. Claude no usa ni imprime tokens o secretos.
+- **Respuestas**: en español rioplatense, cortas: archivos tocados, resultado de las verificaciones y decisiones tomadas. Un paso por vez cuando hay SQL o pruebas del usuario de por medio.
+- **Skills**: `/entregar` al terminar una tarea; `/cerrar-chat` antes de cambiar de chat.
+- **Grow** (`C:/Users/Garel/Desktop/Grow`) es referencia de solo lectura: no editarlo ni usar su base. Adaptar, no copiar.
+
+### Semáforo de contexto
+
+Al final de cada respuesta que use herramientas, una línea: `Contexto: verde | amarillo | rojo` (con el motivo si no es verde). Es una estimación:
+
+- **Verde**: chat corto, una sola tarea.
+- **Amarillo**: unos 25 intercambios, muchas capturas, varios archivos grandes leídos o un cambio de tema. Leer por partes y no releer.
+- **Rojo**: chat ya resumido automáticamente, más de 40 intercambios o tarea nueva sin relación. Proponer `/cerrar-chat` antes de seguir.
+
+### Modelo y esfuerzo por tarea
+
+Claude no puede cambiar su modelo ni su esfuerzo: si no coinciden con la tarea que viene, avisarlo en una línea **antes** de empezarla. El plan ya indica los de cada tarea; para el resto:
+
+| Tarea                                                                                                                   | Modelo | Esfuerzo |
+| ----------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| Preguntas, leer y explicar código, buscar algo, revisar capturas                                                        | Haiku  | bajo     |
+| Cambios chicos o medianos en una o dos pantallas, estilos, textos, documentación                                        | Sonnet | medio    |
+| SQL, RLS, migraciones, pagos, seguridad, cambios en varios paquetes, diseño de una función, errores que no se entienden | Opus   | alto     |
+
+Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y un chat por tarea.
 
 ## Estructura (monorepo, npm workspaces)
 
@@ -27,6 +57,8 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 
 - Las migraciones versionadas en `supabase/migrations/` arrancan en septiembre 2026. Foto del esquema `public` completo (tablas, funciones, triggers, RLS, grants) en `supabase/schema.sql`: es referencia, no una migración. Regenerarla con `pg_dump --schema-only --schema=public --no-owner` (PostgreSQL 17, session pooler) después de cambios de DB.
 - **Cambios de DB siempre como migración nueva + `supabase db push`. Nunca SQL directo contra producción** (ya causó una desincronización de historial). El historial está reconciliado desde el 21/10/2026: `db push` funciona; antes de aplicar, `supabase db push --dry-run`.
+- El MCP de Supabase, si está configurado, es de **solo lectura** y de este proyecto (`zeuavbkhpvgxlgkcvwwy`): confirmarlo antes de consultar. No usar `apply_migration`: registra otra versión y rompe el historial de `db push`. No volcar nombres, teléfonos ni direcciones en el chat.
+- `orders.total` **ya incluye** `delivery_cost`: no volver a sumarlo.
 - `products.out_of_stock_since` lo mantiene un trigger BEFORE UPDATE: **nunca setearlo desde el frontend**.
 - El pedido se crea solo vía Edge Function `create-order`, que recalcula precios y valida stock server-side. El frontend nunca es fuente de verdad de precios.
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo autenticados.
@@ -56,4 +88,4 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 
 ## Pendientes
 
-Ver `TODO.md`.
+`docs/PLAN-renovacion.md` (tareas en orden, con modelo y esfuerzo) y `TODO.md` (solo lo que el plan no cubre).
