@@ -6,11 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapa 0 hecha salvo la 0.6. Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
+**23/12/2026:** etapa 0 hecha salvo la 0.6 (escrita, sin correr). Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
 
 ## Próximo paso
 
-Etapa 0, tarea 0.6: backup semanal y keep-alive (Sonnet, esfuerzo medio).
+Cerrar la tarea 0.6 (Sonnet, esfuerzo medio). Los tres workflows están en `.github/workflows/` y los pasos en [BACKUPS.md](BACKUPS.md). Falta, del usuario: cargar los 4 secrets y la variable `PERMITIR_BACKUP_PUBLICO=si`, pushear y correr los tres a mano.
 
 Tarea 0.5 hecha el 23/12/2026: `pruebas-sql/` corre con `npm test` sobre Postgres 17 en memoria (`supabase/schema.sql` más las migraciones que no estén en esa foto). Confirma que `anon` no lee `orders`, `order_items` ni `customers`. No emula `cron`, `net` ni Realtime: sumarlos a `base.ts` cuando una migración los use (etapa 3).
 
@@ -36,6 +36,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 23/12/2026: traer las skills de Grow e indicar modelo y esfuerzo por tarea.
 - 23/12/2026: el usuario planteó que las marcas importan en kioscos y comercios variados. Entran en la tarea 5.4; la página Marcas queda para más adelante.
 - 23/12/2026 (D1): todos los datos de la base son de prueba del usuario y son prescindibles; nadie más usó el sistema. No se borró nada: antes de un borrado, confirmarlo igual.
+- 23/12/2026: este repo y su base son solo para pruebas y el repo queda público. A cada cliente se le arma uno desde cero a partir del sistema pulido, así que acá no hace falta extremar el resguardo del repo ni de la base. Lo que proteja a la copia de un cliente (RLS, permisos) sigue valiendo.
 - Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas

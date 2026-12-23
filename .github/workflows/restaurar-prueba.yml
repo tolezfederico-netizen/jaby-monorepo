@@ -1,0 +1,131 @@
+name: Prueba de restauración del backup
+
+# Baja el último backup, lo descifra, lo carga en una base Supabase vacía creada
+# dentro del runner (se destruye al terminar; no escribe en producción) y compara
+# cuántas filas tiene cada tabla contra producción.
+# Corre sola después de cada backup exitoso y se puede lanzar a mano.
+
+'on':
+  workflow_run:
+    workflows: ['Backup semanal de la base']
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  actions: read # para bajar el artefacto del backup
+  contents: read
+
+jobs:
+  restaurar:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el último backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow backup.yml --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::No hay ningún backup exitoso para probar."
+            exit 1
+          fi
+          echo "Backup de la corrida $RUN_ID"
+          gh run download "$RUN_ID" --pattern 'backup-*' --dir descarga
+          find descarga -type f
+
+      - name: Descifrar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          archivo=$(find descarga -name '*.tar.gz.gpg' | head -n 1)
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            -d -o backup.tar.gz "$archivo"
+          tar -xzf backup.tar.gz
+          ls -la volcado
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Levantar una base Supabase vacía
+        run: |
+          mkdir instancia-vacia && cd instancia-vacia
+          supabase init
+          supabase start
+
+      - name: Restaurar
+        run: |
+          # Filtro de bloques COPY:
+          # - de storage, solo buckets y objects: las tablas internas son de
+          #   Supabase y postgres no tiene permiso para escribirlas;
+          # - las tablas de la lista `lista` se saltean: datos.sql ya trae auth, así
+          #   que de datos-auth-storage.sql solo se usa lo que falta (storage).
+          cat > filtro.awk <<'EOF'
+          BEGIN { if (lista != "") while ((getline linea < lista) > 0) ya[linea] = 1 }
+          /^COPY / {
+            t = $2
+            if ((t ~ /^"storage"\./ && t !~ /^"storage"\."(buckets|objects)"$/) || (t in ya)) { salteo = 1; next }
+          }
+          salteo { if ($0 ~ /^\\\.$/) salteo = 0; next }
+          { print }
+          EOF
+          awk -v lista="" -f filtro.awk volcado/datos.sql > volcado/datos-filtrado.sql
+          grep '^COPY ' volcado/datos-filtrado.sql | cut -d' ' -f2 > en-datos.txt
+          awk -v lista="en-datos.txt" -f filtro.awk volcado/datos-auth-storage.sql > volcado/datos-extra-filtrado.sql
+          echo "Tablas con datos a restaurar:"
+          cat en-datos.txt
+          grep '^COPY ' volcado/datos-extra-filtrado.sql | cut -d' ' -f2
+
+          # Mismo orden que la guía de Supabase ("Backup and restore using the CLI")
+          psql --single-transaction --variable ON_ERROR_STOP=1 \
+            --file volcado/roles.sql \
+            --file volcado/esquema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file volcado/datos-filtrado.sql \
+            --file volcado/datos-extra-filtrado.sql \
+            --dbname "postgresql://postgres:postgres@127.0.0.1:54322/postgres" > restauracion.log
+          echo "Restauración sin errores."
+
+      - name: Comparar filas con producción
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          consulta="SELECT table_schema || '.' || table_name AS tabla,
+              (xpath('/row/c/text()', query_to_xml(
+                format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name),
+                false, true, '')))[1]::text::bigint AS filas
+            FROM information_schema.tables
+            WHERE table_type = 'BASE TABLE'
+              AND (table_schema = 'public'
+                   OR (table_schema, table_name) IN (('auth', 'users'), ('storage', 'objects'), ('storage', 'buckets')))
+            ORDER BY 1"
+          psql -At -F ' ' -c "$consulta" "$SUPABASE_DB_URL" > produccion.txt
+          psql -At -F ' ' -c "$consulta" "postgresql://postgres:postgres@127.0.0.1:54322/postgres" > restaurada.txt
+
+          printf '%-40s %12s %12s\n' "Tabla" "Producción" "Restaurada"
+          problemas=0
+          diferencias=0
+          while read -r tabla prod; do
+            rest=$(awk -v t="$tabla" '$1 == t { print $2 }' restaurada.txt)
+            rest=${rest:-falta}
+            printf '%-40s %12s %12s\n' "$tabla" "$prod" "$rest"
+            if [ "$rest" = "falta" ] || { [ "$prod" -gt 0 ] && [ "$rest" -eq 0 ]; }; then
+              problemas=$((problemas + 1))
+            elif [ "$prod" != "$rest" ]; then
+              diferencias=$((diferencias + 1))
+            fi
+          done < produccion.txt
+
+          if [ "$diferencias" -gt 0 ]; then
+            echo "::warning::$diferencias tablas tienen otra cantidad de filas (normal si hubo movimiento después del backup)."
+          fi
+          if [ "$problemas" -gt 0 ]; then
+            echo "::error::$problemas tablas faltan o quedaron vacías en la restauración."
+            exit 1
+          fi
+          echo "Restauración comprobada."

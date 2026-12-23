@@ -32,7 +32,7 @@ Tareas ordenadas para llevar a este sistema lo que sirve de Grow. El porqué est
 | 0.3 | Conectar Supabase en solo lectura           | Sonnet | bajo     | Hecha 23/12|
 | 0.4 | `typecheck` y tests                         | Sonnet | medio    | Hecha 23/12|
 | 0.5 | Pruebas de SQL en local                     | Opus   | alto     | Hecha 23/12|
-| 0.6 | Backup semanal y keep-alive                 | Sonnet | medio    | Pendiente |
+| 0.6 | Backup semanal y keep-alive                 | Sonnet | medio    | Escrita 23/12, falta correrla |
 
 **0.1** Revisar con el usuario los cambios sin commitear (`Footer`, `SettingsPage.module.css`, `TODO.md`) y los archivos nuevos (`docs/`, `.claude/`, el PDF y el txt de contexto), y commitearlos por tema. En `TODO.md`, sacar lo ya resuelto y dejar un enlace a este plan. Lo suelto de `Jaby-diseno-5` se revisa aparte.
 Listo cuando: `git status` queda limpio y el build pasa.

@@ -1,0 +1,39 @@
+name: Mantener activa la base
+
+# El plan gratuito de Supabase pausa el proyecto tras unos 7 días sin actividad.
+# Secrets: docs/BACKUPS.md.
+
+'on':
+  schedule:
+    # Todos los días a las 09:00 UTC (06:00 en Argentina)
+    - cron: '0 9 * * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      # Lee una fila de store_config (lectura pública por RLS): así la consulta
+      # llega a Postgres y cuenta como actividad.
+      - name: Consultar la configuración de la tienda
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltan los secrets SUPABASE_URL o SUPABASE_ANON_KEY."
+            exit 1
+          fi
+          codigo=$(curl -s -o respuesta.json -w '%{http_code}' --max-time 60 \
+            --retry 3 --retry-delay 20 \
+            "${SUPABASE_URL%/}/rest/v1/store_config?select=store_name&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "Respuesta HTTP: $codigo"
+          if [ "$codigo" != "200" ] || ! grep -q 'store_name' respuesta.json; then
+            echo "::error::La base no respondió como se esperaba."
+            exit 1
+          fi
+          echo "Base activa."
