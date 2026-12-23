@@ -8,7 +8,7 @@ import schema from '../supabase/schema.sql?raw'
  * Última migración incluida en supabase/schema.sql. Al regenerar ese archivo, poner acá la última
  * aplicada: las posteriores se corren encima.
  */
-const ULTIMA_EN_SCHEMA = '20261223030000'
+const ULTIMA_EN_SCHEMA = '20261223040000'
 
 /** `authenticated` es un usuario con sesión que no es administrador; `admin`, uno que sí. */
 export type Rol = 'anon' | 'authenticated' | 'admin' | 'service_role'

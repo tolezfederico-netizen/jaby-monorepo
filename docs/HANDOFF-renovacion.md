@@ -6,11 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1, la 2.2 y la 2.3, publicadas. Falta regenerar `supabase/schema.sql` con la migración de la 2.3.
+**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1, la 2.2 y la 2.3. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Regenerar `supabase/schema.sql` y poner `ULTIMA_EN_SCHEMA = '20261223040000'` en `pruebas-sql/base.ts`. Después, etapa 2, tarea 2.4: pantallas del admin para los estados nuevos (Sonnet, esfuerzo medio).
+Etapa 2, tarea 2.4: pantallas del admin para los estados nuevos (Sonnet, esfuerzo medio).
 
 Tarea 2.3 hecha el 23/12/2026: migración `20261223040000_create_order.sql` aplicada, `create-order` desplegada y tienda publicada. `create_order` valida y guarda todo en una transacción, `create-order` quedó como puerta de entrada con la misma respuesta y el checkout manda `attempt_key`. El teléfono pasó a ser obligatorio en `create-order`. Claude probó desde la tienda local, contra la base publicada: dos envíos simultáneos con la misma clave (una sola reserva), reintento desde el checkout hasta WhatsApp, producto inexistente, sin teléfono, delivery cerrado, clave con otro teléfono, precio cambiado en el pedido y límite con 4 envíos a la vez. El delivery, solo en `pruebas-sql/` (estaba cerrado). Quedaron de prueba las reservas #83, #84 y #85 y el cliente "Prueba 2.3".
 
@@ -44,7 +44,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 20 reservas (2 completadas: #81 y #82, de prueba), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 12 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 23 reservas (las últimas, #81 a #85, de prueba), 21 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 13 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda y `jaby-monorepo-g2f3`, el admin. El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
