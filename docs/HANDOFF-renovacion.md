@@ -10,9 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Terminar la entrega de la 2.2, en este orden: publicar el admin, aplicar `20261223030000_order_status_steps.sql` con `db push`, probar y regenerar `schema.sql` (y `ULTIMA_EN_SCHEMA`). Después, la 2.3 (Opus, esfuerzo alto).
+Etapa 2, tarea 2.3: reserva en una transacción, sin duplicados (Opus, esfuerzo alto). La 2.1 y la 2.2 están hechas.
 
-Tarea 2.2 programada el 23/12/2026: la migración suma `cancelled`, `in_progress_at` y `cancelled_at`, y un trigger que valida los pasos y pone las fechas. **El admin va primero**: el anterior pasa un retiro de confirmed a completed y el trigger lo rechaza. Los pasos y las etiquetas están en `admin/src/lib/orderStatus.ts`. Zod ya acepta `pending_payment`; la base todavía no (etapa 4). El botón de cancelar queda para la 2.4: hasta entonces la base lo permite y el panel no lo muestra. Las pantallas se probaron en celular y escritorio con datos inventados, sin tocar la base.
+Tarea 2.2 hecha el 23/12/2026: admin publicado, migración `20261223030000_order_status_steps.sql` aplicada y `schema.sql` regenerado. Suma `cancelled`, `in_progress_at` y `cancelled_at`, y el trigger `orders_validate_status`, que valida los pasos y pone las fechas. Los pasos y las etiquetas están en `admin/src/lib/orderStatus.ts`. Zod ya acepta `pending_payment`; la base todavía no (etapa 4). El botón de cancelar queda para la 2.4: hasta entonces la base lo permite y el panel no lo muestra. Claude probó en el navegador, contra la base publicada, el retiro #82, el delivery #81, archivar e Inicio; el aviso de paso rechazado, solo con una respuesta simulada.
 
 La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
 
@@ -42,7 +42,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 11 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 20 reservas (2 completadas: #81 y #82, de prueba), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 12 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda y `jaby-monorepo-g2f3`, el admin. El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
@@ -60,7 +60,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 ## Trampas
 
-- Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario.
+- Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
 - El delivery atiende de 22:00 a 01:00 y `create-order` también lo controla. Para probar de día hay que abrirlo en Configuración (apertura y cierre, afecta a la tienda publicada), con permiso del usuario, y restaurarlo confirmando en la base: un primer intento de guardar no tomó.
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.

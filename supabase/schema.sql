@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 49E4RPHBoZ3YZoceG7ps4g2fWN6GCJlbgvl78Aiqfd1WNgFJoyRiyVdUCyTg2eH
+\restrict N38ulte0p2KDhcoELYwaST7dbJuDzQsKxvoxsHPpELzamvIdiaDErv93xYOXl0R
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -86,6 +86,47 @@ CREATE FUNCTION public.set_updated_at() RETURNS trigger
     AS $$
 begin
   new.updated_at = now();
+  return new;
+end;
+$$;
+
+
+--
+-- Name: validate_order_status(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.validate_order_status() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  -- Las fechas de los pasos no se escriben desde afuera: se ignora lo que mande quien actualiza.
+  new.confirmed_at := old.confirmed_at;
+  new.in_progress_at := old.in_progress_at;
+  new.completed_at := old.completed_at;
+  new.cancelled_at := old.cancelled_at;
+
+  if new.status is not distinct from old.status then
+    return new;
+  end if;
+
+  -- completed y cancelled son finales.
+  if not (
+    (old.status = 'pending' and new.status in ('confirmed', 'cancelled')) or
+    (old.status = 'confirmed' and new.status in ('in_progress', 'cancelled')) or
+    (old.status = 'in_progress' and new.status in ('completed', 'cancelled'))
+  ) then
+    raise exception 'Paso de reserva inválido: % → %', old.status, new.status
+      using errcode = 'check_violation';
+  end if;
+
+  case new.status
+    when 'confirmed' then new.confirmed_at := now();
+    when 'in_progress' then new.in_progress_at := now();
+    when 'completed' then new.completed_at := now();
+    when 'cancelled' then new.cancelled_at := now();
+  end case;
+
   return new;
 end;
 $$;
@@ -220,8 +261,10 @@ CREATE TABLE public.orders (
     completed_at timestamp with time zone,
     customer_phone text,
     is_archived boolean DEFAULT false NOT NULL,
+    in_progress_at timestamp with time zone,
+    cancelled_at timestamp with time zone,
     CONSTRAINT orders_modality_check CHECK ((modality = ANY (ARRAY['pickup'::text, 'delivery'::text]))),
-    CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text])))
+    CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text])))
 );
 
 
@@ -385,6 +428,13 @@ CREATE UNIQUE INDEX store_config_single_row ON public.store_config USING btree (
 --
 
 CREATE TRIGGER banners_set_updated_at BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: orders orders_validate_status; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER orders_validate_status BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.validate_order_status();
 
 
 --
@@ -638,6 +688,15 @@ GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
 
 
 --
+-- Name: FUNCTION validate_order_status(); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION public.validate_order_status() TO anon;
+GRANT ALL ON FUNCTION public.validate_order_status() TO authenticated;
+GRANT ALL ON FUNCTION public.validate_order_status() TO service_role;
+
+
+--
 -- Name: TABLE admins; Type: ACL; Schema: public; Owner: -
 --
 
@@ -789,5 +848,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 49E4RPHBoZ3YZoceG7ps4g2fWN6GCJlbgvl78Aiqfd1WNgFJoyRiyVdUCyTg2eH
+\unrestrict N38ulte0p2KDhcoELYwaST7dbJuDzQsKxvoxsHPpELzamvIdiaDErv93xYOXl0R
 
