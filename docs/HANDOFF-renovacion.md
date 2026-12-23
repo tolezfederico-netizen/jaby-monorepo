@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapa 0 hecha salvo la 0.6 (escrita, sin correr). Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
+**23/12/2026:** etapa 0 completa. Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
 
 ## Próximo paso
 
-Cerrar la tarea 0.6 (Sonnet, esfuerzo medio). Los tres workflows están en `.github/workflows/` y los pasos en [BACKUPS.md](BACKUPS.md). Falta, del usuario: cargar los 4 secrets y la variable `PERMITIR_BACKUP_PUBLICO=si`, pushear y correr los tres a mano.
+Etapa 1, tarea 1.1: el envío sumado dos veces en el admin (Sonnet, esfuerzo medio).
+
+Tarea 0.6 hecha el 23/12/2026: keep-alive, backup semanal y prueba de restauración corrieron bien en GitHub. Secrets y restauración en [BACKUPS.md](BACKUPS.md). Los tres usan los secrets ya cargados; el backup corre en este repo público por la variable `PERMITIR_BACKUP_PUBLICO=si`.
 
 Tarea 0.5 hecha el 23/12/2026: `pruebas-sql/` corre con `npm test` sobre Postgres 17 en memoria (`supabase/schema.sql` más las migraciones que no estén en esa foto). Confirma que `anon` no lee `orders`, `order_items` ni `customers`. No emula `cron`, `net` ni Realtime: sumarlos a `base.ts` cuando una migración los use (etapa 3).
 
