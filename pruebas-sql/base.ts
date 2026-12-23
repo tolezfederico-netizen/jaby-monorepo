@@ -10,7 +10,22 @@ import schema from '../supabase/schema.sql?raw'
  */
 const ULTIMA_EN_SCHEMA = '20261223000000'
 
-export type Rol = 'anon' | 'authenticated' | 'service_role'
+/** `authenticated` es un usuario con sesión que no es administrador; `admin`, uno que sí. */
+export type Rol = 'anon' | 'authenticated' | 'admin' | 'service_role'
+
+const USUARIOS = {
+  authenticated: '00000000-0000-0000-0000-000000000001',
+  admin: '00000000-0000-0000-0000-0000000000ad',
+}
+
+/** Da de alta a los dos usuarios de prueba. Necesita la tabla admins (tarea 2.1). */
+export async function cargarUsuarios(db: PGlite) {
+  await db.query('insert into auth.users (id) values ($1), ($2)', [
+    USUARIOS.authenticated,
+    USUARIOS.admin,
+  ])
+  await db.query('insert into public.admins (user_id) values ($1)', [USUARIOS.admin])
+}
 
 const migraciones = Object.entries(
   import.meta.glob<string>('../supabase/migrations/*.sql', {
@@ -31,6 +46,7 @@ create role service_role bypassrls;
 create role supabase_admin;
 
 create schema auth;
+create table auth.users (id uuid primary key);
 create function auth.role() returns text language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
 $$;
@@ -87,16 +103,15 @@ export async function crearBase({ pendientes = true } = {}) {
 }
 
 /** Corre `accion` como lo haría la API de Supabase con ese rol. Si falla, no deja cambios. */
-export function como<T>(
-  db: PGlite,
-  rol: Rol,
-  accion: (tx: Transaction) => Promise<T>,
-  usuario = '00000000-0000-0000-0000-000000000001'
-) {
-  const token = rol === 'authenticated' ? { role: rol, sub: usuario } : { role: rol }
+export function como<T>(db: PGlite, rol: Rol, accion: (tx: Transaction) => Promise<T>) {
+  const rolDePostgres = rol === 'admin' ? 'authenticated' : rol
+  const token =
+    rol === 'authenticated' || rol === 'admin'
+      ? { role: rolDePostgres, sub: USUARIOS[rol] }
+      : { role: rolDePostgres }
   return db.transaction(async (tx) => {
     await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(token)])
-    await tx.exec(`set local role ${rol}`)
+    await tx.exec(`set local role ${rolDePostgres}`)
     return accion(tx)
   })
 }

@@ -1,8 +1,10 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { aplicarMigracion, como, crearBase, filasQueVe, type Rol } from './base'
+import { aplicarMigracion, cargarUsuarios, como, crearBase, filasQueVe, type Rol } from './base'
 
 const PRIVADAS = ['orders', 'order_items', 'customers']
+// Ni el administrador la lee: se consulta con is_admin().
+const CERRADAS = ['admins']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -20,10 +22,20 @@ insert into order_items (order_id, product_id, product_name, quantity, unit_pric
   values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'Producto', 1, 1000, 1000);
 `
 
+const SIN_PERMISO = ['anon', 'authenticated'] as const
+
+// Un alta por tabla que se maneja desde el admin (banners y store_config tienen una sola fila).
+const ALTAS = {
+  categories: `insert into categories (name) values ('Otra')`,
+  products: `insert into products (name, price, category_id) values ('Otro', 1, '00000000-0000-0000-0000-0000000000c1')`,
+  media_content: `insert into media_content (provider, url, "order") values ('tiktok', 'https://example.com/2', 2)`,
+}
+
 let db: PGlite
 
 beforeAll(async () => {
   db = await crearBase()
+  await cargarUsuarios(db)
   await db.exec(DATOS)
 }, 60_000)
 
@@ -40,7 +52,9 @@ describe('esquema', () => {
        where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')`
     )
     expect(rows.filter((fila) => !fila.rls)).toEqual([])
-    expect(rows.map((fila) => fila.tabla).sort()).toEqual([...PRIVADAS, ...PUBLICAS].sort())
+    expect(rows.map((fila) => fila.tabla).sort()).toEqual(
+      [...PRIVADAS, ...PUBLICAS, ...CERRADAS].sort()
+    )
   })
 })
 
@@ -50,39 +64,104 @@ describe('datos privados', () => {
     expect(await filasQueVe(db, 'anon', tabla)).toBe(0)
   })
 
-  it.each(PRIVADAS)('authenticated lee %s', async (tabla) => {
-    expect(await filasQueVe(db, 'authenticated', tabla)).toBe(1)
+  it.each(PRIVADAS)('con sesión pero sin ser administrador no se lee %s', async (tabla) => {
+    expect(await filasQueVe(db, 'authenticated', tabla)).toBe(0)
   })
 
-  it('anon no crea reservas ni clientes por su cuenta', async () => {
+  it.each(PRIVADAS)('el administrador lee %s', async (tabla) => {
+    expect(await filasQueVe(db, 'admin', tabla)).toBe(1)
+  })
+
+  it.each(SIN_PERMISO)('%s no crea reservas ni clientes por su cuenta', async (rol) => {
     await expect(
       ejecutar(
-        'anon',
+        rol,
         `insert into orders (order_number, modality, customer_name) values (2, 'pickup', 'X')`
       )
     ).rejects.toThrow(/row-level security/)
     await expect(
-      ejecutar('anon', `insert into customers (phone, name) values ('5490000000002', 'X')`)
+      ejecutar(rol, `insert into customers (phone, name) values ('5490000000002', 'X')`)
     ).rejects.toThrow(/row-level security/)
   })
 })
 
-describe('datos públicos', () => {
-  it.each(PUBLICAS)('anon lee %s', async (tabla) => {
-    expect(await filasQueVe(db, 'anon', tabla)).toBe(1)
+describe('administradores', () => {
+  const esAdmin = async (rol: Rol) => {
+    const { rows } = await como(db, rol, (tx) =>
+      tx.query<{ si: boolean }>('select is_admin() as si')
+    )
+    return rows[0].si
+  }
+
+  it('is_admin() distingue al administrador de cualquier otro usuario', async () => {
+    expect(await esAdmin('admin')).toBe(true)
+    expect(await esAdmin('authenticated')).toBe(false)
+    await expect(esAdmin('anon')).rejects.toThrow(/permission denied/)
+  })
+
+  it.each(['anon', 'authenticated', 'admin'] as const)('%s no lee ni toca admins', async (rol) => {
+    for (const sql of [
+      'select * from admins',
+      `insert into admins (user_id) values ('00000000-0000-0000-0000-000000000001')`,
+      'delete from admins',
+    ]) {
+      await expect(ejecutar(rol, sql)).rejects.toThrow(/permission denied/)
+    }
   })
 })
 
-describe('escritura de anon', () => {
-  it.each([...PRIVADAS, ...PUBLICAS])('no modifica ni borra %s', async (tabla) => {
-    const cambio = await ejecutar('anon', `update ${tabla} set id = id`)
-    const borrado = await ejecutar('anon', `delete from ${tabla}`)
-    expect([cambio.affectedRows, borrado.affectedRows]).toEqual([0, 0])
+describe('datos públicos', () => {
+  it.each(PUBLICAS)('%s la leen todos', async (tabla) => {
+    for (const rol of ['anon', 'authenticated', 'admin'] as const) {
+      expect(await filasQueVe(db, rol, tabla)).toBe(1)
+    }
+  })
+})
+
+describe('escritura', () => {
+  // Se deshace, para que cada prueba encuentre los mismos datos.
+  const probar = async (rol: Rol, sql: string) => {
+    let filas: number | undefined
+    await como(db, rol, async (tx) => {
+      filas = (await tx.query(sql)).affectedRows
+      await tx.rollback()
+    })
+    return filas
+  }
+
+  describe.each(SIN_PERMISO)('%s', (rol) => {
+    it.each([...PRIVADAS, ...PUBLICAS])('no modifica ni borra %s', async (tabla) => {
+      expect(await probar(rol, `update ${tabla} set id = id`)).toBe(0)
+      expect(await probar(rol, `delete from ${tabla}`)).toBe(0)
+    })
+
+    it.each(Object.entries(ALTAS))('no crea en %s', async (_tabla, sql) => {
+      await expect(probar(rol, sql)).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  // customers solo se lee y se borra: las altas y los cambios los hace create-order.
+  it.each([...PRIVADAS, ...PUBLICAS].filter((tabla) => tabla !== 'customers'))(
+    'el administrador modifica %s',
+    async (tabla) => {
+      expect(await probar('admin', `update ${tabla} set id = id`)).toBe(1)
+    }
+  )
+
+  it.each(['order_items', 'customers', 'banners', 'media_content'])(
+    'el administrador borra %s',
+    async (tabla) => {
+      expect(await probar('admin', `delete from ${tabla}`)).toBe(1)
+    }
+  )
+
+  it.each(Object.entries(ALTAS))('el administrador crea en %s', async (_tabla, sql) => {
+    expect(await probar('admin', sql)).toBe(1)
   })
 })
 
 describe('next_order_number', () => {
-  it.each(['anon', 'authenticated'] as const)('%s no la puede llamar', async (rol) => {
+  it.each(['anon', 'authenticated', 'admin'] as const)('%s no la puede llamar', async (rol) => {
     await expect(ejecutar(rol, 'select next_order_number()')).rejects.toThrow(/permission denied/)
   })
 
@@ -95,7 +174,7 @@ describe('next_order_number', () => {
 describe('out_of_stock_since', () => {
   it('lo completa y lo limpia el trigger', async () => {
     const marcar = async (agotado: boolean) => {
-      const { rows } = await como(db, 'authenticated', (tx) =>
+      const { rows } = await como(db, 'admin', (tx) =>
         tx.query<{ desde: Date | null }>(
           'update products set is_out_of_stock = $1 returning out_of_stock_since as desde',
           [agotado]
@@ -108,20 +187,36 @@ describe('out_of_stock_since', () => {
   })
 })
 
-// schema.sql no incluye el esquema storage, así que esta migración se puede correr siempre encima.
-describe('migración encima: imágenes de productos', () => {
-  const subir = (rol: Rol) =>
-    ejecutar(rol, `insert into storage.objects (bucket_id, name) values ('Productos', 'x.webp')`)
+// schema.sql no incluye el esquema storage: estas migraciones se corren siempre encima.
+describe('imágenes', () => {
+  const subir = (rol: Rol, bucket = 'Productos') =>
+    ejecutar(rol, `insert into storage.objects (bucket_id, name) values ('${bucket}', 'x.webp')`)
 
-  it('después de aplicarla sube authenticated, y anon sigue sin poder', async () => {
-    await db.exec(
-      `insert into storage.buckets (id, name, public) values ('Productos', 'Productos', true)`
-    )
-    await expect(subir('authenticated')).rejects.toThrow(/row-level security/)
-
+  beforeAll(async () => {
+    await db.exec(`insert into storage.buckets (id, name) values
+      ('Productos', 'Productos'), ('media-thumbnails', 'media-thumbnails'), ('otro', 'otro')
+      on conflict do nothing`)
     await aplicarMigracion(db, '20261021010000_storage_productos_policies.sql')
+  })
 
+  it('la migración de la 2.1 le saca el permiso a quien no es administrador', async () => {
     expect((await subir('authenticated')).affectedRows).toBe(1)
+    await aplicarMigracion(db, '20261223020000_storage_admins.sql')
+    await expect(subir('authenticated')).rejects.toThrow(/row-level security/)
     await expect(subir('anon')).rejects.toThrow(/row-level security/)
+  })
+
+  it('el administrador sube a los dos buckets de la tienda y a ningún otro', async () => {
+    expect((await subir('admin')).affectedRows).toBe(1)
+    expect((await subir('admin', 'media-thumbnails')).affectedRows).toBe(1)
+    await expect(subir('admin', 'otro')).rejects.toThrow(/row-level security/)
+  })
+
+  it('no queda ninguna policy que alcance con tener sesión', async () => {
+    const { rows } = await db.query(
+      `select tablename, policyname from pg_policies
+       where coalesce(qual, '') || coalesce(with_check, '') like '%authenticated%'`
+    )
+    expect(rows).toEqual([])
   })
 })

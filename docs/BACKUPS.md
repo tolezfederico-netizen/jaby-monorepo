@@ -46,4 +46,4 @@ gpg -d -o backup.tar.gz backup-AAAA-MM-DD.tar.gz.gpg
 
 El volcado tiene datos de clientes: no dejarlo dentro del repo y borrarlo al terminar.
 
-Para sacar una copia en la PC sin GitHub: `scripts/volcar-base.ps1`.
+Para sacar una copia en la PC sin GitHub: `scripts/volcar-base.ps1`. Al restaurar esa copia, cargar primero los usuarios (`auth-storage.dump`): la tabla `admins` depende de ellos.

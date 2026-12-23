@@ -10,7 +10,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 2, tarea 2.1: tabla de administradores (Opus, esfuerzo alto). La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
+Terminar la tarea 2.1 (tabla de administradores), con las dos migraciones aplicadas y verificadas el 23/12/2026. El usuario probó en escritorio el ingreso, Reservas, Clientes, agotar un producto y subir una miniatura. Falta: confirmar el despliegue de `fetch-media-thumbnail` (ninguna pantalla la usa) y regenerar `supabase/schema.sql` con `ULTIMA_EN_SCHEMA`. Después sigue la 2.2.
+
+La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
+
+Tarea 2.1, lo programado: `ProtectedRoute` pregunta `is_admin()`; si la cuenta no es administradora vuelve al login con aviso, y si falla la conexión muestra "Reintentar". El rechazo de una cuenta sin permiso se probó con una respuesta simulada y en los tests, no con una cuenta real. En `pruebas-sql/`, el rol `authenticated` es ahora un usuario sin permiso y `admin`, el administrador. 153 tests, typecheck, lint y build pasan. Altas y bajas en [ADMINISTRADORES.md](ADMINISTRADORES.md).
 
 Tarea 1.5 hecha el 23/12/2026: el checkout dice cuánto falta para el mínimo de delivery (con precios ocultos, solo el mínimo) y arranca con la modalidad de la última reserva si el delivery está abierto. "Nuevo" sale en productos de hasta 14 días (`client/src/lib/newProducts.ts`), salvo que sean más de la mitad del catálogo. Se probó en el navegador, en celular y escritorio, con datos cambiados solo en memoria: hoy ningún producto es reciente. typecheck, 111 tests, lint y build pasan.
 
@@ -49,6 +53,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 23/12/2026: el usuario planteó que las marcas importan en kioscos y comercios variados. Entran en la tarea 5.4; la página Marcas queda para más adelante.
 - 23/12/2026 (D1): todos los datos de la base son de prueba del usuario y son prescindibles; nadie más usó el sistema. No se borró nada: antes de un borrado, confirmarlo igual.
 - 23/12/2026: este repo y su base son solo para pruebas y el repo queda público. A cada cliente se le arma uno desde cero a partir del sistema pulido, así que acá no hace falta extremar el resguardo del repo ni de la base. Lo que proteja a la copia de un cliente (RLS, permisos) sigue valiendo.
+- 23/12/2026 (2.1): de las 3 cuentas de la base, solo `adm…` queda como administradora. Las otras dos no se borran.
 - Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas
