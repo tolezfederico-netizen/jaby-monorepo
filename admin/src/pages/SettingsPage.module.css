@@ -60,14 +60,6 @@
   border-bottom: 1px solid rgba(233, 30, 140, 0.25);
 }
 
-@media (min-width: 769px) {
-  .sectionHeader {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-}
-
 .sectionIcon {
   width: 2.5rem;
   height: 2.5rem;
