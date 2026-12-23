@@ -46,7 +46,7 @@ Rutas: client `/`, `/checkout`, `/privacidad`, `/terminos`. Admin: Dashboard, Re
 
 - `npm install` (Node 24: ver `.nvmrc`; engines `24.x`. Vercel ya no construye con Node 20)
 - `npm run dev` levanta client + admin. `npm run build:client` / `build:admin` / `build`.
-- Los builds de las dos apps corren `tsc && vite build` (fallan ante errores de tipos).
+- Los builds de las dos apps corren `tsc -p tsconfig.build.json && vite build` (fallan ante errores de tipos). Ese tsconfig deja afuera los tests: Vercel no instala Vitest.
 - `npm run typecheck` (cada app con su TypeScript 5.9; no usar `npx tsc` en la raíz) y `npm test` (Vitest, config en `vitest.config.ts`).
 - `npm run lint`, `npm run format:check`, `npm run format`. Prettier: sin punto y coma, comillas simples, 2 espacios, 100 columnas.
 - Los tests (`*.test.ts` junto al código) cubren lógica pura (WhatsApp, precios, horarios y carrito) y, en `pruebas-sql/`, el SQL y los permisos por rol sobre un Postgres en memoria (`base.ts`; no toca la base publicada). El resto se valida con typecheck + build + lint + probar a mano en el navegador.
