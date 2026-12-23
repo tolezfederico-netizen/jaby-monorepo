@@ -12,6 +12,8 @@ import {
 } from '../hooks/useOrders'
 import type { OrderWithItemsType } from '../hooks/useOrders'
 import type { OrderStatusType } from '@jaby/shared'
+import { getNextStep, getStatusLabel, TAB_STATUSES } from '../lib/orderStatus'
+import type { TabStatus } from '../lib/orderStatus'
 import ConfirmModal from '../components/ConfirmModal'
 import { useProducts } from '../hooks/useProducts'
 import {
@@ -27,48 +29,6 @@ import {
 } from '../components/icons'
 import { formatPhone, formatPrice, getOrderAmounts, toWhatsAppNumber } from '@jaby/shared'
 import styles from './OrdersPage.module.css'
-
-const STATUS_LABELS: Record<OrderStatusType, string> = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmada',
-  in_progress: 'En curso',
-  completed: 'Completada',
-}
-
-function getNextStatus(
-  status: OrderStatusType,
-  modality: 'pickup' | 'delivery'
-): OrderStatusType | null {
-  if (modality === 'delivery') {
-    const map: Partial<Record<OrderStatusType, OrderStatusType>> = {
-      pending: 'confirmed',
-      confirmed: 'in_progress',
-      in_progress: 'completed',
-    }
-    return map[status] ?? null
-  }
-  const map: Partial<Record<OrderStatusType, OrderStatusType>> = {
-    pending: 'confirmed',
-    confirmed: 'completed',
-  }
-  return map[status] ?? null
-}
-
-function getNextLabel(status: OrderStatusType, modality: 'pickup' | 'delivery'): string | null {
-  if (modality === 'delivery') {
-    const map: Partial<Record<OrderStatusType, string>> = {
-      pending: 'Confirmar reserva',
-      confirmed: 'Poner en curso',
-      in_progress: 'Marcar completada',
-    }
-    return map[status] ?? null
-  }
-  const map: Partial<Record<OrderStatusType, string>> = {
-    pending: 'Confirmar reserva',
-    confirmed: 'Marcar lista para retirar',
-  }
-  return map[status] ?? null
-}
 
 function getWaUrl(
   status: OrderStatusType,
@@ -86,7 +46,7 @@ function getWaUrl(
   } else {
     if (status === 'confirmed') {
       text = `¡Hola ${name}! Tu reserva fue *confirmada* y ya la estamos preparando. Te avisamos cuando esté lista para que pases a buscarla y pagarla en el local.`
-    } else if (status === 'completed') {
+    } else if (status === 'in_progress') {
       text = `¡Hola ${name}! Tu reserva está *lista para retirar*. Pagás al retirarla. ¡Te esperamos!`
     }
   }
@@ -94,14 +54,12 @@ function getWaUrl(
   return `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(text)}`
 }
 
-type FilterStatus = OrderStatusType | 'all' | 'archived'
+type FilterStatus = TabStatus | 'all' | 'archived'
 type FilterModality = 'all' | 'pickup' | 'delivery'
-
-const ORDER_STATUSES = ['pending', 'confirmed', 'in_progress', 'completed'] as const
 
 function getFilterStatus(status: string | null): FilterStatus {
   if (status === 'archived') return 'archived'
-  return ORDER_STATUSES.includes(status as OrderStatusType) ? (status as OrderStatusType) : 'all'
+  return TAB_STATUSES.includes(status as TabStatus) ? (status as TabStatus) : 'all'
 }
 
 function formatDate(iso: string | null | undefined): string {
@@ -208,7 +166,7 @@ function OrderCard({
       <div className={styles.cardHeader}>
         <span className={styles.orderNumber}>#{String(order.order_number).padStart(4, '0')}</span>
         <span className={`${styles.statusBadge} ${styles[`badge_${order.status}`]}`}>
-          {STATUS_LABELS[order.status]}
+          {getStatusLabel(order.status, order.modality)}
         </span>
         {order.is_archived && (
           <span className={`${styles.statusBadge} ${styles.badge_archived}`}>Archivado</span>
@@ -301,6 +259,7 @@ interface OrderDetailPanelProps {
   onDelete: (order: OrderWithItemsType) => void
   onClose: () => void
   isPending: boolean
+  statusError: string | null
   isPanelOpen: boolean
   onArchiveToggle: (order: OrderWithItemsType, is_archived: boolean) => void
   isArchiving: boolean
@@ -316,6 +275,7 @@ function OrderDetailPanel({
   onDelete,
   onClose,
   isPending,
+  statusError,
   isPanelOpen,
   onArchiveToggle,
   isArchiving,
@@ -328,8 +288,7 @@ function OrderDetailPanel({
     return null
   }
 
-  const nextStatus = getNextStatus(order.status, order.modality)
-  const nextLabel = getNextLabel(order.status, order.modality)
+  const nextStep = getNextStep(order.status, order.modality)
 
   return (
     <div className={`${styles.panel} ${isPanelOpen ? styles.panelVisible : ''}`}>
@@ -377,7 +336,7 @@ function OrderDetailPanel({
         </div>
         <div className={styles.panelBadges}>
           <span className={`${styles.statusBadge} ${styles[`badge_${order.status}`]}`}>
-            {STATUS_LABELS[order.status]}
+            {getStatusLabel(order.status, order.modality)}
           </span>
           {order.is_archived && (
             <span className={`${styles.statusBadge} ${styles.badge_archived}`}>Archivado</span>
@@ -508,10 +467,27 @@ function OrderDetailPanel({
                   <span>Confirmada: {formatDate(order.confirmed_at)}</span>
                 </div>
               )}
+              {order.in_progress_at && (
+                <div className={styles.timestampRow}>
+                  <span className={`${styles.timestampDot} ${styles.timestampDotInProgress}`} />
+                  <span>
+                    {getStatusLabel('in_progress', order.modality)}:{' '}
+                    {formatDate(order.in_progress_at)}
+                  </span>
+                </div>
+              )}
               {order.completed_at && (
                 <div className={styles.timestampRow}>
                   <span className={`${styles.timestampDot} ${styles.timestampDotCompleted}`} />
-                  <span>Completada: {formatDate(order.completed_at)}</span>
+                  <span>
+                    {getStatusLabel('completed', order.modality)}: {formatDate(order.completed_at)}
+                  </span>
+                </div>
+              )}
+              {order.cancelled_at && (
+                <div className={styles.timestampRow}>
+                  <span className={`${styles.timestampDot} ${styles.timestampDotCancelled}`} />
+                  <span>Cancelada: {formatDate(order.cancelled_at)}</span>
                 </div>
               )}
             </div>
@@ -519,18 +495,24 @@ function OrderDetailPanel({
         </div>
       </div>
 
+      {statusError && (
+        <p className={`${styles.errorToast} ${styles.panelError}`} role="alert">
+          {statusError}
+        </p>
+      )}
+
       <div className={styles.panelFooter}>
         <button type="button" className={styles.deleteButton} onClick={() => onDelete(order)}>
           <TrashIcon size={16} />
           Eliminar
         </button>
-        {nextStatus && nextLabel && (
+        {nextStep && (
           <button
             className={styles.actionButton}
-            onClick={() => onStatusChange(order.id, nextStatus, order)}
+            onClick={() => onStatusChange(order.id, nextStep.status, order)}
             disabled={isPending}
           >
-            {isPending ? 'Guardando...' : nextLabel}
+            {isPending ? 'Guardando...' : nextStep.label}
           </button>
         )}
       </div>
@@ -555,6 +537,7 @@ function OrdersPage() {
   const [searchCustomer, setSearchCustomer] = useState('')
   const [showTodayOnly, setShowTodayOnly] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
   const [showOlder, setShowOlder] = useState(false)
   const { data: counts } = useOrderCounts()
   const olderOrders = useOlderOrders(showOlder)
@@ -574,7 +557,7 @@ function OrdersPage() {
   const pagedQuery = filterStatus === 'archived' ? archivedQuery : olderOrders
   const isListLoading = filterStatus === 'archived' ? archivedQuery.isLoading : isLoading
 
-  const countByStatus = (status: OrderStatusType) =>
+  const countByStatus = (status: TabStatus) =>
     counts?.[status] ?? activeOrders.filter((o) => o.status === status).length
 
   const ordersToFilter = filterStatus === 'archived' ? archivedOrders : activeOrders
@@ -626,6 +609,13 @@ function OrdersPage() {
     ? ([...activeOrders, ...archivedOrders].find((o) => o.id === selectedOrderId) ?? null)
     : null
 
+  const showStatusError = (order: OrderWithItemsType) => {
+    setStatusError(
+      `No se pudo cambiar el estado de la reserva #${String(order.order_number).padStart(4, '0')}. Fijate cómo figura ahora y, si hace falta, probá de nuevo.`
+    )
+    window.setTimeout(() => setStatusError(null), 6000)
+  }
+
   const handleStatusChange = (id: string, status: OrderStatusType, order: OrderWithItemsType) => {
     if (updateStatus.isPending) return
     updateStatus.mutate(
@@ -637,9 +627,7 @@ function OrdersPage() {
             if (url) setPendingWaUrl(url)
           }
         },
-        onError: () => {
-          console.error('Error al actualizar el estado del pedido', id)
-        },
+        onError: () => showStatusError(order),
       }
     )
   }
@@ -695,7 +683,7 @@ function OrdersPage() {
           setSuccessMessage(`Reserva #${String(order.order_number).padStart(4, '0')} confirmada.`)
           window.setTimeout(() => setSuccessMessage(null), 3000)
         },
-        onError: () => console.error('Error al confirmar el pedido', order.id),
+        onError: () => showStatusError(order),
       }
     )
   }
@@ -757,13 +745,13 @@ function OrdersPage() {
                 {counts?.active ?? activeOrders.length}
               </span>
             </button>
-            {ORDER_STATUSES.map((s) => (
+            {TAB_STATUSES.map((s) => (
               <button
                 key={s}
                 className={`${styles.filterBtn} ${filterStatus === s ? styles.filterBtnActive : ''}`}
                 onClick={() => handleStatusFilterChange(s)}
               >
-                {STATUS_LABELS[s]}
+                {getStatusLabel(s, filterModality === 'all' ? undefined : filterModality)}
                 <span className={`${styles.filterCount} ${styles[`filterCount_${s}`]}`}>
                   {countByStatus(s)}
                 </span>
@@ -784,6 +772,12 @@ function OrdersPage() {
         {successMessage && (
           <p className={styles.successToast} role="status">
             {successMessage}
+          </p>
+        )}
+
+        {statusError && !selectedOrder && (
+          <p className={styles.errorToast} role="alert">
+            {statusError}
           </p>
         )}
 
@@ -837,7 +831,7 @@ function OrdersPage() {
                   className={styles.filterBtn}
                   onClick={() => setShowOlder(true)}
                 >
-                  Ver completadas más antiguas
+                  Ver más antiguas
                 </button>
               </>
             )}
@@ -875,6 +869,7 @@ function OrdersPage() {
         onStatusChange={handleStatusChange}
         onDelete={handleDeleteRequest}
         isPending={updateStatus.isPending}
+        statusError={statusError}
         onClose={() => {
           setIsPanelOpen(false)
           setSelectedOrderId(null)

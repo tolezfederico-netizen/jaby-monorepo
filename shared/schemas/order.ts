@@ -1,7 +1,16 @@
 import { z } from 'zod'
 import { PHONE_HELP, PHONE_REGEX } from '../utils/phone'
 
-export const OrderStatusSchema = z.enum(['pending', 'confirmed', 'in_progress', 'completed'])
+// in_progress y completed se llaman distinto según la modalidad (admin/src/lib/orderStatus.ts).
+// La base todavía no acepta pending_payment: es del pago online.
+export const OrderStatusSchema = z.enum([
+  'pending_payment',
+  'pending',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'cancelled',
+])
 
 export const OrderModalitySchema = z.enum(['pickup', 'delivery'])
 
@@ -31,7 +40,9 @@ export const OrderSchema = z.object({
   is_archived: z.boolean().optional().default(false),
   created_at: z.string().nullable().optional(),
   confirmed_at: z.string().nullable().optional(),
+  in_progress_at: z.string().nullable().optional(),
   completed_at: z.string().nullable().optional(),
+  cancelled_at: z.string().nullable().optional(),
   updated_at: z.string().nullable().optional(),
 })
 

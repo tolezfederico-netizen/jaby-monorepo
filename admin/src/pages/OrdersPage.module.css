@@ -175,6 +175,20 @@
   color: #1d4ed8;
 }
 
+.errorToast {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.panelError {
+  margin: 0 1.25rem 0.75rem;
+}
+
 .successToast {
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--color-success-border);
@@ -289,6 +303,11 @@
 
 .card_completed {
   border-left-color: var(--color-border);
+  opacity: 0.75;
+}
+
+.card_cancelled {
+  border-left-color: var(--color-error);
   opacity: 0.75;
 }
 
@@ -465,6 +484,11 @@
 .badge_completed {
   background-color: rgba(0, 0, 0, 0.06);
   color: var(--color-text-secondary);
+}
+
+.badge_cancelled {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
 }
 
 .badge_archived {
@@ -792,6 +816,14 @@
 
 .timestampDotConfirmed {
   background-color: var(--color-success);
+}
+
+.timestampDotInProgress {
+  background-color: #3b82f6;
+}
+
+.timestampDotCancelled {
+  background-color: var(--color-error);
 }
 
 .timestampDotCompleted {

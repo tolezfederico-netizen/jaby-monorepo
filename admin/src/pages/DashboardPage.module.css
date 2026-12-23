@@ -345,6 +345,10 @@
   background-color: #eff6ff;
   color: #1d4ed8;
 }
+.orderStatus_cancelled {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
 .orderStatus_completed {
   background-color: rgba(0, 0, 0, 0.06);
   color: var(--color-text-secondary);

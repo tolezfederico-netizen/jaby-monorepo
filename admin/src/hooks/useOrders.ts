@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { z } from 'zod'
 import { OrderSchema, OrderStatusSchema } from '@jaby/shared'
 import type { OrderStatusType } from '@jaby/shared'
+import { TAB_STATUSES } from '../lib/orderStatus'
+import type { TabStatus } from '../lib/orderStatus'
 
 // TODO: mover a shared/schemas/order.ts y exportar desde @jaby/shared
 const OrderWithItemsSchema = OrderSchema.extend({
@@ -27,7 +29,7 @@ export type OrderWithItemsType = z.infer<typeof OrderWithItemsSchema>
 // No se traen todos los pedidos de una: PostgREST corta en 1000 filas y la lista crece sin límite.
 export const RECENT_ORDERS_DAYS = 30
 const ORDERS_PAGE_SIZE = 100
-const ORDER_STATUSES = ['pending', 'confirmed', 'in_progress', 'completed'] as const
+const CLOSED_STATUSES = ['completed', 'cancelled'] as const
 
 function getRecentCutoff() {
   return new Date(Date.now() - RECENT_ORDERS_DAYS * 24 * 60 * 60 * 1000).toISOString()
@@ -39,7 +41,7 @@ async function fetchRecentOrders() {
     .from('orders')
     .select('*, order_items(*)')
     .eq('is_archived', false)
-    .or(`status.neq.completed,created_at.gte.${getRecentCutoff()}`)
+    .or(`status.not.in.(${CLOSED_STATUSES.join(',')}),created_at.gte.${getRecentCutoff()}`)
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(error.message)
@@ -69,7 +71,7 @@ function usePagedOrders(kind: 'older' | 'archived', enabled: boolean) {
           ? query.eq('is_archived', true)
           : query
               .eq('is_archived', false)
-              .eq('status', 'completed')
+              .in('status', CLOSED_STATUSES)
               .lt('created_at', getRecentCutoff())
       const { data, error } = await query
         .order('created_at', { ascending: false })
@@ -83,7 +85,7 @@ function usePagedOrders(kind: 'older' | 'archived', enabled: boolean) {
   })
 }
 
-// Completados de hace más de 30 días, de a páginas ("Ver más antiguos")
+// Completadas y canceladas de hace más de 30 días, de a páginas ("Ver más antiguas")
 export function useOlderOrders(enabled: boolean) {
   return usePagedOrders('older', enabled)
 }
@@ -113,11 +115,11 @@ export function useOrderCounts() {
       const [active, archived, ...byStatus] = await Promise.all([
         countWhere(null, false),
         countWhere(null, true),
-        ...ORDER_STATUSES.map((status) => countWhere(status, false)),
+        ...TAB_STATUSES.map((status) => countWhere(status, false)),
       ])
       const statusCounts = Object.fromEntries(
-        ORDER_STATUSES.map((status, index) => [status, byStatus[index]])
-      ) as Record<OrderStatusType, number>
+        TAB_STATUSES.map((status, index) => [status, byStatus[index]])
+      ) as Record<TabStatus, number>
 
       return { active, archived, ...statusCounts }
     },
@@ -131,18 +133,10 @@ export function useUpdateOrderStatus() {
     mutationFn: async ({ id, status }: { id: string; status: OrderStatusType }) => {
       const validatedStatus = OrderStatusSchema.parse(status)
 
-      const updatePayload: Record<string, unknown> = { status: validatedStatus }
-
-      if (validatedStatus === 'confirmed') {
-        updatePayload.confirmed_at = new Date().toISOString()
-      }
-      if (validatedStatus === 'completed') {
-        updatePayload.completed_at = new Date().toISOString()
-      }
-
+      // La fecha de cada paso la pone la base, que además rechaza los pasos inválidos
       const { data, error } = await supabase
         .from('orders')
-        .update(updatePayload)
+        .update({ status: validatedStatus })
         .eq('id', id)
         .select()
         .single()
@@ -150,7 +144,8 @@ export function useUpdateOrderStatus() {
       if (error) throw new Error(error.message)
       return data
     },
-    onSuccess: () => {
+    // También si falla: lo más probable es que otra pantalla ya la haya cambiado
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
   })

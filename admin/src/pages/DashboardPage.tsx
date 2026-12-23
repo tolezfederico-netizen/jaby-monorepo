@@ -5,6 +5,7 @@ import { useStoreConfig } from '../hooks/useStoreConfig'
 import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
 import { formatPrice } from '@jaby/shared'
+import { getStatusLabel } from '../lib/orderStatus'
 import ConfirmModal from '../components/ConfirmModal'
 import {
   BagIcon,
@@ -44,13 +45,6 @@ function readTipHidden(): boolean {
   }
 }
 
-const STATUS_LABELS = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmada',
-  in_progress: 'En curso',
-  completed: 'Completada',
-} as const
-
 function formatTime(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
@@ -83,11 +77,13 @@ function DashboardPage() {
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
   const toggleApp = useToggleAppActive()
 
-  const todayOrders = getTodayOrders(orders)
+  // Las canceladas se ven en "Últimas reservas", pero no suman en los números ni en el gráfico
+  const countableOrders = orders?.filter((order) => order.status !== 'cancelled')
+  const todayOrders = getTodayOrders(countableOrders)
   const latestOrders = [...(orders ?? [])]
     .sort((a, b) => new Date(b.created_at ?? '').getTime() - new Date(a.created_at ?? '').getTime())
     .slice(0, 3)
-  const weeklyOrders = getLastSevenDays(orders)
+  const weeklyOrders = getLastSevenDays(countableOrders)
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
     .filter((order) => ['confirmed', 'in_progress', 'completed'].includes(order.status))
@@ -319,7 +315,7 @@ function DashboardPage() {
                     <span
                       className={`${styles.orderStatus} ${styles[`orderStatus_${order.status}`]}`}
                     >
-                      {STATUS_LABELS[order.status]}
+                      {getStatusLabel(order.status, order.modality)}
                     </span>
                   </span>
                 </button>

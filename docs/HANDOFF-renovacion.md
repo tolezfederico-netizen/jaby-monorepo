@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 2, tarea 2.2: cancelar, "Lista para retirar" y pasos validados (Opus, esfuerzo alto). La 2.1 está hecha.
+Terminar la entrega de la 2.2, en este orden: publicar el admin, aplicar `20261223030000_order_status_steps.sql` con `db push`, probar y regenerar `schema.sql` (y `ULTIMA_EN_SCHEMA`). Después, la 2.3 (Opus, esfuerzo alto).
+
+Tarea 2.2 programada el 23/12/2026: la migración suma `cancelled`, `in_progress_at` y `cancelled_at`, y un trigger que valida los pasos y pone las fechas. **El admin va primero**: el anterior pasa un retiro de confirmed a completed y el trigger lo rechaza. Los pasos y las etiquetas están en `admin/src/lib/orderStatus.ts`. Zod ya acepta `pending_payment`; la base todavía no (etapa 4). El botón de cancelar queda para la 2.4: hasta entonces la base lo permite y el panel no lo muestra. Las pantallas se probaron en celular y escritorio con datos inventados, sin tocar la base.
 
 La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
 
