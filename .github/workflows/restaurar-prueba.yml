@@ -81,9 +81,13 @@ jobs:
           cat en-datos.txt
           grep '^COPY ' volcado/datos-extra-filtrado.sql | cut -d' ' -f2
 
+          # Los roles supabase_* son reservados: la base nueva ya los trae
+          # configurados y postgres no puede modificarlos.
+          sed '/^ALTER ROLE "supabase_/d' volcado/roles.sql > volcado/roles-filtrado.sql
+
           # Mismo orden que la guía de Supabase ("Backup and restore using the CLI")
           psql --single-transaction --variable ON_ERROR_STOP=1 \
-            --file volcado/roles.sql \
+            --file volcado/roles-filtrado.sql \
             --file volcado/esquema.sql \
             --command 'SET session_replication_role = replica' \
             --file volcado/datos-filtrado.sql \
