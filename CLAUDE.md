@@ -61,7 +61,8 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - El MCP de Supabase, si está configurado, es de **solo lectura** y de este proyecto (`zeuavbkhpvgxlgkcvwwy`): confirmarlo antes de consultar. No usar `apply_migration`: registra otra versión y rompe el historial de `db push`. No volcar nombres, teléfonos ni direcciones en el chat.
 - `orders.total` **ya incluye** `delivery_cost`: no volver a sumarlo.
 - `products.out_of_stock_since` lo mantiene un trigger BEFORE UPDATE: **nunca setearlo desde el frontend**.
-- El pedido se crea solo vía Edge Function `create-order`, que recalcula precios y valida stock server-side. El frontend nunca es fuente de verdad de precios.
+- El pedido se crea solo vía Edge Function `create-order`, que valida el formato y llama a la función de la base `create_order` (solo `service_role`): ahí están precios, horarios, mínimo, límite de 3 reservas cada 10 minutos por teléfono y el guardado, todo en una transacción. El frontend nunca es fuente de verdad de precios. Los `raise exception` sin código (P0001) de `create_order` se le muestran al cliente tal cual.
+- `orders.attempt_key`: clave de intento que manda el checkout (`client/src/lib/attemptKey.ts`). Repetida, `create_order` devuelve la reserva ya creada.
 - Teléfonos: siempre `549` + área + número (`normalizePhone` y `formatPhone` en `shared/utils/phone.ts`). La regla está copiada en `create-order/phone.ts`: **si cambia una, cambiar la otra** (lo controla `pruebas-sql/telefonos.test.ts`).
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo administradores.
 - Administrador es quien está en la tabla `admins`; tener sesión no alcanza. Las policies nuevas van `to authenticated` con `(select public.is_admin())`, nunca con `auth.role() = 'authenticated'`. Altas y bajas en `docs/ADMINISTRADORES.md`.

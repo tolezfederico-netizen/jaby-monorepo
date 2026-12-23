@@ -57,4 +57,6 @@ export const OrderCreateSchema = z.object({
   total: z.number(),
   delivery_cost: z.number().optional(),
   marketing_consent: z.boolean().optional(),
+  // La misma en cada reintento: create-order devuelve la reserva ya creada (client/src/lib/attemptKey.ts)
+  attempt_key: z.string().uuid().optional(),
 })

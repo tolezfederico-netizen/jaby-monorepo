@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
@@ -12,7 +12,8 @@ import {
   PHONE_HELP,
   toWhatsAppNumber,
 } from '@jaby/shared'
-import type { OrderModalityType } from '@jaby/shared'
+import type { OrderCreateType, OrderModalityType } from '@jaby/shared'
+import { getAttempt, type OrderAttempt } from '../lib/attemptKey'
 import { readLastOrder, saveLastOrder } from '../lib/orderStorage'
 import styles from './CheckoutPage.module.css'
 
@@ -203,6 +204,7 @@ function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCart()
   const { isAppActive, isStoreOpen, isDeliveryAvailable, config, showPrices } = useAppStatus()
   const createOrder = useCreateOrder()
+  const attempt = useRef<OrderAttempt | null>(null)
 
   const [modality, setModality] = useState<OrderModalityType>('pickup')
   const [customerName, setCustomerName] = useState('')
@@ -345,7 +347,7 @@ function CheckoutPage() {
     const finalDeliveryCost = modality === 'delivery' ? deliveryCost : 0
 
     try {
-      const result = await createOrder.mutateAsync({
+      const order: OrderCreateType = {
         modality,
         customer_name: customerName.trim(),
         customer_phone: customerPhone,
@@ -355,7 +357,9 @@ function CheckoutPage() {
         total,
         delivery_cost: finalDeliveryCost > 0 ? finalDeliveryCost : undefined,
         marketing_consent: marketingConsent || undefined,
-      })
+      }
+      attempt.current = getAttempt(attempt.current, order)
+      const result = await createOrder.mutateAsync({ ...order, attempt_key: attempt.current.key })
 
       // Se usan los precios verificados por el servidor; si la función no los devuelve
       // (versión anterior desplegada), se cae a los del carrito

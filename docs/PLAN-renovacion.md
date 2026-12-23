@@ -93,7 +93,7 @@ Es la base del pago online: no saltearla.
 | --- | ------------------------------------------------ | ------ | -------- | ------------------ |
 | 2.1 | Tabla de administradores                         | Opus   | alto     | Hecha (23/12/2026) |
 | 2.2 | Cancelar, "Lista para retirar" y pasos validados | Opus   | alto     | Hecha (23/12/2026) |
-| 2.3 | Reserva en una transacción, sin duplicados       | Opus   | alto     | Pendiente          |
+| 2.3 | Reserva en una transacción, sin duplicados       | Opus   | alto     | Hecha (23/12/2026) |
 | 2.4 | Pantallas del admin para los estados nuevos      | Sonnet | medio    | Pendiente          |
 | 2.5 | Página de seguimiento de la reserva              | Opus   | alto     | Pendiente          |
 | 2.6 | Anonimizar los datos de un cliente               | Opus   | alto     | Pendiente          |

@@ -18,7 +18,9 @@ async function createOrder(payload: OrderCreateType): Promise<CreateOrderResult>
   })
 
   if (error) {
-    let message = error.message
+    // Sin respuesta no se sabe si la reserva se creó: se puede reintentar por la clave de intento
+    let message =
+      'No pudimos confirmar tu reserva. Revisá la conexión y tocá de nuevo: no se va a duplicar.'
     try {
       const context = await error.context?.json?.()
       if (context?.error) message = context.error

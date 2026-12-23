@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1 y la 2.2. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1, la 2.2 y la 2.3, publicadas. Falta regenerar `supabase/schema.sql` con la migración de la 2.3.
 
 ## Próximo paso
 
-Etapa 2, tarea 2.3: reserva en una transacción, sin duplicados (Opus, esfuerzo alto). La 2.1 y la 2.2 están hechas.
+Regenerar `supabase/schema.sql` y poner `ULTIMA_EN_SCHEMA = '20261223040000'` en `pruebas-sql/base.ts`. Después, etapa 2, tarea 2.4: pantallas del admin para los estados nuevos (Sonnet, esfuerzo medio).
+
+Tarea 2.3 hecha el 23/12/2026: migración `20261223040000_create_order.sql` aplicada, `create-order` desplegada y tienda publicada. `create_order` valida y guarda todo en una transacción, `create-order` quedó como puerta de entrada con la misma respuesta y el checkout manda `attempt_key`. El teléfono pasó a ser obligatorio en `create-order`. Claude probó desde la tienda local, contra la base publicada: dos envíos simultáneos con la misma clave (una sola reserva), reintento desde el checkout hasta WhatsApp, producto inexistente, sin teléfono, delivery cerrado, clave con otro teléfono, precio cambiado en el pedido y límite con 4 envíos a la vez. El delivery, solo en `pruebas-sql/` (estaba cerrado). Quedaron de prueba las reservas #83, #84 y #85 y el cliente "Prueba 2.3".
 
 Tarea 2.2 hecha el 23/12/2026: admin publicado, migración `20261223030000_order_status_steps.sql` aplicada y `schema.sql` regenerado. Suma `cancelled`, `in_progress_at` y `cancelled_at`, y el trigger `orders_validate_status`, que valida los pasos y pone las fechas. Los pasos y las etiquetas están en `admin/src/lib/orderStatus.ts`. Zod ya acepta `pending_payment`; la base todavía no (etapa 4). El botón de cancelar queda para la 2.4: hasta entonces la base lo permite y el panel no lo muestra. Claude probó en el navegador, contra la base publicada, el retiro #82, el delivery #81, archivar e Inicio; el aviso de paso rechazado, solo con una respuesta simulada.
 
@@ -61,7 +63,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 ## Trampas
 
-- El trigger `orders_validate_status` solo mira los UPDATE: un INSERT en `orders` puede entrar en cualquier estado y con cualquier fecha. Tenerlo en cuenta en la 2.3.
+- El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` siempre crea en `pending`.
+- Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
 - El delivery atiende de 22:00 a 01:00 y `create-order` también lo controla. Para probar de día hay que abrirlo en Configuración (apertura y cierre, afecta a la tienda publicada), con permiso del usuario, y restaurarlo confirmando en la base: un primer intento de guardar no tomó.
