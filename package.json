@@ -17,10 +17,11 @@
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin",
+    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin && npm exec --workspace=client -- tsc -p ../pruebas-sql",
     "test": "vitest run"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.4.6",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "concurrently": "^8.2.0",

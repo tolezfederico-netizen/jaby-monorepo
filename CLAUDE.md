@@ -49,14 +49,14 @@ Rutas: client `/`, `/checkout`, `/privacidad`, `/terminos`. Admin: Dashboard, Re
 - Los builds de las dos apps corren `tsc && vite build` (fallan ante errores de tipos).
 - `npm run typecheck` (cada app con su TypeScript 5.9; no usar `npx tsc` en la raíz) y `npm test` (Vitest, config en `vitest.config.ts`).
 - `npm run lint`, `npm run format:check`, `npm run format`. Prettier: sin punto y coma, comillas simples, 2 espacios, 100 columnas.
-- Los tests (`*.test.ts` junto al código) cubren solo lógica pura: WhatsApp, precios, horarios y carrito. El resto se valida con typecheck + build + lint + probar a mano en el navegador.
+- Los tests (`*.test.ts` junto al código) cubren lógica pura (WhatsApp, precios, horarios y carrito) y, en `pruebas-sql/`, el SQL y los permisos por rol sobre un Postgres en memoria (`base.ts`; no toca la base publicada). El resto se valida con typecheck + build + lint + probar a mano en el navegador.
 - Variables: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `admin/.env.local` y `client/.env.local` (ignorados por git; ver `.env.example`). Nunca leer, imprimir ni commitear `.env*`.
 
 ## Backend (Supabase, plan gratuito, sa-east-1)
 
 Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-thumbnails`), Realtime, Edge Functions. El plan gratuito pausa el proyecto por inactividad.
 
-- Las migraciones versionadas en `supabase/migrations/` arrancan en septiembre 2026. Foto del esquema `public` completo (tablas, funciones, triggers, RLS, grants) en `supabase/schema.sql`: es referencia, no una migración. Regenerarla con `pg_dump --schema-only --schema=public --no-owner` (PostgreSQL 17, session pooler) después de cambios de DB.
+- Las migraciones versionadas en `supabase/migrations/` arrancan en septiembre 2026. Foto del esquema `public` completo (tablas, funciones, triggers, RLS, grants) en `supabase/schema.sql`: es referencia, no una migración. Regenerarla con `pg_dump --schema-only --schema=public --no-owner` (PostgreSQL 17, session pooler) después de cambios de DB, y actualizar `ULTIMA_EN_SCHEMA` en `pruebas-sql/base.ts`.
 - **Cambios de DB siempre como migración nueva + `supabase db push`. Nunca SQL directo contra producción** (ya causó una desincronización de historial). El historial está reconciliado desde el 21/10/2026: `db push` funciona; antes de aplicar, `supabase db push --dry-run`.
 - El MCP de Supabase, si está configurado, es de **solo lectura** y de este proyecto (`zeuavbkhpvgxlgkcvwwy`): confirmarlo antes de consultar. No usar `apply_migration`: registra otra versión y rompe el historial de `db push`. No volcar nombres, teléfonos ni direcciones en el chat.
 - `orders.total` **ya incluye** `delivery_cost`: no volver a sumarlo.

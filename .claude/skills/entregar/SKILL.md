@@ -41,7 +41,7 @@ npx supabase db push
 ```
 
 3. Con el MCP en solo lectura (si está configurado), verificar que existen los objetos nuevos: columnas, funciones, triggers, policies y jobs. Sin volcar nombres, teléfonos ni direcciones.
-4. Pedirle que regenere `supabase/schema.sql` (comando en `CLAUDE.md`).
+4. Pedirle que regenere `supabase/schema.sql` (comando en `CLAUDE.md`) y actualizar `ULTIMA_EN_SCHEMA` en `pruebas-sql/base.ts`.
 
 ## 4. Pasos para el usuario
 

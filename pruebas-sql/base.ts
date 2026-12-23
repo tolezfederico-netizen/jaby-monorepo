@@ -1,0 +1,110 @@
+// Postgres 17 en memoria (PGlite) con supabase/schema.sql y las migraciones que todavía no están en
+// esa foto. No toca la red ni la base publicada.
+// Límite: acá las migraciones corren como superusuario; en Supabase, `postgres` no lo es.
+import { PGlite, type Transaction } from '@electric-sql/pglite'
+import schema from '../supabase/schema.sql?raw'
+
+/**
+ * Última migración incluida en supabase/schema.sql. Al regenerar ese archivo, poner acá la última
+ * aplicada: las posteriores se corren encima.
+ */
+const ULTIMA_EN_SCHEMA = '20261021010000'
+
+export type Rol = 'anon' | 'authenticated' | 'service_role'
+
+const migraciones = Object.entries(
+  import.meta.glob<string>('../supabase/migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  })
+)
+  .map(([ruta, sql]) => ({ nombre: ruta.split('/').pop()!, sql }))
+  .sort((a, b) => (a.nombre < b.nombre ? -1 : 1))
+
+// Lo mínimo de Supabase que usan el esquema y las migraciones. auth.role() y auth.uid() leen el
+// token, como en Supabase.
+const SUPABASE = `
+create role anon;
+create role authenticated;
+create role service_role bypassrls;
+create role supabase_admin;
+
+create schema auth;
+create function auth.role() returns text language sql stable as $$
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+$$;
+create function auth.uid() returns uuid language sql stable as $$
+  select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
+$$;
+
+create schema storage;
+create table storage.buckets (id text primary key, name text not null, public boolean default false);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name text
+);
+alter table storage.objects enable row level security;
+
+grant usage on schema auth, storage to anon, authenticated, service_role;
+grant all on all tables in schema storage to anon, authenticated, service_role;
+`
+
+/** Corre una migración de supabase/migrations/ entera o nada. */
+export async function aplicarMigracion(db: PGlite, nombre: string) {
+  const migracion = migraciones.find((m) => m.nombre === nombre)
+  if (!migracion) throw new Error(`No existe supabase/migrations/${nombre}`)
+  try {
+    await db.transaction((tx) => tx.exec(migracion.sql))
+  } catch (error) {
+    throw new Error(
+      `Falló ${nombre}. Si dice "already exists", revisar ULTIMA_EN_SCHEMA en pruebas-sql/base.ts`,
+      { cause: error }
+    )
+  }
+}
+
+/**
+ * Crea la base. Con `pendientes: false` queda como supabase/schema.sql, para cargar datos viejos y
+ * después correr la migración con `aplicarMigracion`.
+ */
+export async function crearBase({ pendientes = true } = {}) {
+  const db = new PGlite()
+  await db.exec(SUPABASE)
+  // El volcado crea el esquema public. \restrict y \unrestrict son comandos de psql, no SQL.
+  await db.exec('drop schema public')
+  await db.exec(schema.replace(/^\\(un)?restrict .*$/gm, ''))
+  // El volcado deja search_path vacío y row_security apagado en la sesión.
+  await db.exec('reset all')
+
+  if (pendientes) {
+    for (const { nombre } of migraciones) {
+      if (nombre.split('_')[0] > ULTIMA_EN_SCHEMA) await aplicarMigracion(db, nombre)
+    }
+  }
+  return db
+}
+
+/** Corre `accion` como lo haría la API de Supabase con ese rol. Si falla, no deja cambios. */
+export function como<T>(
+  db: PGlite,
+  rol: Rol,
+  accion: (tx: Transaction) => Promise<T>,
+  usuario = '00000000-0000-0000-0000-000000000001'
+) {
+  const token = rol === 'authenticated' ? { role: rol, sub: usuario } : { role: rol }
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(token)])
+    await tx.exec(`set local role ${rol}`)
+    return accion(tx)
+  })
+}
+
+/** Cantidad de filas de una tabla que ve ese rol. */
+export async function filasQueVe(db: PGlite, rol: Rol, tabla: string) {
+  const { rows } = await como(db, rol, (tx) =>
+    tx.query<{ n: number }>(`select count(*)::int as n from ${tabla}`)
+  )
+  return rows[0].n
+}

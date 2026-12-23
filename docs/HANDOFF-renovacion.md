@@ -6,17 +6,19 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
+**23/12/2026:** etapa 0 hecha salvo la 0.6. Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
 
 ## Próximo paso
 
-Etapa 0, tarea 0.5: pruebas de SQL en local (Opus, esfuerzo alto).
+Etapa 0, tarea 0.6: backup semanal y keep-alive (Sonnet, esfuerzo medio).
+
+Tarea 0.5 hecha el 23/12/2026: `pruebas-sql/` corre con `npm test` sobre Postgres 17 en memoria (`supabase/schema.sql` más las migraciones que no estén en esa foto). Confirma que `anon` no lee `orders`, `order_items` ni `customers`. No emula `cron`, `net` ni Realtime: sumarlos a `base.ts` cuando una migración los use (etapa 3).
 
 Tarea 0.4 hecha el 23/12/2026 (carrito y horarios probados por el usuario en escritorio): `npm run typecheck`, `npm test` (26 tests), build y lint pasan. El reducer del carrito pasó a `client/src/context/cartReducer.ts` y los horarios a `client/src/lib/hours.ts`.
 
 Tarea 0.3 hecha el 23/12/2026: MCP `supabase` conectado en esta PC (solo lectura, solo este proyecto) y `list_migrations` devuelve las 8 versiones de `supabase/migrations/`. Si al iniciar sesión sale un HTTP 422, reintentar **Authenticate**.
 
-A confirmar por el usuario: que haya cambiado la clave de la base que quedó escrita en un chat.
+La clave de la base que quedó escrita en un chat ya se cambió (confirmado por el usuario el 23/12/2026).
 
 ## Entorno
 
@@ -41,4 +43,5 @@ A confirmar por el usuario: que haya cambiado la clave de la base que quedó esc
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.
 - `npx tsc` en la raíz usa TypeScript 6 y falla por `baseUrl`; usar `npm run typecheck`.
+- PGlite queda fijo en 0.4.6 (Postgres 17, como la base publicada): las versiones nuevas traen Postgres 19.
 - Vitest queda en la versión 3 y Vite 5 está fijado en la raíz: sin eso, npm instala además Vite 7.
