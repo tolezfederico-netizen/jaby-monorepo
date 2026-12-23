@@ -6,7 +6,7 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**23/12/2026:** etapa 0 completa. Tarea 0.1 hecha: lo suelto commiteado y pusheado. Footer (escritorio) y Configuración revisados por el usuario. La base estaba pausada y se restauró el mismo día. Tarea 0.2 hecha: backup sacado y la base coincide con `supabase/schema.sql`.
+**23/12/2026:** etapas 0 y 1 completas; de la etapa 2, hechas la 2.1 y la 2.2. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
@@ -56,10 +56,13 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 23/12/2026 (D1): todos los datos de la base son de prueba del usuario y son prescindibles; nadie más usó el sistema. No se borró nada: antes de un borrado, confirmarlo igual.
 - 23/12/2026: este repo y su base son solo para pruebas y el repo queda público. A cada cliente se le arma uno desde cero a partir del sistema pulido, así que acá no hace falta extremar el resguardo del repo ni de la base. Lo que proteja a la copia de un cliente (RLS, permisos) sigue valiendo.
 - 23/12/2026 (2.1): de las 3 cuentas de la base, solo `adm…` queda como administradora. Las otras dos no se borran.
+- 23/12/2026 (2.2): el botón de cancelar va en la 2.4, con la confirmación y el aviso por WhatsApp. El usuario pidió que las pruebas en el navegador las hiciera Claude: él inicia sesión en el admin local y Claude prueba con reservas de prueba, sin mandar WhatsApp.
 - Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas
 
+- El trigger `orders_validate_status` solo mira los UPDATE: un INSERT en `orders` puede entrar en cualquier estado y con cualquier fecha. Tenerlo en cuenta en la 2.3.
+- Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
 - El delivery atiende de 22:00 a 01:00 y `create-order` también lo controla. Para probar de día hay que abrirlo en Configuración (apertura y cierre, afecta a la tienda publicada), con permiso del usuario, y restaurarlo confirmando en la base: un primer intento de guardar no tomó.
 
