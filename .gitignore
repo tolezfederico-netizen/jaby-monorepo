@@ -22,3 +22,9 @@ yarn-error.log*
 **/dist
 **/build
 supabase/.temp/
+
+# local o generado: no se versiona
+.claude/launch.json
+.claude/settings.local.json
+/Contexto-Antojos-Ya.pdf
+/Antojos_Express_Documento_de_Contexto_v3_recuperado.txt
