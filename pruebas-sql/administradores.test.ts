@@ -6,17 +6,37 @@ import migracion from '../supabase/migrations/20261223010000_create_admins.sql?r
 const ADMIN_ACTUAL = 'c43aeff4-0160-44ad-811b-f4c9ad4dd4b5'
 const OTRO = '00000000-0000-0000-0000-000000000001'
 
+// schema.sql ya trae la migración: esto es su reversa, para poder correrla de nuevo.
+const REVERSA = `
+do $$
+declare
+  p record;
+begin
+  for p in
+    select tablename, policyname, qual, with_check from pg_policies
+    where schemaname = 'public' and coalesce(qual, with_check) like '%is_admin()%'
+  loop
+    execute format('alter policy %I on public.%I to public', p.policyname, p.tablename)
+      || case when p.qual is null then '' else $q$ using (auth.role() = 'authenticated')$q$ end
+      || case when p.with_check is null then '' else $q$ with check (auth.role() = 'authenticated')$q$ end;
+    if p.policyname like 'Admins can %' then
+      execute format('alter policy %I on public.%I rename to %I', p.policyname, p.tablename,
+        replace(p.policyname, 'Admins can', 'Authenticated users can'));
+    end if;
+  end loop;
+end;
+$$;
+drop function public.is_admin();
+drop table public.admins;
+`
+
 let db: PGlite
 
 afterEach(() => db?.close())
 
-// Base sin la migración: si schema.sql ya la trae, se deshace lo que ella crea.
 async function migrarCon(usuarios: string[]) {
   db = await crearBase({ pendientes: false })
-  await db.exec(`
-    drop function if exists public.is_admin() cascade;
-    drop table if exists public.admins;
-  `)
+  await db.exec(REVERSA)
   for (const id of usuarios) await db.query('insert into auth.users (id) values ($1)', [id])
   await db.transaction((tx) => tx.exec(migracion))
   const { rows } = await db.query<{ user_id: string }>('select user_id from public.admins')

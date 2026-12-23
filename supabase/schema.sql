@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict CTQJoN1Oc3RzGSvjQ4YfNAsgmPKfIfLNr6GhzwzcNJr9bUsPtpn7qw8tXNimZlq
+\restrict 49E4RPHBoZ3YZoceG7ps4g2fWN6GCJlbgvl78Aiqfd1WNgFJoyRiyVdUCyTg2eH
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -31,6 +31,18 @@ CREATE SCHEMA public;
 --
 
 COMMENT ON SCHEMA public IS 'standard public schema';
+
+
+--
+-- Name: is_admin(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_admin() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
 
 
 --
@@ -82,6 +94,23 @@ $$;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: admins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admins (
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE admins; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.admins IS 'Usuarios de auth.users que son administradores. Cerrada para la API: se consulta con is_admin().';
+
 
 --
 -- Name: banners; Type: TABLE; Schema: public; Owner: -
@@ -243,6 +272,14 @@ CREATE TABLE public.store_config (
 
 
 --
+-- Name: admins admins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admins
+    ADD CONSTRAINT admins_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: banners banners_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -358,6 +395,14 @@ CREATE TRIGGER products_set_out_of_stock_since BEFORE UPDATE ON public.products 
 
 
 --
+-- Name: admins admins_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admins
+    ADD CONSTRAINT admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -385,28 +430,28 @@ ALTER TABLE ONLY public.products
 -- Name: customers Admin puede leer clientes; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "Admin puede leer clientes" ON public.customers FOR SELECT USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY "Admin puede leer clientes" ON public.customers FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
--- Name: media_content Authenticated users can delete media content; Type: POLICY; Schema: public; Owner: -
+-- Name: media_content Admins can delete media content; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "Authenticated users can delete media content" ON public.media_content FOR DELETE USING ((auth.role() = 'authenticated'::text));
-
-
---
--- Name: media_content Authenticated users can insert media content; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "Authenticated users can insert media content" ON public.media_content FOR INSERT WITH CHECK ((auth.role() = 'authenticated'::text));
+CREATE POLICY "Admins can delete media content" ON public.media_content FOR DELETE TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
--- Name: media_content Authenticated users can update media content; Type: POLICY; Schema: public; Owner: -
+-- Name: media_content Admins can insert media content; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "Authenticated users can update media content" ON public.media_content FOR UPDATE USING ((auth.role() = 'authenticated'::text)) WITH CHECK ((auth.role() = 'authenticated'::text));
+CREATE POLICY "Admins can insert media content" ON public.media_content FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: media_content Admins can update media content; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins can update media content" ON public.media_content FOR UPDATE TO authenticated USING (( SELECT public.is_admin() AS is_admin)) WITH CHECK (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -415,6 +460,12 @@ CREATE POLICY "Authenticated users can update media content" ON public.media_con
 
 CREATE POLICY "Public can read media content" ON public.media_content FOR SELECT USING (true);
 
+
+--
+-- Name: admins; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: banners; Type: ROW SECURITY; Schema: public; Owner: -
@@ -426,7 +477,7 @@ ALTER TABLE public.banners ENABLE ROW LEVEL SECURITY;
 -- Name: banners banners_admin_write; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY banners_admin_write ON public.banners USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY banners_admin_write ON public.banners TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -446,7 +497,7 @@ ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 -- Name: categories categories_admin_write; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY categories_admin_write ON public.categories USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY categories_admin_write ON public.categories TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -466,7 +517,7 @@ ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 -- Name: customers customers_admin_delete; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY customers_admin_delete ON public.customers FOR DELETE USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY customers_admin_delete ON public.customers FOR DELETE TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -485,7 +536,7 @@ ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 -- Name: order_items order_items_admin_all; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY order_items_admin_all ON public.order_items USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY order_items_admin_all ON public.order_items TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -498,7 +549,7 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 -- Name: orders orders_admin_all; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY orders_admin_all ON public.orders USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY orders_admin_all ON public.orders TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -511,7 +562,7 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 -- Name: products products_admin_write; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY products_admin_write ON public.products USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY products_admin_write ON public.products TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -531,7 +582,7 @@ ALTER TABLE public.store_config ENABLE ROW LEVEL SECURITY;
 -- Name: store_config store_config_admin_write; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY store_config_admin_write ON public.store_config USING ((auth.role() = 'authenticated'::text));
+CREATE POLICY store_config_admin_write ON public.store_config TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -549,6 +600,15 @@ GRANT USAGE ON SCHEMA public TO postgres;
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+
+
+--
+-- Name: FUNCTION is_admin(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.is_admin() TO authenticated;
+GRANT ALL ON FUNCTION public.is_admin() TO service_role;
 
 
 --
@@ -575,6 +635,13 @@ GRANT ALL ON FUNCTION public.set_products_out_of_stock_since() TO service_role;
 GRANT ALL ON FUNCTION public.set_updated_at() TO anon;
 GRANT ALL ON FUNCTION public.set_updated_at() TO authenticated;
 GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
+
+
+--
+-- Name: TABLE admins; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.admins TO service_role;
 
 
 --
@@ -722,5 +789,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict CTQJoN1Oc3RzGSvjQ4YfNAsgmPKfIfLNr6GhzwzcNJr9bUsPtpn7qw8tXNimZlq
+\unrestrict 49E4RPHBoZ3YZoceG7ps4g2fWN6GCJlbgvl78Aiqfd1WNgFJoyRiyVdUCyTg2eH
 

@@ -10,11 +10,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Terminar la tarea 2.1 (tabla de administradores), con las dos migraciones aplicadas y verificadas el 23/12/2026. El usuario probó en escritorio el ingreso, Reservas, Clientes, agotar un producto y subir una miniatura. Falta: confirmar el despliegue de `fetch-media-thumbnail` (ninguna pantalla la usa) y regenerar `supabase/schema.sql` con `ULTIMA_EN_SCHEMA`. Después sigue la 2.2.
+Etapa 2, tarea 2.2: cancelar, "Lista para retirar" y pasos validados (Opus, esfuerzo alto). La 2.1 está hecha.
 
 La etapa 1 está completa, commiteada y pusheada (23/12/2026). Queda una prueba del usuario: abrir el link de WhatsApp de la tienda publicada desde un celular.
 
-Tarea 2.1, lo programado: `ProtectedRoute` pregunta `is_admin()`; si la cuenta no es administradora vuelve al login con aviso, y si falla la conexión muestra "Reintentar". El rechazo de una cuenta sin permiso se probó con una respuesta simulada y en los tests, no con una cuenta real. En `pruebas-sql/`, el rol `authenticated` es ahora un usuario sin permiso y `admin`, el administrador. 153 tests, typecheck, lint y build pasan. Altas y bajas en [ADMINISTRADORES.md](ADMINISTRADORES.md).
+Tarea 2.1 hecha el 23/12/2026: migraciones `20261223010000_create_admins.sql` y `20261223020000_storage_admins.sql` aplicadas, `fetch-media-thumbnail` desplegada, código publicado y `schema.sql` regenerado. El usuario probó en escritorio el ingreso, Reservas, Clientes, agotar un producto y subir una miniatura. `ProtectedRoute` pregunta `is_admin()`; si la cuenta no es administradora vuelve al login con aviso, y si falla la conexión muestra "Reintentar". El rechazo de una cuenta sin permiso se probó con una respuesta simulada y en los tests, no con una cuenta real. En `pruebas-sql/`, el rol `authenticated` es ahora un usuario sin permiso y `admin`, el administrador. 153 tests, typecheck, lint y build pasan. Altas y bajas en [ADMINISTRADORES.md](ADMINISTRADORES.md).
 
 Tarea 1.5 hecha el 23/12/2026: el checkout dice cuánto falta para el mínimo de delivery (con precios ocultos, solo el mínimo) y arranca con la modalidad de la última reserva si el delivery está abierto. "Nuevo" sale en productos de hasta 14 días (`client/src/lib/newProducts.ts`), salvo que sean más de la mitad del catálogo. Se probó en el navegador, en celular y escritorio, con datos cambiados solo en memoria: hoy ningún producto es reciente. typecheck, 111 tests, lint y build pasan.
 
@@ -40,7 +40,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 9 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, porque hasta la tarea 2.1 cualquier usuario con sesión es admin. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 11 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda y `jaby-monorepo-g2f3`, el admin. El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
