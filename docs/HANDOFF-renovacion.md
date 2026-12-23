@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 1, tarea 1.4: teléfonos en un solo formato (Opus, esfuerzo alto). La 1.1 y la 1.2 están commiteadas y pusheadas; la 1.3, commiteada y sin pushear (23/12/2026).
+Etapa 1, tarea 1.5: detalles del checkout (Sonnet, esfuerzo medio). La 1.1 a la 1.4 están commiteadas y pusheadas (23/12/2026). De la 1.4 falta solo abrir el link de WhatsApp de la tienda publicada desde un celular.
+
+Tarea 1.4 hecha el 23/12/2026: `create-order` desplegada y migración `20261223000000_normalize_phones.sql` aplicada (solo datos, `schema.sql` no cambió). La regla está en `shared/utils/phone.ts`, copiada en `supabase/functions/create-order/phone.ts` y en la migración; `pruebas-sql/telefonos.test.ts` controla que las tres coincidan. En la base quedaron normalizados 15 de 20 clientes, 14 de 19 reservas y el WhatsApp del local; no había repetidos para unir. Quedan 5 clientes y las reservas #64, #74, #75, #77 y #79 (todos de prueba) con dígitos de más: no se adivinan; se borran desde el admin si el usuario quiere. El usuario probó en escritorio la reserva #82, Reservas, Clientes y Configuración.
 
 Tarea 1.3 hecha el 23/12/2026: las dos apps leen el catálogo con `shared/utils/fetchAll.ts` (tandas de 1.000, orden por nombre e id). typecheck, 63 tests, lint, build y formato pasan. La tienda se probó en el navegador con tandas de 5 puestas un momento (17 productos en 4 pedidos). El usuario probó Productos en el admin (17 de 17).
 
@@ -32,7 +34,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 8 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, porque hasta la tarea 2.1 cualquier usuario con sesión es admin. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 18 reservas (septiembre y octubre, ninguna completada), 19 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 9 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, porque hasta la tarea 2.1 cualquier usuario con sesión es admin. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel (las dos apps).
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.

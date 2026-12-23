@@ -62,6 +62,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - `orders.total` **ya incluye** `delivery_cost`: no volver a sumarlo.
 - `products.out_of_stock_since` lo mantiene un trigger BEFORE UPDATE: **nunca setearlo desde el frontend**.
 - El pedido se crea solo vía Edge Function `create-order`, que recalcula precios y valida stock server-side. El frontend nunca es fuente de verdad de precios.
+- Teléfonos: siempre `549` + área + número (`normalizePhone` y `formatPhone` en `shared/utils/phone.ts`). La regla está copiada en `create-order/phone.ts`: **si cambia una, cambiar la otra** (lo controla `pruebas-sql/telefonos.test.ts`).
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo autenticados.
 - Los schemas de pedido están duplicados a mano: `shared/schemas/order.ts` (npm/Zod) y `supabase/functions/create-order/index.ts` (Deno/esm.sh). **Si cambia uno, revisar el otro.**
 

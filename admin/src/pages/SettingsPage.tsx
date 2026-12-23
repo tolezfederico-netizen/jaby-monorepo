@@ -13,6 +13,7 @@ import {
   StoreIcon,
   AlertIcon,
 } from '../components/icons'
+import { normalizePhone, PHONE_HELP } from '@jaby/shared'
 import styles from './SettingsPage.module.css'
 
 // ─── Store Info Section ───────────────────────────────────────────────────────
@@ -76,11 +77,16 @@ function StoreInfoSection() {
     setError(null)
     setSaved(false)
 
+    const whatsappNumber = normalizePhone(form.whatsapp_number)
+    if (!whatsappNumber) {
+      setError(`Revisá el WhatsApp. ${PHONE_HELP}`)
+      return
+    }
+
     const payload = {
       store_name: form.store_name.trim(),
       address: form.address.trim(),
-      // Solo dígitos: los links de wa.me se arman con toWhatsAppNumber
-      whatsapp_number: form.whatsapp_number.replace(/\D/g, ''),
+      whatsapp_number: whatsappNumber,
       business_hours_open: form.business_hours_open,
       business_hours_close: form.business_hours_close,
       show_prices: form.show_prices,
@@ -137,7 +143,7 @@ function StoreInfoSection() {
                 value={form.whatsapp_number}
                 onChange={handleField}
                 className={styles.input}
-                placeholder="1122334455"
+                placeholder="11 2345-6789"
                 required
                 disabled={busy}
               />

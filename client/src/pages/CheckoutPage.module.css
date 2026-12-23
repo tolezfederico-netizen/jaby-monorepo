@@ -391,6 +391,12 @@
   padding: 0.5rem 0.65rem;
 }
 
+.phoneRow {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.5rem;
+}
+
 .fieldHint {
   font-size: 0.6875rem;
   color: var(--color-text-secondary);

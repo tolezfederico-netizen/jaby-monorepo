@@ -4,7 +4,14 @@ import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
 import { useCreateOrder } from '../hooks/useCreateOrder'
 import Footer from '../components/Footer'
-import { formatPrice, getOrderAmounts, MAX_ORDER_ITEMS, toWhatsAppNumber } from '@jaby/shared'
+import {
+  formatPrice,
+  getOrderAmounts,
+  MAX_ORDER_ITEMS,
+  normalizePhone,
+  PHONE_HELP,
+  toWhatsAppNumber,
+} from '@jaby/shared'
 import type { OrderModalityType } from '@jaby/shared'
 import { saveLastOrder } from '../lib/orderStorage'
 import styles from './CheckoutPage.module.css'
@@ -201,7 +208,8 @@ function CheckoutPage() {
   const [customerName, setCustomerName] = useState('')
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
+  const [phoneArea, setPhoneArea] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
   const [marketingConsent, setMarketingConsent] = useState(false)
   const [isAdult, setIsAdult] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -304,10 +312,10 @@ function CheckoutPage() {
       return
     }
 
-    const cleanPhone = customerPhone.replace(/\D/g, '')
+    const customerPhone = normalizePhone(`${phoneArea}${phoneNumber}`)
 
-    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-      setError('Ingresá un número de WhatsApp válido (sin espacios ni guiones).')
+    if (!customerPhone) {
+      setError(`Revisá tu WhatsApp. ${PHONE_HELP}`)
       return
     }
 
@@ -326,7 +334,7 @@ function CheckoutPage() {
       const result = await createOrder.mutateAsync({
         modality,
         customer_name: customerName.trim(),
-        customer_phone: cleanPhone,
+        customer_phone: customerPhone,
         customer_address: modality === 'delivery' ? address.trim() : undefined,
         notes: notes.trim() || undefined,
         items: orderItems,
@@ -464,18 +472,41 @@ function CheckoutPage() {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>WhatsApp *</label>
-                  <input
-                    type="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    className={styles.input}
-                    placeholder="11 2345-6789"
-                    required
-                    disabled={createOrder.isPending}
-                  />
-                  <span className={styles.fieldHint}>
-                    Te avisamos cuando tu reserva esté lista.
+                  <label className={styles.label} htmlFor="phone-area">
+                    WhatsApp *
+                  </label>
+                  {/* Sin maxLength: al pegar un número con espacios lo cortaría sin avisar */}
+                  <div className={styles.phoneRow}>
+                    <input
+                      id="phone-area"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-area-code"
+                      aria-label="Código de área, sin 0"
+                      aria-describedby="phone-hint"
+                      value={phoneArea}
+                      onChange={(e) => setPhoneArea(e.target.value.replace(/\D/g, ''))}
+                      className={styles.input}
+                      placeholder="11"
+                      required
+                      disabled={createOrder.isPending}
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-local"
+                      aria-label="Número, sin 15"
+                      aria-describedby="phone-hint"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                      className={styles.input}
+                      placeholder="23456789"
+                      required
+                      disabled={createOrder.isPending}
+                    />
+                  </div>
+                  <span id="phone-hint" className={styles.fieldHint}>
+                    {PHONE_HELP} Te avisamos cuando tu reserva esté lista.
                   </span>
                 </div>
 

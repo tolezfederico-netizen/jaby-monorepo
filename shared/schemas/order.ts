@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PHONE_HELP, PHONE_REGEX } from '../utils/phone'
 
 export const OrderStatusSchema = z.enum(['pending', 'confirmed', 'in_progress', 'completed'])
 
@@ -37,7 +38,8 @@ export const OrderSchema = z.object({
 export const OrderCreateSchema = z.object({
   modality: OrderModalitySchema,
   customer_name: z.string().max(100, 'El nombre es demasiado largo'),
-  customer_phone: z.string(),
+  // create-order además acepta otros formatos y los normaliza
+  customer_phone: z.string().regex(PHONE_REGEX, PHONE_HELP),
   customer_address: z.string().max(200, 'La dirección es demasiado larga').optional(),
   notes: z.string().max(300, 'Las notas son demasiado largas').optional(),
   items: z.array(OrderItemCreateSchema).max(MAX_ORDER_ITEMS),

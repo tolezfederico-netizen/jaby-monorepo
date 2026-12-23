@@ -18,7 +18,7 @@ import {
   TrashIcon,
   WhatsAppIcon,
 } from '../components/icons'
-import { toWhatsAppNumber } from '@jaby/shared'
+import { formatPhone, toWhatsAppNumber } from '@jaby/shared'
 import styles from './CustomersPage.module.css'
 
 type SortKey = CustomerSort
@@ -185,7 +185,7 @@ function CustomerCard({ customer, onClick }: CustomerCardProps) {
         <span className={styles.customerName} title={customer.name}>
           {customer.name}
         </span>
-        <span className={styles.phone}>{customer.phone}</span>
+        <span className={styles.phone}>{formatPhone(customer.phone)}</span>
         <span className={styles.cardMeta}>
           {modality && (
             <span className={styles.modality}>
@@ -233,7 +233,7 @@ function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
           <div className={styles.section}>
             <span className={styles.label}>Teléfono</span>
             <div className={styles.valueRow}>
-              <span className={styles.value}>{customer.phone}</span>
+              <span className={styles.value}>{formatPhone(customer.phone)}</span>
               <a
                 className={styles.waLink}
                 href={`https://wa.me/${toWhatsAppNumber(customer.phone)}`}
@@ -567,7 +567,7 @@ function CustomersPage() {
       {customerToDelete && (
         <ConfirmModal
           title="Eliminar cliente"
-          message={`¿Eliminar a ${customerToDelete.name} (${customerToDelete.phone}) de la base de datos? Esta acción no se puede deshacer.`}
+          message={`¿Eliminar a ${customerToDelete.name} (${formatPhone(customerToDelete.phone)}) de la base de datos? Esta acción no se puede deshacer.`}
           confirmLabel="Eliminar"
           isDanger={true}
           onConfirm={handleDeleteConfirm}

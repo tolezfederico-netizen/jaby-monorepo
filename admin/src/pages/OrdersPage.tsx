@@ -25,7 +25,7 @@ import {
   TrashIcon,
   WhatsAppIcon,
 } from '../components/icons'
-import { formatPrice, getOrderAmounts, toWhatsAppNumber } from '@jaby/shared'
+import { formatPhone, formatPrice, getOrderAmounts, toWhatsAppNumber } from '@jaby/shared'
 import styles from './OrdersPage.module.css'
 
 const STATUS_LABELS: Record<OrderStatusType, string> = {
@@ -406,7 +406,7 @@ function OrderDetailPanel({
             {order.customer_phone && (
               <div className={styles.contactRow}>
                 <span className={`${styles.panelSubValue} ${styles.iconLine}`}>
-                  <PhoneIcon size={15} /> {order.customer_phone}
+                  <PhoneIcon size={15} /> {formatPhone(order.customer_phone)}
                 </span>
                 <a
                   className={styles.waLink}

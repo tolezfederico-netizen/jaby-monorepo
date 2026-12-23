@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { z } from 'https://esm.sh/zod@3.23.0'
+import { normalizePhone } from './phone.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,7 +26,17 @@ const OrderPayloadSchema = z
     customer_name: z.string().trim().min(1).max(100, 'El nombre es demasiado largo'),
     customer_phone: z
       .string()
-      .regex(/^\d{10,15}$/, 'El número de WhatsApp no es válido')
+      .max(30, 'El número de WhatsApp no es válido')
+      // Se guarda siempre como 549 + área + número, se haya mandado como se haya mandado
+      .transform((raw, ctx) => {
+        const phone = normalizePhone(raw)
+        if (phone) return phone
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Revisá el WhatsApp: código de área sin 0 y número sin 15 (ej: 11 y 23456789).',
+        })
+        return z.NEVER
+      })
       .nullable()
       .optional(),
     customer_address: z.string().trim().max(200, 'La dirección es demasiado larga').optional(),

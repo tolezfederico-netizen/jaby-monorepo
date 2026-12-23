@@ -45,7 +45,11 @@ function buildCustomersQuery({ search, sort, acceptedOnly }: CustomerFilters) {
     .trim()
     .replace(/[,()*%\\]/g, ' ')
     .trim()
-  if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`)
+  if (term) {
+    // El teléfono se guarda solo con dígitos: "11 2345-6789" o "+54 9 11..." también lo encuentran
+    const phone = /^[\d\s+-]+$/.test(term) ? term.replace(/\D/g, '').replace(/^0+/, '') : ''
+    query = query.or(`name.ilike.%${term}%,phone.ilike.%${phone || term}%`)
+  }
 
   if (sort === 'orders') {
     query = query
