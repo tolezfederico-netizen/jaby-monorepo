@@ -4,19 +4,28 @@ import styles from './Footer.module.css'
 function Footer() {
   return (
     <footer className={styles.footer}>
-      <div className={styles.footerBottom}>
-        <div className={styles.credits}>
-          <p className={styles.creditText}>Creado por Garel</p>
-          <Link to="/privacidad" className={styles.creditLink}>
-            Política de privacidad
-          </Link>
-          <Link to="/terminos" className={styles.creditLink}>
-            Términos y condiciones
-          </Link>
-          <p className={styles.creditText}>{'\u00A9'} 2026 Antojos Ya</p>
+      <div className={styles.footerInner}>
+        <div className={styles.footerTop}>
+          <div className={styles.brand}>
+            <p className={styles.brandName}>Antojos Ya</p>
+            <p className={styles.creditText}>{'©'} 2026 · Creado por Garel</p>
+          </div>
+          <nav className={styles.links} aria-label="Información legal">
+            <Link to="/terminos" className={styles.footerLink}>
+              Términos y condiciones
+            </Link>
+            <Link to="/privacidad" className={styles.footerLink}>
+              Política de privacidad
+            </Link>
+          </nav>
         </div>
-        <p className={styles.creditText}>
-          Beber con moderación. Prohibida la venta de bebidas alcohólicas a menores de 18 años.
+        <p className={styles.legalNotice}>
+          <span className={styles.ageBadge} aria-hidden="true">
+            +18
+          </span>
+          <span>
+            Beber con moderación. Prohibida la venta de bebidas alcohólicas a menores de 18 años.
+          </span>
         </p>
       </div>
     </footer>
