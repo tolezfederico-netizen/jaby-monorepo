@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 2, tarea 2.6 del plan.
+Etapa 2, tarea 2.6 del plan: anonimizar los datos de un cliente. Sin empezar.
+
+Pruebas que le quedan al usuario, desde un celular con WhatsApp: hacer una reserva en la tienda publicada, volver atrás y ver que quede "Tu reserva"; y cancelar una reserva de prueba (por ejemplo la #85) en el admin.
 
 Tarea 2.5 hecha el 24/12/2026: página de seguimiento de la reserva. Migración `20261224000000_order_tracking.sql` aplicada el 24/12/2026 y verificada (23 reservas, 23 códigos distintos; `create_order` sigue solo para `service_role`). Publicada en el commit `a58bb0f`. `schema.sql` regenerado.
 
@@ -50,7 +52,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 ## Entorno
 
-- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
+- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 24/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: 25 reservas al 24/12 (las últimas, #81 a #87, de prueba), 21 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 14 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
@@ -67,10 +69,13 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 23/12/2026: este repo y su base son solo para pruebas y el repo queda público. A cada cliente se le arma uno desde cero a partir del sistema pulido, así que acá no hace falta extremar el resguardo del repo ni de la base. Lo que proteja a la copia de un cliente (RLS, permisos) sigue valiendo.
 - 23/12/2026 (2.1): de las 3 cuentas de la base, solo `adm…` queda como administradora. Las otras dos no se borran.
 - 23/12/2026 (2.2): el botón de cancelar va en la 2.4, con la confirmación y el aviso por WhatsApp. El usuario pidió que las pruebas en el navegador las hiciera Claude: él inicia sesión en el admin local y Claude prueba con reservas de prueba, sin mandar WhatsApp.
+- 24/12/2026: horario de 24 horas mientras duren las pruebas (ver Trampas). Las reservas de prueba las hace y confirma Claude en la tienda y el admin publicados, con datos inventados y sin enviar el WhatsApp; el usuario solo inicia sesión.
 - Pendientes de responder: D2 a D7, en el análisis.
 
 ## Trampas
 
+- Si `git push` se cuelga, suele haber una ventana "Select an account" de Git Credential Manager abierta en la PC: la cuenta la elige el usuario. En una copia nueva del repo hay que volver a fijarla con `git config credential.https://github.com.username <cuenta>`.
+- El rol de solo lectura del MCP no puede ejecutar `get_order_tracking`: probarla desde la tienda o en `pruebas-sql/`.
 - El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` siempre crea en `pending`.
 - Para probar en el admin local sin escribir en la base: reemplazar en la pestaña `window.fetch` (responder los `PATCH` a `/rest/v1/`) y `window.open`, y recargar al terminar. Si hay sesión guardada, no hace falta que el usuario ingrese.
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
