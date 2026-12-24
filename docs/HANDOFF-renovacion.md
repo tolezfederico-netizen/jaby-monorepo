@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**24/12/2026:** etapas 0, 1 y 2 completas, y tareas 3.1 y 3.2 hechas. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**24/12/2026:** etapas 0 a 3 completas. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 3, tarea 3.3 del plan: "Para hacer" y recordatorios (Sonnet, medio). Sin empezar.
+Etapa 4, tarea 4.1 del plan: definiciones y consulta legal del pago online (Opus, alto). Sin empezar; necesita que el usuario responda D2, D3 y D4.
+
+Tarea 3.3 hecha el 24/12/2026, solo admin y sin cambios de base. "Para hacer" en el inicio (`admin/src/lib/orderTodo.ts`, con tests): sin confirmar, por preparar y retiros listos desde hace 2 horas o más, hasta 6 y el resto contado al pie; lo que espera hace más de 30 días va al final, para que no tape lo nuevo. "Por preparar" no estaba en el plan: sin eso, "Estás al día" no sería cierto. Un delivery en camino no aparece, y los pagos para revisar quedan para la 4.5. "Recordarle el retiro" (`components/ReminderLink.tsx`) abre WhatsApp con el texto, en el inicio y en el detalle de un retiro listo. "Recordado hace…" se guarda solo en ese dispositivo (`lib/orderReminders.ts`): otro celular no lo ve; para compartirlo haría falta una columna en `orders`. Claude lo probó en el admin local, en celular y escritorio, con reservas simuladas en memoria y sin abrir WhatsApp. No se probó en el navegador el aviso de falla de conexión de la sección.
 
 Tarea 3.2 hecha el 24/12/2026 y publicada (commit `ae5b4ca`), sin cambios de base ni de función: tarjeta en Configuración (`components/NotificationsSection.tsx`), lógica del dispositivo en `lib/notifications.ts`, `public/sw.js`, manifest e íconos genéricos (no son de este negocio). Si en un dispositivo activado los avisos se cortan, lo dice el inicio; cerrar sesión lo da de baja. La parte de email aparece solo con `RESEND_API_KEY` cargada. Claude la probó en el admin local, en celular y escritorio, con el permiso y la suscripción simulados, porque el navegador de la app no recibe notificaciones: activar, probar, quitar, corte, sin soporte, sin conexión, email y cierre de sesión. El dispositivo de prueba se borró. El usuario la probó en su Android (Chrome), con el panel cerrado y la pantalla bloqueada: las reservas de prueba #88 y #89, hechas en la tienda publicada, se avisaron solas en menos de un minuto, y con eso quedó probada la llamada real de la base a la función. Las dos se cancelaron. La primera vez el aviso llegó pero no se veía hasta desbloquear: lo resolvió desde el celular (se le indicaron los ajustes de notificaciones en la pantalla de bloqueo). No se agregó ayuda sobre eso en la tarjeta; tenerlo en cuenta para el manual del dueño (6.4). iPhone, sin probar. Su Android quedó activado: las reservas de prueba le van a avisar.
 

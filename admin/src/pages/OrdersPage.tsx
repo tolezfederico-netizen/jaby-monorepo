@@ -15,7 +15,9 @@ import type { OrderStatusType } from '@jaby/shared'
 import { canCancel, canDelete, getNextStep, getStatusLabel, TAB_STATUSES } from '../lib/orderStatus'
 import type { TabStatus } from '../lib/orderStatus'
 import { getOrderMessageUrl } from '../lib/orderMessages'
+import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
+import ReminderLink from '../components/ReminderLink'
 import { useProducts } from '../hooks/useProducts'
 import {
   ChevronLeftIcon,
@@ -51,15 +53,6 @@ function formatDate(iso: string | null | undefined): string {
 
 function countUnits(order: OrderWithItemsType): number {
   return (order.order_items ?? []).reduce((sum, item) => sum + item.quantity, 0)
-}
-
-function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (diff < 60) return 'hace un momento'
-  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`
-  if (diff < 86400) return `hace ${Math.floor(diff / 3600)} h`
-  return `hace ${Math.floor(diff / 86400)} d`
 }
 
 function isToday(iso: string | null | undefined): boolean {
@@ -361,6 +354,7 @@ function OrderDetailPanel({
                 </a>
               </div>
             )}
+            <ReminderLink key={order.id} order={order} />
           </div>
 
           <div className={styles.panelSection}>

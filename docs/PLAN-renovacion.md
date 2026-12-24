@@ -128,7 +128,7 @@ Necesita la 2.1.
 | --- | ----------------------------------------- | ------ | -------- | ------------------ |
 | 3.1 | Base y función del aviso de reserva nueva | Opus   | alto     | Hecha (24/12/2026) |
 | 3.2 | Activación en el admin                    | Sonnet | medio    | Hecha (24/12/2026) |
-| 3.3 | "Para hacer" y recordatorios              | Sonnet | medio    | Pendiente          |
+| 3.3 | "Para hacer" y recordatorios              | Sonnet | medio    | Hecha (24/12/2026) |
 
 **3.1** Notificación en los dispositivos del dueño y email opcional. Cada minuto la base busca reservas sin avisar y llama a la función. Contenido: número, monto, cantidad, retiro o delivery y "Ya pagada". **Nunca nombre, teléfono ni domicilio**: se ve con la pantalla bloqueada. Una reserva con pago online se avisa cuando se acredita.
 Las claves las crea la función y no se leen ni se imprimen. El email necesita una cuenta de Resend con dominio propio; sin eso, queda solo la notificación.
@@ -173,7 +173,7 @@ Grow: `supabase/functions/mp-crear-preferencia`, `supabase/functions/mp-webhook`
 **4.4** Elegir "Pagar online" o "Pagar al retirar / al recibir". Quien paga online no pasa por WhatsApp: vuelve a la página de su reserva, y desde ahí puede escribir. El carrito se vacía recién con el pago aprobado. No ofrecerlo si los precios están ocultos (`show_prices`).
 Grow: `client/src/utils/pagoMercadoPago.ts`, `useReconciliarPagoPendiente.ts`.
 
-**4.5** Etiqueta de pago en lista y detalle, aviso de pagos para revisar y advertencia al cancelar una reserva pagada: hay que reembolsar. Que no se pueda eliminar.
+**4.5** Etiqueta de pago en lista y detalle, pagos para revisar en "Para hacer" del inicio (`admin/src/lib/orderTodo.ts`; quedó afuera de la 3.3 porque no existían los pagos) y advertencia al cancelar una reserva pagada: hay que reembolsar. Que no se pueda eliminar.
 
 **4.6** Hoy los Términos dicen "no hay pagos online" y que la compraventa se celebra al pagar y entregar. Versión distinta según lo que tenga activo el comercio. Página y tabla de arrepentimiento, y su sección en el admin. Datos del titular en Configuración (razón social, CUIT, domicilio).
 Grow: `2026-12-02-arrepentimiento.sql`, `client/src/utils/ventaADistancia.ts`, `ArrepentimientoPage.tsx`, `ArrepentimientosPage.tsx`, arquitectura v14 §13.7.

@@ -7,7 +7,10 @@ import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
 import { formatPrice } from '@jaby/shared'
 import { getStatusLabel } from '../lib/orderStatus'
+import { getOrderTodos } from '../lib/orderTodo'
+import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
+import ReminderLink from '../components/ReminderLink'
 import {
   BagIcon,
   CashIcon,
@@ -35,6 +38,9 @@ function getTodayLabel(): string {
   })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
+
+/** Reservas que se muestran en "Para hacer"; el resto se cuenta al pie. */
+const MAX_TODOS = 6
 
 const TIP_STORAGE_KEY = 'admin-hide-whatsapp-tip'
 
@@ -74,7 +80,7 @@ function getLastSevenDays(orders: ReturnType<typeof useOrders>['data']) {
 function DashboardPage() {
   const navigate = useNavigate()
   const { data: config, isLoading: configLoading } = useStoreConfig()
-  const { data: orders, isLoading: ordersLoading } = useOrders()
+  const { data: orders, isLoading: ordersLoading, dataUpdatedAt } = useOrders()
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
   const { data: notificationsBroken = false } = useNotificationsBroken()
   const toggleApp = useToggleAppActive()
@@ -85,6 +91,8 @@ function DashboardPage() {
   const latestOrders = [...(orders ?? [])]
     .sort((a, b) => new Date(b.created_at ?? '').getTime() - new Date(a.created_at ?? '').getTime())
     .slice(0, 3)
+  // Con la hora de la última lectura, la espera se actualiza sola cada minuto
+  const todos = getOrderTodos(orders ?? [], dataUpdatedAt)
   const weeklyOrders = getLastSevenDays(countableOrders)
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
@@ -218,6 +226,53 @@ function DashboardPage() {
           <button onClick={() => navigate('/products?filter=out_of_stock')}>Ver productos</button>
         </div>
       )}
+
+      <section className={`${styles.section} ${styles.dashboardCard}`}>
+        <h2 className={styles.sectionTitle}>
+          Para hacer
+          {todos.length > 0 && <span className={styles.sectionCount}>{todos.length}</span>}
+        </h2>
+        {ordersLoading ? (
+          <p className={styles.loadingText}>Cargando reservas...</p>
+        ) : !orders ? (
+          <p className={styles.loadingText} role="alert">
+            No se pudieron cargar las reservas. Revisá la conexión.
+          </p>
+        ) : todos.length === 0 ? (
+          <p className={styles.loadingText}>Estás al día: ninguna reserva te está esperando.</p>
+        ) : (
+          <div className={styles.recentOrders}>
+            {todos.slice(0, MAX_TODOS).map(({ order, status, label, since }) => (
+              <div key={order.id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate(`/orders?orderId=${order.id}`)}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      #{String(order.order_number).padStart(4, '0')} · {order.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles[`orderStatus_${status}`]}`}>
+                        {label}
+                      </span>{' '}
+                      {timeAgo(since, dataUpdatedAt)}
+                    </span>
+                  </span>
+                  <span className={styles.recentOrderMeta}>{formatPrice(order.total)}</span>
+                </button>
+                <ReminderLink order={order} />
+              </div>
+            ))}
+            {todos.length > MAX_TODOS && (
+              <button className={styles.ordersFooterLink} onClick={() => navigate('/orders')}>
+                Y {todos.length - MAX_TODOS} más →
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Pedidos del día */}
       <section className={styles.section}>

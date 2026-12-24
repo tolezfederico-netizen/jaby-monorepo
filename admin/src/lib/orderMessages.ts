@@ -29,6 +29,10 @@ export function getOrderMessage(status: OrderStatusType, order: MessageOrder): s
   }
 }
 
+function getMessageUrl(phone: string, text: string): string {
+  return `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(text)}`
+}
+
 /** Link de WhatsApp con el aviso, o null si no hay aviso o teléfono. */
 export function getOrderMessageUrl(
   status: OrderStatusType,
@@ -36,5 +40,20 @@ export function getOrderMessageUrl(
 ): string | null {
   const text = getOrderMessage(status, order)
   if (!text || !order.customer_phone) return null
-  return `https://wa.me/${toWhatsAppNumber(order.customer_phone)}?text=${encodeURIComponent(text)}`
+  return getMessageUrl(order.customer_phone, text)
+}
+
+export interface ReminderOrder extends MessageOrder {
+  status: OrderStatusType
+  customer_phone?: string | null
+}
+
+/** Link con el recordatorio de un retiro listo; null en cualquier otra reserva o sin teléfono. */
+export function getPickupReminderUrl(order: ReminderOrder): string | null {
+  if (order.status !== 'in_progress' || order.modality !== 'pickup') return null
+  if (!order.customer_phone) return null
+  return getMessageUrl(
+    order.customer_phone,
+    `¡Hola ${order.customer_name}! Te recordamos que tu reserva #${String(order.order_number).padStart(4, '0')} está *lista para retirar*. Pagás al retirarla. Si ya no la querés, avisanos por acá. ¡Te esperamos!`
+  )
 }
