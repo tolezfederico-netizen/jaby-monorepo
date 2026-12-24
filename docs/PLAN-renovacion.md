@@ -127,7 +127,7 @@ Necesita la 2.1.
 | #   | Tarea                                     | Modelo | Esfuerzo | Estado             |
 | --- | ----------------------------------------- | ------ | -------- | ------------------ |
 | 3.1 | Base y función del aviso de reserva nueva | Opus   | alto     | Hecha (24/12/2026) |
-| 3.2 | Activación en el admin                    | Sonnet | medio    | Programada         |
+| 3.2 | Activación en el admin                    | Sonnet | medio    | Hecha (24/12/2026) |
 | 3.3 | "Para hacer" y recordatorios              | Sonnet | medio    | Pendiente          |
 
 **3.1** Notificación en los dispositivos del dueño y email opcional. Cada minuto la base busca reservas sin avisar y llama a la función. Contenido: número, monto, cantidad, retiro o delivery y "Ya pagada". **Nunca nombre, teléfono ni domicilio**: se ve con la pantalla bloqueada. Una reserva con pago online se avisa cuando se acredita.
