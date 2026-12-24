@@ -328,6 +328,11 @@ function OrderDetailPanel({
           <div className={styles.panelSection}>
             <span className={styles.panelLabel}>Cliente</span>
             <span className={styles.panelValue}>{order.customer_name}</span>
+            {order.anonymized_at && (
+              <span className={styles.panelSubValue}>
+                Datos personales borrados el {formatDate(order.anonymized_at)}
+              </span>
+            )}
             {order.customer_address && (
               <div className={styles.contactRow}>
                 <span className={styles.panelSubValue}>{order.customer_address}</span>

@@ -11,6 +11,7 @@ import type { CustomerSort, CustomerType } from '../hooks/useCustomers'
 import ConfirmModal from '../components/ConfirmModal'
 import {
   AlertIcon,
+  CheckCircleIcon,
   CloseIcon,
   PinIcon,
   ScooterIcon,
@@ -205,11 +206,12 @@ function CustomerCard({ customer, onClick }: CustomerCardProps) {
 
 interface CustomerDialogProps {
   customer: CustomerType
+  isDeleting: boolean
   onClose: () => void
   onDelete: (customer: CustomerType) => void
 }
 
-function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
+function CustomerDialog({ customer, isDeleting, onClose, onDelete }: CustomerDialogProps) {
   const modality = modalityLabel(customer.last_modality)
   return createPortal(
     <>
@@ -314,9 +316,13 @@ function CustomerDialog({ customer, onClose, onDelete }: CustomerDialogProps) {
         </div>
 
         <div className={styles.dialogFooter}>
-          <button className={styles.deleteButton} onClick={() => onDelete(customer)}>
+          <button
+            className={styles.deleteButton}
+            onClick={() => onDelete(customer)}
+            disabled={isDeleting}
+          >
             <TrashIcon size={16} />
-            Eliminar cliente
+            {isDeleting ? 'Eliminando...' : 'Eliminar cliente'}
           </button>
           <span className={styles.footerSpacer} />
           <button className={styles.closeAction} onClick={onClose}>
@@ -354,7 +360,7 @@ function CustomersPage() {
   const exportRef = useRef<HTMLDivElement>(null)
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
   const [customerToDelete, setCustomerToDelete] = useState<CustomerType | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
   const loadedCustomers = customersQuery.data?.pages.flatMap((page) => page.rows) ?? []
@@ -363,10 +369,11 @@ function CustomersPage() {
   const acceptedCount = counts?.accepted ?? 0
   const hasFilters = !!debouncedSearch.trim() || promoFilter === 'accepted'
 
-  const showToast = (message: string) => {
-    setToast(message)
+  // Los errores quedan más tiempo: pueden decir qué reservas hay que cerrar antes
+  const showToast = (message: string, isError = false) => {
+    setToast({ message, isError })
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 3500)
+    toastTimer.current = window.setTimeout(() => setToast(null), isError ? 8000 : 3500)
   }
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
@@ -396,7 +403,7 @@ function CustomersPage() {
         acceptedOnly ? 'clientes-aceptan-promociones.xlsx' : 'clientes-antojos-ya.xlsx'
       )
     } catch {
-      showToast('No se pudo exportar. Intentá de nuevo.')
+      showToast('No se pudo exportar. Intentá de nuevo.', true)
     } finally {
       setIsExporting(false)
     }
@@ -413,13 +420,19 @@ function CustomersPage() {
 
   const handleDeleteConfirm = async () => {
     if (!customerToDelete) return
-    try {
-      await deleteCustomer.mutateAsync(customerToDelete.id)
-      if (selectedCustomerId === customerToDelete.id) setSelectedCustomerId(null)
-    } catch {
-      showToast('No se pudo eliminar el cliente. Intentá de nuevo.')
-    }
+    const { id } = customerToDelete
     setCustomerToDelete(null)
+    try {
+      const orders = await deleteCustomer.mutateAsync(id)
+      setSelectedCustomerId((current) => (current === id ? null : current))
+      showToast(
+        orders === 0
+          ? 'Cliente eliminado.'
+          : `Cliente eliminado. Se borraron sus datos de ${orders} reserva${orders !== 1 ? 's' : ''}.`
+      )
+    } catch (error) {
+      showToast((error as Error).message, true)
+    }
   }
 
   // Filtro, búsqueda y orden ya vienen resueltos desde la base
@@ -552,22 +565,23 @@ function CustomersPage() {
       {selectedCustomer && (
         <CustomerDialog
           customer={selectedCustomer}
+          isDeleting={deleteCustomer.isPending}
           onClose={() => setSelectedCustomerId(null)}
           onDelete={setCustomerToDelete}
         />
       )}
 
       {toast && (
-        <div className={styles.toast} role="status">
-          <AlertIcon size={16} />
-          {toast}
+        <div className={styles.toast} role={toast.isError ? 'alert' : 'status'}>
+          {toast.isError ? <AlertIcon size={16} /> : <CheckCircleIcon size={16} />}
+          {toast.message}
         </div>
       )}
 
       {customerToDelete && (
         <ConfirmModal
           title="Eliminar cliente"
-          message={`¿Eliminar a ${customerToDelete.name} (${formatPhone(customerToDelete.phone)}) de la base de datos? Esta acción no se puede deshacer.`}
+          message={`¿Eliminar a ${customerToDelete.name} (${formatPhone(customerToDelete.phone)})? Se borran su ficha y su nombre, teléfono, dirección y notas de las reservas terminadas. Las reservas y sus montos quedan. No se puede deshacer.`}
           confirmLabel="Eliminar"
           isDanger={true}
           onConfirm={handleDeleteConfirm}

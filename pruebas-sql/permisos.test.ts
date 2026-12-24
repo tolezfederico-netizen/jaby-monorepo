@@ -140,7 +140,7 @@ describe('escritura', () => {
     })
   })
 
-  // customers solo se lee y se borra: las altas y los cambios los hace create-order.
+  // customers solo se lee: la escriben create_order y anonymize_customer.
   it.each([...PRIVADAS, ...PUBLICAS].filter((tabla) => tabla !== 'customers'))(
     'el administrador modifica %s',
     async (tabla) => {
@@ -148,7 +148,7 @@ describe('escritura', () => {
     }
   )
 
-  it.each(['order_items', 'customers', 'banners', 'media_content'])(
+  it.each(['order_items', 'banners', 'media_content'])(
     'el administrador borra %s',
     async (tabla) => {
       expect(await probar('admin', `delete from ${tabla}`)).toBe(1)

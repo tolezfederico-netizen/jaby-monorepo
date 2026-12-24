@@ -71,6 +71,13 @@ function PrivacyPage() {
           Conservamos tus datos mientras sean necesarios para las finalidades indicadas o hasta que
           pidas su eliminación.
         </p>
+        <p>
+          Si pedís que los eliminemos, borramos tu ficha de cliente y tu nombre, teléfono, dirección
+          y notas de tus reservas. De cada reserva queda solo el registro de fecha, productos y
+          montos, sin tus datos. Si tenés una reserva en curso, lo hacemos cuando termine o se
+          cancele. Las copias de seguridad anteriores pueden conservarlos hasta que se reemplazan;
+          solo se usan para recuperar el sistema ante una falla.
+        </p>
 
         <h2>Tus derechos</h2>
         <p>

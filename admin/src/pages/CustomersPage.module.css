@@ -513,9 +513,14 @@
   border: 1px solid var(--color-error-border);
 }
 
-.deleteButton:hover {
+.deleteButton:hover:not(:disabled) {
   background: var(--color-error);
   color: #fff;
+}
+
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .closeAction {
@@ -536,6 +541,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  width: max-content;
   max-width: calc(100vw - 2rem);
   padding: 0.75rem 1.125rem;
   font-size: 0.875rem;

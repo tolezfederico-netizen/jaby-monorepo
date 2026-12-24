@@ -65,6 +65,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - `orders.attempt_key`: clave de intento que manda el checkout (`client/src/lib/attemptKey.ts`). Repetida, `create_order` devuelve la reserva ya creada.
 - `orders.public_token`: código del enlace de seguimiento. La tienda lee la reserva solo con `get_order_tracking(id, token)`, que **no devuelve nombre, teléfono, domicilio ni notas**: el enlace se puede compartir. No sumarle datos personales.
 - Teléfonos: siempre `549` + área + número (`normalizePhone` y `formatPhone` en `shared/utils/phone.ts`). La regla está copiada en `create-order/phone.ts`: **si cambia una, cambiar la otra** (lo controla `pruebas-sql/telefonos.test.ts`).
+- Un cliente se elimina solo con `anonymize_customer(id)` (administradores): borra la ficha y nombre, teléfono, domicilio y notas de sus reservas (`orders.anonymized_at`), y lo rechaza si tiene reservas en curso. Si se agrega un dato personal a `orders`, sumarlo ahí.
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo administradores.
 - Administrador es quien está en la tabla `admins`; tener sesión no alcanza. Las policies nuevas van `to authenticated` con `(select public.is_admin())`, nunca con `auth.role() = 'authenticated'`. Altas y bajas en `docs/ADMINISTRADORES.md`.
 - Los schemas de pedido están duplicados a mano: `shared/schemas/order.ts` (npm/Zod) y `supabase/functions/create-order/index.ts` (Deno/esm.sh). **Si cambia uno, revisar el otro.**

@@ -43,6 +43,8 @@ export const OrderSchema = z.object({
   in_progress_at: z.string().nullable().optional(),
   completed_at: z.string().nullable().optional(),
   cancelled_at: z.string().nullable().optional(),
+  // Con fecha, los datos personales se borraron al eliminar al cliente
+  anonymized_at: z.string().nullable().optional(),
   updated_at: z.string().nullable().optional(),
 })
 
