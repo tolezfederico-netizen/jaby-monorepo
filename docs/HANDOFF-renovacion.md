@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 2, cerrar la 2.5: página de seguimiento de la reserva. Migración `20261224000000_order_tracking.sql` aplicada el 24/12/2026 y verificada (23 reservas, 23 códigos distintos; `create_order` sigue solo para `service_role`). Falta: una reserva real desde el checkout con el local abierto, comprobar que `/terminos` y el enlace de seguimiento no den 404 en la tienda publicada, regenerar `supabase/schema.sql` y subir `ULTIMA_EN_SCHEMA`.
+Etapa 2, cerrar la 2.5: página de seguimiento de la reserva. Migración `20261224000000_order_tracking.sql` aplicada el 24/12/2026 y verificada (23 reservas, 23 códigos distintos; `create_order` sigue solo para `service_role`). Publicada en el commit `a58bb0f`. Solo falta regenerar `supabase/schema.sql` (lo corre el usuario), subir `ULTIMA_EN_SCHEMA` a `20261224000000` y marcarla hecha en el plan.
+
+Claude la probó el 24/12/2026 en la tienda publicada, en tamaño de celular: los enlaces directos ya no dan 404; reserva #86 con retiro y #87 con delivery, WhatsApp abierto con el mensaje completo (sin enviarlo), vuelta atrás al seguimiento sin reabrir WhatsApp, y el estado actualizado solo al confirmarlas en el admin. No se probó en un celular real con la app de WhatsApp.
 
 Claude probó en el navegador, con respuestas simuladas, el checkout hasta el seguimiento, todos los estados, precios ocultos, enlace inválido y falla de conexión; contra la base, las reservas #81 y #85 y un código ajeno. El WhatsApp con nombre y dirección viaja solo en el historial de la pestaña que reservó (`TrackingState`); desde otro lado, el mensaje lleva número, productos y total.
 
@@ -48,7 +50,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 23 reservas (las últimas, #81 a #85, de prueba), 21 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 13 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 25 reservas al 24/12 (las últimas, #81 a #87, de prueba), 21 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 13 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
@@ -72,7 +74,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
-- El delivery atiende de 22:00 a 01:00 y `create-order` también lo controla. Para probar de día hay que abrirlo en Configuración (apertura y cierre, afecta a la tienda publicada), con permiso del usuario, y restaurarlo confirmando en la base: un primer intento de guardar no tomó.
+- **Horario de pruebas desde el 24/12/2026, a pedido del usuario:** local y delivery de 00:00 a 00:00, que la tienda y la base toman como abierto las 24 horas. El anterior era 06:00 a 04:00 (local) y 22:00 a 01:00 (delivery): se restaura en Configuración cuando el usuario lo pida, confirmando en la base. Local y delivery se guardan con botones separados.
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.
