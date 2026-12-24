@@ -7,6 +7,7 @@ import {
   OrderCreateSchema,
   OrderModalitySchema,
   OrderStatusSchema,
+  OrderTrackingSchema,
   ProductCreateSchema,
   ProductSchema,
   ProductUpdateSchema,
@@ -22,6 +23,7 @@ export type CategoryUpdateType = z.infer<typeof CategoryUpdateSchema>
 
 export type OrderCreateType = z.infer<typeof OrderCreateSchema>
 export type OrderStatusType = z.infer<typeof OrderStatusSchema>
+export type OrderTrackingType = z.infer<typeof OrderTrackingSchema>
 export type OrderModalityType = z.infer<typeof OrderModalitySchema>
 
 export type BannerUpdateType = z.infer<typeof BannerUpdateSchema>

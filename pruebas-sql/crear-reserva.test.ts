@@ -22,6 +22,7 @@ delivery_cost = 700, delivery_minimum_order = 1500.5
 
 interface Respuesta {
   order_id: string
+  public_token: string
   order_number: number
   total: number
   delivery_cost: number
@@ -92,6 +93,7 @@ describe('una reserva válida', () => {
     const respuesta = await reservar()
     expect(respuesta).toEqual({
       order_id: expect.any(String),
+      public_token: expect.any(String),
       order_number: expect.any(Number),
       total: 3500.3,
       delivery_cost: 0,
@@ -104,6 +106,7 @@ describe('una reserva válida', () => {
     const [reserva] = await filas('orders')
     expect(reserva).toMatchObject({
       id: respuesta.order_id,
+      public_token: respuesta.public_token,
       status: 'pending',
       total: '3500.30',
       delivery_cost: null,

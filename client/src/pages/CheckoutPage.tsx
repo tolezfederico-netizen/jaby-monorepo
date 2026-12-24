@@ -4,17 +4,19 @@ import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
 import { useCreateOrder } from '../hooks/useCreateOrder'
 import Footer from '../components/Footer'
+import PageHeader from '../components/PageHeader'
 import {
   formatPrice,
   getOrderAmounts,
   MAX_ORDER_ITEMS,
   normalizePhone,
   PHONE_HELP,
-  toWhatsAppNumber,
 } from '@jaby/shared'
 import type { OrderCreateType, OrderModalityType } from '@jaby/shared'
 import { getAttempt, type OrderAttempt } from '../lib/attemptKey'
 import { readLastOrder, saveLastOrder } from '../lib/orderStorage'
+import { getTrackingPath, type TrackingState } from '../lib/orderTracking'
+import { buildReservationMessage, getStoreWhatsAppUrl } from '../lib/reservationMessage'
 import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -63,77 +65,6 @@ function ScooterIcon() {
       <path d="M15.5 9L18 17" />
       <path d="M4 8h5v4H4z" />
     </svg>
-  )
-}
-
-function padOrderNumber(n: number): string {
-  return String(n).padStart(4, '0')
-}
-
-function buildWhatsAppMessage(
-  orderNumber: number,
-  modality: OrderModalityType,
-  customerName: string,
-  address: string,
-  notes: string,
-  items: Array<{ name: string; quantity: number; price: number | undefined; subtotal: number }>,
-  subtotal: number,
-  deliveryCost: number,
-  showPrices: boolean
-): string {
-  const lines: string[] = []
-
-  lines.push(`Reserva #${padOrderNumber(orderNumber)}`)
-  lines.push(`Nombre: ${customerName}`)
-  lines.push(`Modalidad: ${modality === 'delivery' ? 'Delivery' : 'Retiro en local'}`)
-
-  if (modality === 'delivery' && address) {
-    lines.push(`Dirección: ${address}`)
-  }
-
-  if (notes) {
-    lines.push(`Notas: ${notes}`)
-  }
-
-  lines.push('─────────────────')
-
-  for (const item of items) {
-    if (showPrices && item.subtotal > 0) {
-      lines.push(`• ${item.quantity}x ${item.name} — ${formatPrice(item.subtotal)}`)
-    } else {
-      lines.push(`• ${item.quantity}x ${item.name}`)
-    }
-  }
-
-  lines.push('─────────────────')
-
-  if (showPrices) {
-    if (modality === 'delivery' && deliveryCost > 0) {
-      lines.push(`Subtotal: ${formatPrice(subtotal)}`)
-      lines.push(`Costo de envío: ${formatPrice(deliveryCost)}`)
-      lines.push(`Total estimado: ${formatPrice(subtotal + deliveryCost)}`)
-    } else {
-      lines.push(`Total estimado: ${formatPrice(subtotal)}`)
-    }
-  }
-
-  lines.push(`Pago: ${modality === 'delivery' ? 'al recibir' : 'al retirar en el local'}`)
-
-  return lines.join('\n')
-}
-
-// ─── Header ───────────────────────────────────────────────────────────────────
-
-function CheckoutHeader({ title }: { title: string }) {
-  const navigate = useNavigate()
-  return (
-    <div className={styles.pageHeader}>
-      <button className={styles.backLink} onClick={() => navigate('/')}>
-        <span aria-hidden="true">←</span> Volver
-      </button>
-      <h1 className={styles.title}>{title}</h1>
-      <img src="/logo.png" alt="Logo" className={styles.headerLogo} />
-    </div>
   )
 }
 
@@ -246,7 +177,7 @@ function CheckoutPage() {
           backgroundColor: '#0D0D1A',
         }}
       >
-        <CheckoutHeader title="Tu reserva" />
+        <PageHeader title="Tu reserva" />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
           <svg
             className={styles.emptyCartIcon}
@@ -286,7 +217,7 @@ function CheckoutPage() {
           backgroundColor: '#0D0D1A',
         }}
       >
-        <CheckoutHeader title="Tu reserva" />
+        <PageHeader title="Tu reserva" />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
           <p>El local no está tomando reservas en este momento.</p>
           <button className={styles.backButton} onClick={() => navigate('/')}>
@@ -364,37 +295,23 @@ function CheckoutPage() {
       // Se usan los precios verificados por el servidor; si la función no los devuelve
       // (versión anterior desplegada), se cae a los del carrito
       const verifiedDeliveryCost = result.delivery_cost ?? finalDeliveryCost
+      const verifiedTotal = result.total ?? total + verifiedDeliveryCost
       const { subtotal: verifiedItemsTotal } = getOrderAmounts({
-        total: result.total ?? total + verifiedDeliveryCost,
+        total: verifiedTotal,
         delivery_cost: verifiedDeliveryCost,
       })
-      const messageItems = result.items
-        ? result.items.map((i) => ({
-            name: i.product_name,
-            quantity: i.quantity,
-            price: undefined,
-            subtotal: i.subtotal,
-          }))
-        : items.map((i) => ({
-            name: i.product.name,
-            quantity: i.quantity,
-            price: i.product.price ?? undefined,
-            subtotal: (i.product.price ?? 0) * i.quantity,
-          }))
 
-      const message = buildWhatsAppMessage(
-        result.order_number,
+      const message = buildReservationMessage({
+        orderNumber: result.order_number,
         modality,
-        customerName.trim(),
-        address.trim(),
-        notes.trim(),
-        messageItems,
-        verifiedItemsTotal,
-        verifiedDeliveryCost,
-        showPrices
-      )
-
-      const waUrl = `https://wa.me/${toWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent(message)}`
+        customerName: customerName.trim(),
+        address: address.trim(),
+        notes: notes.trim(),
+        items: result.items ?? orderItems,
+        total: verifiedTotal,
+        deliveryCost: verifiedDeliveryCost,
+        showPrices,
+      })
 
       saveLastOrder({
         items: items.map((item) => ({
@@ -406,10 +323,18 @@ function CheckoutPage() {
         total: verifiedItemsTotal,
         modality,
         confirmedAt: new Date().toISOString(),
+        order_id: result.order_id,
+        public_token: result.public_token,
       })
       clearCart()
-      navigate('/')
-      window.location.href = waUrl
+
+      // El seguimiento abre WhatsApp al llegar: si no se abre, la reserva queda a la vista. Los datos
+      // personales del mensaje viajan solo en el historial de esta pestaña, nunca en el enlace.
+      const state: TrackingState = {
+        whatsappUrl: getStoreWhatsAppUrl(whatsappNumber, message) ?? undefined,
+        openWhatsApp: true,
+      }
+      navigate(getTrackingPath(result.order_id, result.public_token), { replace: true, state })
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message)
@@ -422,7 +347,7 @@ function CheckoutPage() {
   return (
     <>
       <div className={styles.page}>
-        <CheckoutHeader title="Confirmar reserva" />
+        <PageHeader title="Confirmar reserva" />
 
         <div className={styles.desktopLayout}>
           <div className={styles.desktopLeft}>

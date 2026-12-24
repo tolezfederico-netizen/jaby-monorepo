@@ -5,6 +5,7 @@ import type { OrderCreateType } from '@jaby/shared'
 
 interface CreateOrderResult {
   order_id: string
+  public_token: string
   order_number: number
   // Valores verificados por el servidor (opcionales por compatibilidad con versiones previas de la función)
   total?: number

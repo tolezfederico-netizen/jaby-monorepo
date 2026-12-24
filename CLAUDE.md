@@ -40,7 +40,7 @@ Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y u
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
 - `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
-Rutas: client `/`, `/checkout`, `/privacidad`, `/terminos`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Configuración, Login.
+Rutas: client `/`, `/checkout`, `/pedido/:id?t=token` (seguimiento), `/privacidad`, `/terminos`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Configuración, Login.
 
 ## Comandos (desde la raíz)
 
@@ -63,6 +63,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - `products.out_of_stock_since` lo mantiene un trigger BEFORE UPDATE: **nunca setearlo desde el frontend**.
 - El pedido se crea solo vía Edge Function `create-order`, que valida el formato y llama a la función de la base `create_order` (solo `service_role`): ahí están precios, horarios, mínimo, límite de 3 reservas cada 10 minutos por teléfono y el guardado, todo en una transacción. El frontend nunca es fuente de verdad de precios. Los `raise exception` sin código (P0001) de `create_order` se le muestran al cliente tal cual.
 - `orders.attempt_key`: clave de intento que manda el checkout (`client/src/lib/attemptKey.ts`). Repetida, `create_order` devuelve la reserva ya creada.
+- `orders.public_token`: código del enlace de seguimiento. La tienda lee la reserva solo con `get_order_tracking(id, token)`, que **no devuelve nombre, teléfono, domicilio ni notas**: el enlace se puede compartir. No sumarle datos personales.
 - Teléfonos: siempre `549` + área + número (`normalizePhone` y `formatPhone` en `shared/utils/phone.ts`). La regla está copiada en `create-order/phone.ts`: **si cambia una, cambiar la otra** (lo controla `pruebas-sql/telefonos.test.ts`).
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo administradores.
 - Administrador es quien está en la tabla `admins`; tener sesión no alcanza. Las policies nuevas van `to authenticated` con `(select public.is_admin())`, nunca con `auth.role() = 'authenticated'`. Altas y bajas en `docs/ADMINISTRADORES.md`.
@@ -88,7 +89,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - Cambios chicos y enfocados; no refactorizar de paso. Antes de dar algo por hecho: `npm run build` (y lint si se tocó lógica).
 - Cambios visuales: revisar mobile y desktop (la tienda se usa sobre todo desde el celular).
 - Admin (patrón común a todas las pantallas): barra superior rosa pálida (`#fdf2f8`), chips blancos con activo rosa, cards, diálogos centrados con `createPortal` (bottom sheet en móvil), `ConfirmModal` para acciones destructivas/pausa, switches, toasts, íconos en `components/icons.tsx`. Móvil: `.mobileBar` fijo bajo la hamburguesa, barras no sticky, botones de guardar no flotantes. En CSS Modules, a igual especificidad gana la regla posterior: poner overrides al final o subir especificidad.
-- No commitear ni pushear sin que se pida. Repo: `tolezfederico-netizen/jaby-monorepo` (rama `master`); ambas apps se despliegan en Vercel (el client no tiene `vercel.json`: su config está en el panel de Vercel).
+- No commitear ni pushear sin que se pida. Repo: `tolezfederico-netizen/jaby-monorepo` (rama `master`); ambas apps se despliegan en Vercel (cada una con su `vercel.json`: el rewrite hace que un enlace directo, como el de seguimiento, no dé 404).
 
 ## Pendientes
 

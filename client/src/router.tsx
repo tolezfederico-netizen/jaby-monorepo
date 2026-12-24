@@ -2,6 +2,7 @@ import { createBrowserRouter, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import CatalogPage from './pages/CatalogPage'
 import CheckoutPage from './pages/CheckoutPage'
+import OrderTrackingPage from './pages/OrderTrackingPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -27,6 +28,10 @@ export const router = createBrowserRouter([
       {
         path: '/checkout',
         element: <CheckoutPage />,
+      },
+      {
+        path: '/pedido/:id',
+        element: <OrderTrackingPage />,
       },
       {
         path: '/privacidad',

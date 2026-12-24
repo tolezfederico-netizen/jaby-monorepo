@@ -18,7 +18,7 @@ function PrivacyPage() {
           <span aria-hidden="true">←</span> Volver
         </button>
         <h1 className={styles.title}>Política de privacidad</h1>
-        <p className={styles.updated}>Última actualización: octubre de 2026</p>
+        <p className={styles.updated}>Última actualización: diciembre de 2026</p>
 
         <h2>Quién es el responsable</h2>
         <p>
@@ -39,8 +39,13 @@ function PrivacyPage() {
         <p>
           Al enviar una reserva te pedimos tu nombre, tu número de WhatsApp y, si elegís delivery,
           tu dirección. También guardamos el contenido de la reserva, la modalidad elegida y las
-          notas que quieras agregar. Los datos del carrito y tus favoritos se guardan solo en tu
-          dispositivo.
+          notas que quieras agregar. Los datos del carrito, tus favoritos y el resumen de tu última
+          reserva se guardan solo en tu dispositivo.
+        </p>
+        <p>
+          Cada reserva tiene un enlace propio para seguir su estado. Quien tenga ese enlace puede
+          ver el estado, los productos y el total, pero no tu nombre, tu teléfono, tu dirección ni
+          tus notas.
         </p>
 
         <h2>Para qué los usamos</h2>

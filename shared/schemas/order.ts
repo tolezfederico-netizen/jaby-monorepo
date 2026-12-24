@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PHONE_HELP, PHONE_REGEX } from '../utils/phone'
 
-// in_progress y completed se llaman distinto según la modalidad (admin/src/lib/orderStatus.ts).
+// in_progress y completed se llaman distinto según la modalidad (shared/utils/orderStatus.ts).
 // La base todavía no acepta pending_payment: es del pago online.
 export const OrderStatusSchema = z.enum([
   'pending_payment',
@@ -59,4 +59,21 @@ export const OrderCreateSchema = z.object({
   marketing_consent: z.boolean().optional(),
   // La misma en cada reintento: create-order devuelve la reserva ya creada (client/src/lib/attemptKey.ts)
   attempt_key: z.string().uuid().optional(),
+})
+
+// Lo que devuelve get_order_tracking: sin nombre, teléfono, domicilio ni notas
+export const OrderTrackingSchema = z.object({
+  order_number: z.number(),
+  status: OrderStatusSchema,
+  modality: OrderModalitySchema,
+  total: z.number(),
+  delivery_cost: z.number(),
+  created_at: z.string(),
+  confirmed_at: z.string().nullable(),
+  in_progress_at: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  cancelled_at: z.string().nullable(),
+  items: z.array(
+    z.object({ product_name: z.string(), quantity: z.number(), subtotal: z.number() })
+  ),
 })

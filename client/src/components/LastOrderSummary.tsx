@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { formatPrice, type ProductType } from '@jaby/shared'
 import { useProducts } from '../hooks/useProducts'
 import { useCart } from '../context/CartContext'
 import { readLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
+import { getTrackingPath } from '../lib/orderTracking'
 import styles from './LastOrderSummary.module.css'
 
 interface LastOrderSummaryProps {
@@ -185,6 +187,14 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
               <button type="button" className={styles.repeatButton} onClick={repeatOrder}>
                 Repetir reserva
               </button>
+              {lastOrder.order_id && lastOrder.public_token && (
+                <Link
+                  to={getTrackingPath(lastOrder.order_id, lastOrder.public_token)}
+                  className={styles.trackingLink}
+                >
+                  Ver estado de la reserva
+                </Link>
+              )}
             </section>
           </div>,
           document.body

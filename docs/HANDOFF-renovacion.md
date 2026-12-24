@@ -10,7 +10,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 2, tarea 2.5: página de seguimiento de la reserva (Opus, esfuerzo alto).
+Etapa 2, cerrar la 2.5: página de seguimiento de la reserva. Migración `20261224000000_order_tracking.sql` aplicada el 24/12/2026 y verificada (23 reservas, 23 códigos distintos; `create_order` sigue solo para `service_role`). Falta: una reserva real desde el checkout con el local abierto, comprobar que `/terminos` y el enlace de seguimiento no den 404 en la tienda publicada, regenerar `supabase/schema.sql` y subir `ULTIMA_EN_SCHEMA`.
+
+Claude probó en el navegador, con respuestas simuladas, el checkout hasta el seguimiento, todos los estados, precios ocultos, enlace inválido y falla de conexión; contra la base, las reservas #81 y #85 y un código ajeno. El WhatsApp con nombre y dirección viaja solo en el historial de la pestaña que reservó (`TrackingState`); desde otro lado, el mensaje lleva número, productos y total.
 
 Tarea 2.4 hecha el 23/12/2026, sin cambios de base: "Cancelar reserva" con confirmación y aviso por WhatsApp; "Eliminar" solo en completadas y canceladas (lo limita el panel, no la base). Los textos al cliente están en `admin/src/lib/orderMessages.ts`, con tests. Claude probó en el admin local, en escritorio y celular, con las escrituras y `window.open` simulados: no se canceló ninguna reserva ni se abrió WhatsApp. La cancelación contra la base la cubre `pruebas-sql/`; desde el panel no se hizo ninguna real. Commit `22da9ca` pusheado; Vercel publicó bien la tienda y el admin. Queda que el usuario cancele una reserva de prueba (por ejemplo la #85) en el admin publicado, recargando la pestaña.
 
@@ -47,7 +49,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 23/12/2026 `master` está al día con `origin`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: 23 reservas (las últimas, #81 a #85, de prueba), 21 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 13 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
-- Publicado en Vercel: `jaby-monorepo` es la tienda y `jaby-monorepo-g2f3`, el admin. El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
+- Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
 
