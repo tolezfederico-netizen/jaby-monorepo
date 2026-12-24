@@ -38,7 +38,7 @@ Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y u
 - `client/` tienda pública (React 18 + Vite 5 + TS). Tema **oscuro**. Puerto dev por defecto de Vite.
 - `admin/` panel de administración (mismo stack). Tema **claro**. Dev en puerto 5174. Deploy en Vercel (`admin/vercel.json`, rewrite SPA).
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
-- `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
+- `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, `notify-new-order`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
 Rutas: client `/`, `/checkout`, `/pedido/:id?t=token` (seguimiento), `/privacidad`, `/terminos`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Configuración, Login.
 
@@ -64,6 +64,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - El pedido se crea solo vía Edge Function `create-order`, que valida el formato y llama a la función de la base `create_order` (solo `service_role`): ahí están precios, horarios, mínimo, límite de 3 reservas cada 10 minutos por teléfono y el guardado, todo en una transacción. El frontend nunca es fuente de verdad de precios. Los `raise exception` sin código (P0001) de `create_order` se le muestran al cliente tal cual.
 - `orders.attempt_key`: clave de intento que manda el checkout (`client/src/lib/attemptKey.ts`). Repetida, `create_order` devuelve la reserva ya creada.
 - `orders.public_token`: código del enlace de seguimiento. La tienda lee la reserva solo con `get_order_tracking(id, token)`, que **no devuelve nombre, teléfono, domicilio ni notas**: el enlace se puede compartir. No sumarle datos personales.
+- Aviso de reserva nueva: `pg_cron` corre `notify_new_orders()` cada minuto y llama a `notify-new-order` (`verify_jwt = false`: los permisos se controlan adentro). El texto se ve con la pantalla bloqueada: **nunca nombre, teléfono, domicilio ni notas**. `notification_config.vapid_keys` no se lee ni se imprime.
 - Teléfonos: siempre `549` + área + número (`normalizePhone` y `formatPhone` en `shared/utils/phone.ts`). La regla está copiada en `create-order/phone.ts`: **si cambia una, cambiar la otra** (lo controla `pruebas-sql/telefonos.test.ts`).
 - Un cliente se elimina solo con `anonymize_customer(id)` (administradores): borra la ficha y nombre, teléfono, domicilio y notas de sus reservas (`orders.anonymized_at`), y lo rechaza si tiene reservas en curso. Si se agrega un dato personal a `orders`, sumarlo ahí.
 - DELETEs: confirmar filas afectadas (patrón existente). Respetar RLS: lectura pública donde corresponde, escritura solo administradores.

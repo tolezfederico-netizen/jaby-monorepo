@@ -420,10 +420,16 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
 
-# Edge Functions: ambas exigen un JWT válido (anon o de usuario), igual que en producción.
+# Edge Functions: create-order y fetch-media-thumbnail exigen un JWT válido (anon o de
+# usuario), igual que en producción.
 # fetch-media-thumbnail además valida dentro de la función que el usuario esté logueado.
 [functions.create-order]
 verify_jwt = true
 
 [functions.fetch-media-thumbnail]
 verify_jwt = true
+
+# La llama la base cada minuto, sin JWT. Avisar no devuelve datos; las demás acciones controlan dentro
+# de la función que sea un administrador.
+[functions.notify-new-order]
+verify_jwt = false

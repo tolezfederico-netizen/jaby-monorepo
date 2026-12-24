@@ -8,7 +8,7 @@ import schema from '../supabase/schema.sql?raw'
  * Última migración incluida en supabase/schema.sql. Al regenerar ese archivo, poner acá la última
  * aplicada: las posteriores se corren encima.
  */
-const ULTIMA_EN_SCHEMA = '20261224010000'
+const ULTIMA_EN_SCHEMA = '20261224020000'
 
 /** `authenticated` es un usuario con sesión que no es administrador; `admin`, uno que sí. */
 export type Rol = 'anon' | 'authenticated' | 'admin' | 'service_role'
@@ -65,14 +65,38 @@ alter table storage.objects enable row level security;
 
 grant usage on schema auth, storage to anon, authenticated, service_role;
 grant all on all tables in schema storage to anon, authenticated, service_role;
+
+create schema extensions;
+
+-- pg_cron y pg_net: anotan lo que se les pide, sin correr tareas ni salir a la red.
+create schema cron;
+create table cron.job (jobname text primary key, schedule text, command text);
+create table cron.job_run_details (end_time timestamptz);
+create function cron.schedule(job_name text, schedule text, command text) returns void
+language sql as $$
+  insert into cron.job values (job_name, schedule, command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+$$;
+create schema net;
+create table net.pedidos (url text, body jsonb);
+create function net.http_post(
+  url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{"Content-Type": "application/json"}',
+  timeout_milliseconds integer default 5000
+) returns bigint language sql as $$
+  insert into net.pedidos values (url, body) returning 1::bigint
+$$;
 `
+
+// No existen en PGlite: las reemplazan los esquemas cron y net de arriba.
+const EXTENSIONES = /^create extension if not exists (pg_cron|pg_net) .*$/gm
 
 /** Corre una migración de supabase/migrations/ entera o nada. */
 export async function aplicarMigracion(db: PGlite, nombre: string) {
   const migracion = migraciones.find((m) => m.nombre === nombre)
   if (!migracion) throw new Error(`No existe supabase/migrations/${nombre}`)
   try {
-    await db.transaction((tx) => tx.exec(migracion.sql))
+    await db.transaction((tx) => tx.exec(migracion.sql.replace(EXTENSIONES, '')))
   } catch (error) {
     throw new Error(
       `Falló ${nombre}. Si dice "already exists", revisar ULTIMA_EN_SCHEMA en pruebas-sql/base.ts`,

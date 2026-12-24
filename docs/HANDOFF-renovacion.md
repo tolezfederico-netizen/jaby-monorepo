@@ -6,11 +6,15 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**24/12/2026:** etapas 0, 1 y 2 completas. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**24/12/2026:** etapas 0, 1 y 2 completas, y tarea 3.1 hecha. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 3, tarea 3.1 del plan: base y función del aviso de reserva nueva. Sin empezar.
+Etapa 3, tarea 3.2 del plan: activación del aviso en el admin (Sonnet, medio). Sin empezar.
+
+Para la 3.2, `notify-new-order` recibe por POST `{ action }`: `prepare` (devuelve `public_key` y `email_available`, y guarda la dirección de la función: sin eso la base no llama a nadie), `test_device` con `device_id`, y `test_email`. El dispositivo se da de alta con un insert en `notification_devices` (`endpoint`, `p256dh`, `auth`, `name`) y el email con un update de `notification_config`. El aviso llega al service worker como JSON `{ title, body, url }`.
+
+Tarea 3.1 hecha el 24/12/2026: base y función del aviso de reserva nueva. Migración `20261224020000_order_notifications.sql` aplicada y `notify-new-order` desplegada. Claude verificó en la base publicada los permisos, y que la tarea de cada minuto corre sin error; en la función publicada, los rechazos sin sesión y, desde el admin local, `prepare` (ya creó las claves y guardó la dirección). El envío se probó con Deno (carpeta temporal, fuera del repo) contra servicios simulados: cifrado, firma, reintento, dispositivo dado de baja y email. **Falta probar en la 3.2** el recorrido completo, de la reserva al dispositivo, y con eso la llamada real de la base a la función: hoy no hay ningún dispositivo ni email, así que no llama a nadie. El email queda apagado hasta cargar `RESEND_API_KEY` y `RESEND_FROM`.
 
 Prueba que le queda al usuario, desde un celular con WhatsApp: hacer una reserva en la tienda publicada, volver atrás y ver que quede "Tu reserva".
 
@@ -56,7 +60,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 24/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 25 reservas al 24/12 (las últimas, #81 a #87, de prueba), 20 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 disponibles, sin activar. Las 15 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 25 reservas al 24/12 (las últimas, #81 a #87, de prueba), 20 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 16 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.

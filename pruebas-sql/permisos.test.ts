@@ -5,6 +5,8 @@ import { aplicarMigracion, cargarUsuarios, como, crearBase, filasQueVe, type Rol
 const PRIVADAS = ['orders', 'order_items', 'customers']
 // Ni el administrador la lee: se consulta con is_admin().
 const CERRADAS = ['admins']
+// Se prueban en aviso-reserva.test.ts.
+const AVISOS = ['notification_config', 'notification_devices', 'order_notifications']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -53,7 +55,7 @@ describe('esquema', () => {
     )
     expect(rows.filter((fila) => !fila.rls)).toEqual([])
     expect(rows.map((fila) => fila.tabla).sort()).toEqual(
-      [...PRIVADAS, ...PUBLICAS, ...CERRADAS].sort()
+      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS].sort()
     )
   })
 })

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict bjFeEnbm38Mvg9nIIDBZNG9eRz6GZXjb8onDcJtvmfHZJQH1WAcz1aO5bgreRmc
+\restrict 9hdCZMEdwHYu1uZOsyw792BkYCTO4e0HbjDhUE53rMQrdnct0dpcCzCSB77ZBWl
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -86,6 +86,22 @@ begin
 
   return v_orders;
 end;
+$$;
+
+
+--
+-- Name: claim_orders_to_notify(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.claim_orders_to_notify() RETURNS SETOF uuid
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$
+  insert into public.order_notifications as n (order_id)
+  select public.orders_to_notify()
+  on conflict (order_id) do update set claimed_at = now()
+    where n.sent_at is null and n.claimed_at < now() - interval '2 minutes'
+  returning n.order_id;
 $$;
 
 
@@ -375,6 +391,55 @@ $$;
 
 
 --
+-- Name: notify_new_orders(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notify_new_orders() RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_url text;
+begin
+  select function_url into v_url
+  from public.notification_config
+  where email is not null or exists (select 1 from public.notification_devices);
+
+  if v_url is null or not exists (select 1 from public.orders_to_notify()) then
+    return;
+  end if;
+
+  perform net.http_post(
+    url := v_url,
+    body := '{"action":"notify"}'::jsonb,
+    timeout_milliseconds := 10000
+  );
+end;
+$$;
+
+
+--
+-- Name: orders_to_notify(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.orders_to_notify() RETURNS SETOF uuid
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select o.id
+  from public.orders o
+  left join public.order_notifications n on n.order_id = o.id
+  where o.status = 'pending'
+    and not o.is_archived
+    and o.created_at > now() - interval '1 hour'
+    and (
+      n.order_id is null
+      or (n.sent_at is null and n.claimed_at < now() - interval '2 minutes')
+    );
+$$;
+
+
+--
 -- Name: set_products_out_of_stock_since(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -533,6 +598,47 @@ CREATE TABLE public.media_content (
 
 
 --
+-- Name: notification_config; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_config (
+    singleton boolean DEFAULT true NOT NULL,
+    function_url text,
+    vapid_keys jsonb,
+    email text,
+    CONSTRAINT notification_config_email_check CHECK (((char_length(email) <= 254) AND (email ~* '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$'::text))),
+    CONSTRAINT notification_config_singleton_check CHECK (singleton)
+);
+
+
+--
+-- Name: COLUMN notification_config.vapid_keys; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notification_config.vapid_keys IS 'Claves con las que se firman las notificaciones. Las crea notify-new-order y solo las lee service_role. Si se borran, hay que activar de nuevo cada dispositivo.';
+
+
+--
+-- Name: notification_devices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_devices (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    endpoint text NOT NULL,
+    p256dh text NOT NULL,
+    auth text NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_sent_at timestamp with time zone,
+    CONSTRAINT notification_devices_auth_check CHECK ((char_length(auth) <= 100)),
+    CONSTRAINT notification_devices_endpoint_check CHECK (((endpoint ~ '^https://'::text) AND (char_length(endpoint) <= 2000))),
+    CONSTRAINT notification_devices_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 60))),
+    CONSTRAINT notification_devices_p256dh_check CHECK ((char_length(p256dh) <= 200))
+);
+
+
+--
 -- Name: order_items; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -546,6 +652,24 @@ CREATE TABLE public.order_items (
     subtotal numeric(10,2) NOT NULL,
     CONSTRAINT order_items_quantity_check CHECK ((quantity > 0))
 );
+
+
+--
+-- Name: order_notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_notifications (
+    order_id uuid NOT NULL,
+    claimed_at timestamp with time zone DEFAULT now() NOT NULL,
+    sent_at timestamp with time zone
+);
+
+
+--
+-- Name: TABLE order_notifications; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.order_notifications IS 'Reservas avisadas al dueño. sent_at NULL = falta o falló. Solo la usa service_role.';
 
 
 --
@@ -698,11 +822,43 @@ ALTER TABLE ONLY public.media_content
 
 
 --
+-- Name: notification_config notification_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_config
+    ADD CONSTRAINT notification_config_pkey PRIMARY KEY (singleton);
+
+
+--
+-- Name: notification_devices notification_devices_endpoint_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_devices
+    ADD CONSTRAINT notification_devices_endpoint_key UNIQUE (endpoint);
+
+
+--
+-- Name: notification_devices notification_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_devices
+    ADD CONSTRAINT notification_devices_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: order_notifications order_notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_notifications
+    ADD CONSTRAINT order_notifications_pkey PRIMARY KEY (order_id);
 
 
 --
@@ -760,6 +916,13 @@ CREATE INDEX idx_orders_is_archived ON public.orders USING btree (is_archived);
 
 
 --
+-- Name: notification_devices_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notification_devices_user_id_idx ON public.notification_devices USING btree (user_id);
+
+
+--
 -- Name: store_config_single_row; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -796,6 +959,14 @@ ALTER TABLE ONLY public.admins
 
 
 --
+-- Name: notification_devices notification_devices_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_devices
+    ADD CONSTRAINT notification_devices_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.admins(user_id) ON DELETE CASCADE;
+
+
+--
 -- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -809,6 +980,14 @@ ALTER TABLE ONLY public.order_items
 
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+
+
+--
+-- Name: order_notifications order_notifications_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_notifications
+    ADD CONSTRAINT order_notifications_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 
 
 --
@@ -913,6 +1092,39 @@ ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.media_content ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: notification_config; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notification_config ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notification_config notification_config_admin_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY notification_config_admin_select ON public.notification_config FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: notification_config notification_config_admin_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY notification_config_admin_update ON public.notification_config FOR UPDATE TO authenticated USING (( SELECT public.is_admin() AS is_admin)) WITH CHECK (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: notification_devices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notification_devices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notification_devices notification_devices_admin_all; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY notification_devices_admin_all ON public.notification_devices TO authenticated USING (((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_admin() AS is_admin))) WITH CHECK (((user_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_admin() AS is_admin)));
+
+
+--
 -- Name: order_items; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -924,6 +1136,12 @@ ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY order_items_admin_all ON public.order_items TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
+
+--
+-- Name: order_notifications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.order_notifications ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: orders; Type: ROW SECURITY; Schema: public; Owner: -
@@ -998,6 +1216,14 @@ GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO service_r
 
 
 --
+-- Name: FUNCTION claim_orders_to_notify(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.claim_orders_to_notify() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.claim_orders_to_notify() TO service_role;
+
+
+--
 -- Name: FUNCTION create_order(p_order jsonb); Type: ACL; Schema: public; Owner: -
 --
 
@@ -1038,6 +1264,21 @@ GRANT ALL ON FUNCTION public.is_within_hours(p_open time without time zone, p_cl
 
 REVOKE ALL ON FUNCTION public.next_order_number() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.next_order_number() TO service_role;
+
+
+--
+-- Name: FUNCTION notify_new_orders(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.notify_new_orders() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION orders_to_notify(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.orders_to_notify() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.orders_to_notify() TO service_role;
 
 
 --
@@ -1111,12 +1352,48 @@ GRANT ALL ON TABLE public.media_content TO service_role;
 
 
 --
+-- Name: TABLE notification_config; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.notification_config TO service_role;
+
+
+--
+-- Name: COLUMN notification_config.singleton; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT(singleton) ON TABLE public.notification_config TO authenticated;
+
+
+--
+-- Name: COLUMN notification_config.email; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT(email),UPDATE(email) ON TABLE public.notification_config TO authenticated;
+
+
+--
+-- Name: TABLE notification_devices; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.notification_devices TO service_role;
+GRANT SELECT,INSERT,DELETE ON TABLE public.notification_devices TO authenticated;
+
+
+--
 -- Name: TABLE order_items; Type: ACL; Schema: public; Owner: -
 --
 
 GRANT ALL ON TABLE public.order_items TO anon;
 GRANT ALL ON TABLE public.order_items TO authenticated;
 GRANT ALL ON TABLE public.order_items TO service_role;
+
+
+--
+-- Name: TABLE order_notifications; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.order_notifications TO service_role;
 
 
 --
@@ -1219,5 +1496,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict bjFeEnbm38Mvg9nIIDBZNG9eRz6GZXjb8onDcJtvmfHZJQH1WAcz1aO5bgreRmc
+\unrestrict 9hdCZMEdwHYu1uZOsyw792BkYCTO4e0HbjDhUE53rMQrdnct0dpcCzCSB77ZBWl
 

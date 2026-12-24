@@ -30,6 +30,7 @@ Si algo falla, GitHub avisa por email a quien tenga activadas las notificaciones
 ## Qué no entra
 
 - Los archivos de Storage (imágenes de productos y miniaturas): solo su lista. Se vuelven a subir desde el admin.
+- Las tareas programadas de la base (`cron.job`). Después de restaurar, activar `pg_cron` y `pg_net` y correr los dos `cron.schedule` de `20261224020000_order_notifications.sql`. Abrir la tarjeta de avisos del admin (tarea 3.2) corrige la dirección de la función, que en la copia es la del proyecto anterior.
 - El historial de `supabase db push` (`supabase_migrations`). Las migraciones están en el repo; después de restaurar se marca cada una con `supabase migration repair --status applied <versión>`.
 
 ## Restaurar

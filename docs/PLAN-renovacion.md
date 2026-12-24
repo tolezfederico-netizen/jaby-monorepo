@@ -124,11 +124,11 @@ Grow: `anonimizar_datos_cliente` en `shared/rpc.sql`.
 
 Necesita la 2.1.
 
-| #   | Tarea                                     | Modelo | Esfuerzo | Estado    |
-| --- | ----------------------------------------- | ------ | -------- | --------- |
-| 3.1 | Base y función del aviso de reserva nueva | Opus   | alto     | Pendiente |
-| 3.2 | Activación en el admin                    | Sonnet | medio    | Pendiente |
-| 3.3 | "Para hacer" y recordatorios              | Sonnet | medio    | Pendiente |
+| #   | Tarea                                     | Modelo | Esfuerzo | Estado             |
+| --- | ----------------------------------------- | ------ | -------- | ------------------ |
+| 3.1 | Base y función del aviso de reserva nueva | Opus   | alto     | Hecha (24/12/2026) |
+| 3.2 | Activación en el admin                    | Sonnet | medio    | Pendiente          |
+| 3.3 | "Para hacer" y recordatorios              | Sonnet | medio    | Pendiente          |
 
 **3.1** Notificación en los dispositivos del dueño y email opcional. Cada minuto la base busca reservas sin avisar y llama a la función. Contenido: número, monto, cantidad, retiro o delivery y "Ya pagada". **Nunca nombre, teléfono ni domicilio**: se ve con la pantalla bloqueada. Una reserva con pago online se avisa cuando se acredita.
 Las claves las crea la función y no se leen ni se imprimen. El email necesita una cuenta de Resend con dominio propio; sin eso, queda solo la notificación.
@@ -164,7 +164,7 @@ Reglas para toda la etapa:
 
 **4.1** Responder D2, D3 y D4. Releer la documentación vigente de Mercado Pago, porque pudo cambiar desde noviembre, y confirmar si sus políticas ponen condiciones a la venta de alcohol. Lista para el abogado: arrepentimiento en alimentos y bebidas, venta y entrega de alcohol a distancia, y horarios permitidos según la jurisdicción.
 
-**4.2** En `orders`: `payment_method`, `payment_status`, `public_token` (si no vino de la 2.5), datos del pago y vencimiento. Estado `pending_payment`, tabla de eventos, registro del pago y cancelación automática de los vencidos. El admin no puede escribir las columnas de pago. Una reserva abandonada sin pagar no cuenta como reserva del cliente.
+**4.2** Sumar "Ya pagada" al aviso de reserva nueva (`notify-new-order/message.ts`), que quedó afuera de la 3.1 porque no existía la columna; controlar además que una reserva acreditada entre en la hora que mira `orders_to_notify`. En `orders`: `payment_method`, `payment_status`, `public_token` (si no vino de la 2.5), datos del pago y vencimiento. Estado `pending_payment`, tabla de eventos, registro del pago y cancelación automática de los vencidos. El admin no puede escribir las columnas de pago. Una reserva abandonada sin pagar no cuenta como reserva del cliente.
 Grow: `2026-11-26-pagos-a-estructura.sql`, `2026-11-26-pagos-b-rpcs.sql`, arquitectura v14 §13.
 
 **4.3** `mp-crear-preferencia` y `mp-webhook`, con `verify_jwt = false` en `supabase/config.toml`. El envío va como un renglón más y la suma tiene que dar exacta. Sin medios en efectivo.
