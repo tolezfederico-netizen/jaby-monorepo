@@ -95,7 +95,7 @@ Es la base del pago online: no saltearla.
 | 2.2 | Cancelar, "Lista para retirar" y pasos validados | Opus   | alto     | Hecha (23/12/2026) |
 | 2.3 | Reserva en una transacción, sin duplicados       | Opus   | alto     | Hecha (23/12/2026) |
 | 2.4 | Pantallas del admin para los estados nuevos      | Sonnet | medio    | Hecha (23/12/2026) |
-| 2.5 | Página de seguimiento de la reserva              | Opus   | alto     | Programada         |
+| 2.5 | Página de seguimiento de la reserva              | Opus   | alto     | Hecha (24/12/2026) |
 | 2.6 | Anonimizar los datos de un cliente               | Opus   | alto     | Pendiente          |
 
 **2.1** Tabla `admins` y función `is_admin()`. Cambiar las policies de `auth.role() = 'authenticated'` a `is_admin()`, incluidas las de Storage, y que `ProtectedRoute` saque a quien no lo sea. `fetch-media-thumbnail` también.

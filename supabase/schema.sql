@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ifJVh2I26b33udBGNZpKx4egbMWcDPeRihQrpiIXW2ZIFVC9Ei1JOYwfJA6rt3O
+\restrict DXjFiCppKPdDgdcmIZbFuZaP2wIzjO0MbbD1GFeTxSLWXU3IwHolVDF5W20Rb4i
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -56,6 +56,7 @@ declare
   v_items_total numeric := 0;
   v_delivery_cost numeric := 0;
   v_order_id uuid;
+  v_public_token uuid;
   v_order_number integer;
 begin
   if coalesce(v_phone, '') = '' then
@@ -92,6 +93,7 @@ begin
 
       return jsonb_build_object(
         'order_id', v_previous.id,
+        'public_token', v_previous.public_token,
         'order_number', v_previous.order_number,
         'total', v_previous.total,
         'delivery_cost', coalesce(v_previous.delivery_cost, 0),
@@ -190,7 +192,7 @@ begin
     case when v_modality = 'delivery' then v_delivery_cost end,
     v_attempt_key
   )
-  returning id into v_order_id;
+  returning id, public_token into v_order_id, v_public_token;
 
   insert into public.order_items (
     order_id, product_id, product_name, quantity, unit_price, subtotal
@@ -225,6 +227,7 @@ begin
 
   return jsonb_build_object(
     'order_id', v_order_id,
+    'public_token', v_public_token,
     'order_number', v_order_number,
     'total', v_items_total + v_delivery_cost,
     'delivery_cost', v_delivery_cost,
@@ -235,6 +238,46 @@ begin
   );
 end;
 $_$;
+
+
+--
+-- Name: get_order_tracking(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'order_number', o.order_number,
+    'status', o.status,
+    'modality', o.modality,
+    'total', o.total,
+    'delivery_cost', coalesce(o.delivery_cost, 0),
+    'created_at', o.created_at,
+    'confirmed_at', o.confirmed_at,
+    'in_progress_at', o.in_progress_at,
+    'completed_at', o.completed_at,
+    'cancelled_at', o.cancelled_at,
+    'items', (
+      select coalesce(
+        jsonb_agg(
+          jsonb_build_object(
+            'product_name', i.product_name,
+            'quantity', i.quantity,
+            'subtotal', i.subtotal
+          )
+          order by i.product_name, i.id
+        ),
+        '[]'::jsonb
+      )
+      from public.order_items i
+      where i.order_id = o.id
+    )
+  )
+  from public.orders o
+  where o.id = p_order_id and o.public_token = p_token;
+$$;
 
 
 --
@@ -483,9 +526,17 @@ CREATE TABLE public.orders (
     in_progress_at timestamp with time zone,
     cancelled_at timestamp with time zone,
     attempt_key uuid,
+    public_token uuid DEFAULT gen_random_uuid() NOT NULL,
     CONSTRAINT orders_modality_check CHECK ((modality = ANY (ARRAY['pickup'::text, 'delivery'::text]))),
     CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text])))
 );
+
+
+--
+-- Name: COLUMN orders.public_token; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.orders.public_token IS 'Código del enlace de seguimiento. Quien lo tiene ve la reserva con get_order_tracking().';
 
 
 --
@@ -889,6 +940,16 @@ GRANT ALL ON FUNCTION public.create_order(p_order jsonb) TO service_role;
 
 
 --
+-- Name: FUNCTION get_order_tracking(p_order_id uuid, p_token uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) TO anon;
+GRANT ALL ON FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) TO service_role;
+
+
+--
 -- Name: FUNCTION is_admin(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -1092,5 +1153,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ifJVh2I26b33udBGNZpKx4egbMWcDPeRihQrpiIXW2ZIFVC9Ei1JOYwfJA6rt3O
+\unrestrict DXjFiCppKPdDgdcmIZbFuZaP2wIzjO0MbbD1GFeTxSLWXU3IwHolVDF5W20Rb4i
 
