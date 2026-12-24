@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { deactivateThisDevice } from '../lib/notifications'
 import { supabase } from '../lib/supabase'
 import type { User } from '@supabase/supabase-js'
 
@@ -27,6 +28,8 @@ export function useAuth() {
   }
 
   const signOut = async () => {
+    // Antes de salir: sin sesión no se puede borrar el dispositivo
+    await deactivateThisDevice()
     const { error } = await supabase.auth.signOut()
     if (error) throw new Error(error.message)
   }

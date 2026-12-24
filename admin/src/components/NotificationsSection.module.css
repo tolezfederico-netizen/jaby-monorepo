@@ -1,0 +1,105 @@
+/* Al llegar desde el inicio, que la barra fija del celular no tape el título */
+@media (max-width: 768px) {
+  .section {
+    scroll-margin-top: 3.5rem;
+  }
+}
+
+.body {
+  align-items: center;
+  gap: 1rem;
+}
+
+.devices {
+  width: 100%;
+  max-width: 40rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.deviceInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.deviceInfo strong,
+.deviceInfo small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.deviceInfo strong {
+  font-size: 0.875rem;
+}
+
+.deviceInfo small {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.secondaryButton,
+.removeButton {
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.removeButton {
+  color: var(--color-error);
+  border-color: var(--color-error-border);
+}
+
+.secondaryButton:disabled,
+.removeButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.help {
+  max-width: 40rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.email {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.emailRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .device {
+    flex-wrap: wrap;
+  }
+
+  .deviceInfo {
+    flex-basis: 100%;
+  }
+
+  .device button {
+    flex: 1;
+  }
+}

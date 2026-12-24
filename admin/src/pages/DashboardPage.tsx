@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToggleAppActive } from '../hooks/useStoreConfig'
 import { useStoreConfig } from '../hooks/useStoreConfig'
+import { useNotificationsBroken } from '../hooks/useNotifications'
 import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
 import { formatPrice } from '@jaby/shared'
@@ -75,6 +76,7 @@ function DashboardPage() {
   const { data: config, isLoading: configLoading } = useStoreConfig()
   const { data: orders, isLoading: ordersLoading } = useOrders()
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
+  const { data: notificationsBroken = false } = useNotificationsBroken()
   const toggleApp = useToggleAppActive()
 
   // Las canceladas se ven en "Últimas reservas", pero no suman en los números ni en el gráfico
@@ -190,6 +192,16 @@ function DashboardPage() {
           >
             ✕
           </button>
+        </div>
+      )}
+
+      {notificationsBroken && (
+        <div className={styles.stockAlert} role="status">
+          <span className={styles.stockAlertIcon} aria-hidden="true">
+            !
+          </span>
+          <span>Este dispositivo dejó de recibir los avisos de reservas nuevas.</span>
+          <button onClick={() => navigate('/settings#avisos')}>Activar de nuevo</button>
         </div>
       )}
 

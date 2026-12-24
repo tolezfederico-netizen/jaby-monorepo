@@ -3,6 +3,7 @@ import { useStoreConfig, useUpdateStoreConfig } from '../hooks/useStoreConfig'
 import { useBanner, useUpdateBanner } from '../hooks/useBanner'
 import ConfirmModal from '../components/ConfirmModal'
 import CoverageZoneModal from '../components/CoverageZoneModal'
+import NotificationsSection from '../components/NotificationsSection'
 import {
   CheckCircleIcon,
   ChatIcon,
@@ -689,6 +690,7 @@ function SettingsPage() {
     <div className={styles.page}>
       <StoreInfoSection />
       <DeliverySection />
+      <NotificationsSection />
       <BannerSection />
     </div>
   )
