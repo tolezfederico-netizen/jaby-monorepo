@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict DXjFiCppKPdDgdcmIZbFuZaP2wIzjO0MbbD1GFeTxSLWXU3IwHolVDF5W20Rb4i
+\restrict bjFeEnbm38Mvg9nIIDBZNG9eRz6GZXjb8onDcJtvmfHZJQH1WAcz1aO5bgreRmc
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -31,6 +31,62 @@ CREATE SCHEMA public;
 --
 
 COMMENT ON SCHEMA public IS 'standard public schema';
+
+
+--
+-- Name: anonymize_customer(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.anonymize_customer(p_customer_id uuid) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_phone text;
+  v_open text;
+  v_orders integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede eliminar clientes'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  select phone into v_phone from public.customers where id = p_customer_id;
+  if not found then
+    raise exception 'El cliente ya no existe. Actualizá la página.';
+  end if;
+
+  -- El mismo lock que create_order: si está entrando una reserva con este teléfono, se la espera y se
+  -- la ve en el control que sigue.
+  perform pg_advisory_xact_lock(2302, hashtext(v_phone));
+
+  -- Con una reserva en curso, el local todavía necesita los datos. Todo lo que no sea final cuenta.
+  select string_agg(
+    '#' || lpad(order_number::text, greatest(4, length(order_number::text)), '0'),
+    ', ' order by order_number
+  )
+  into v_open
+  from public.orders
+  where customer_phone = v_phone and status not in ('completed', 'cancelled');
+
+  if v_open is not null then
+    raise exception 'Tiene reservas en curso: %. Completalas o cancelalas antes de eliminar al cliente.', v_open;
+  end if;
+
+  update public.orders set
+    customer_name = 'Cliente eliminado',
+    customer_phone = null,
+    customer_address = null,
+    notes = null,
+    anonymized_at = now()
+  where customer_phone = v_phone;
+  get diagnostics v_orders = row_count;
+
+  delete from public.customers where id = p_customer_id;
+
+  return v_orders;
+end;
+$$;
 
 
 --
@@ -527,6 +583,7 @@ CREATE TABLE public.orders (
     cancelled_at timestamp with time zone,
     attempt_key uuid,
     public_token uuid DEFAULT gen_random_uuid() NOT NULL,
+    anonymized_at timestamp with time zone,
     CONSTRAINT orders_modality_check CHECK ((modality = ANY (ARRAY['pickup'::text, 'delivery'::text]))),
     CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text])))
 );
@@ -537,6 +594,13 @@ CREATE TABLE public.orders (
 --
 
 COMMENT ON COLUMN public.orders.public_token IS 'Código del enlace de seguimiento. Quien lo tiene ve la reserva con get_order_tracking().';
+
+
+--
+-- Name: COLUMN orders.anonymized_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.orders.anonymized_at IS 'Cuándo se borraron nombre, teléfono, domicilio y notas (anonymize_customer). NULL = datos intactos.';
 
 
 --
@@ -843,13 +907,6 @@ CREATE POLICY categories_public_read ON public.categories FOR SELECT USING (true
 ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: customers customers_admin_delete; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY customers_admin_delete ON public.customers FOR DELETE TO authenticated USING (( SELECT public.is_admin() AS is_admin));
-
-
---
 -- Name: media_content; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -929,6 +986,15 @@ GRANT USAGE ON SCHEMA public TO postgres;
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+
+
+--
+-- Name: FUNCTION anonymize_customer(p_customer_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO service_role;
 
 
 --
@@ -1153,5 +1219,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict DXjFiCppKPdDgdcmIZbFuZaP2wIzjO0MbbD1GFeTxSLWXU3IwHolVDF5W20Rb4i
+\unrestrict bjFeEnbm38Mvg9nIIDBZNG9eRz6GZXjb8onDcJtvmfHZJQH1WAcz1aO5bgreRmc
 

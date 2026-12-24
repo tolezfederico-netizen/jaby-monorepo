@@ -6,11 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**24/12/2026:** etapas 0, 1 y 2 completas. Todo publicado y migraciones aplicadas. Falta regenerar `supabase/schema.sql` con la de la 2.6.
+**24/12/2026:** etapas 0, 1 y 2 completas. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Regenerar `supabase/schema.sql` (lo corre el usuario) y pasar `ULTIMA_EN_SCHEMA` a `20261224010000` en `pruebas-sql/base.ts`. Después, etapa 3, tarea 3.1 del plan: base y función del aviso de reserva nueva. Sin empezar.
+Etapa 3, tarea 3.1 del plan: base y función del aviso de reserva nueva. Sin empezar.
 
 Prueba que le queda al usuario, desde un celular con WhatsApp: hacer una reserva en la tienda publicada, volver atrás y ver que quede "Tu reserva".
 

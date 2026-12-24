@@ -8,6 +8,8 @@ const OTRO = '00000000-0000-0000-0000-000000000001'
 
 // schema.sql ya trae la migración: esto es su reversa, para poder correrla de nuevo.
 const REVERSA = `
+-- La quitó la 2.6 (20261224010000_anonymize_customer.sql)
+create policy customers_admin_delete on public.customers for delete using (public.is_admin());
 do $$
 declare
   p record;
