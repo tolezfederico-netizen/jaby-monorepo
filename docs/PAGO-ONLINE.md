@@ -51,18 +51,18 @@ Lo que sí se da de baja, sin fecha, son los avisos viejos (IPN). No se usan: el
 
 El contracargo se guarda como `refunded`, igual que en Grow. Un rechazo tardío nunca pisa un pago aprobado, reembolsado o para revisar.
 
-## Lo que la 4.2 tiene que cambiar acá
+## Cómo quedó en la base (4.2)
 
-Revisado contra el código del 25/12/2026. No sale de Grow:
+Migración `20261225000000_online_payments.sql`, con sus pruebas en `pruebas-sql/pagos.test.ts`.
 
-- **`validate_order_status`**: sumar `pending_payment → pending` y `pending_payment → cancelled`. El primer paso solo lo da el registro del pago, nunca el admin. Las columnas de pago se protegen igual que las fechas: se ignora lo que mande el admin.
-- **`orders_to_notify`** mira `created_at` de la última hora. Con un aviso de Mercado Pago demorado, una reserva pagada quedaría sin avisar: contar desde la fecha del pago.
-- **`getSignature`** (`client/src/lib/attemptKey.ts`) no incluye la forma de pago. Sin eso, quien vuelve atrás y elige "Pagar al retirar" recibe de nuevo la reserva que espera el pago. Es de la 4.4, pero la 4.2 define el dato.
-- **`create_order`** suma el cliente y `total_orders` al reservar. Con pago online, recién al acreditarse. `marketing_consent` no se guarda en la reserva: hay que conservarlo hasta ese momento.
-- **Límite de 3 reservas cada 10 minutos**: las que esperan pago cuentan igual. Reintentar el pago usa la misma reserva, así que no molesta.
-- **`anonymize_customer`**: una reserva sin pagar ya cuenta como "en curso" y lo frena. Sumar las canceladas con plata sin devolver (`approved` o `in_review`).
-- **`get_order_tracking`**: devolver forma de pago, estado del pago y vencimiento. Ningún dato personal.
-- **Zod**: la tienda y el admin publicados tienen que aceptar los valores nuevos antes de que aparezcan. `pending_payment` ya lo aceptan.
+- **`create_order`** acepta `payment_method`. Con `mercadopago`, la reserva nace en `pending_payment` y la respuesta suma `payment_expires_at`. El mismo intento con otra forma de pago, o con la reserva ya cancelada, se rechaza y pide recargar.
+- **`register_payment(reserva, pago, estado, monto, detalle)`** es lo único que da una reserva por pagada. La llama solo el webhook, después de consultar el pago. Se puede repetir y recibir avisos en cualquier orden. Devuelve `approved`, `late`, `extra`, `amount_mismatch`, `rejected`, `refunded`, `unchanged`, `ignored` o `not_found`: a todos se les responde 200.
+- **`payment_events`** guarda un renglón por pago y resultado. **`payments_to_review`** (vista) es la lista de lo que el dueño tiene que resolver: pago tardío (`late`), repetido (`extra`), con otro monto (`amount_mismatch`) o de una reserva que canceló (`cancelled`). Sale de la lista cuando Mercado Pago informa la devolución, o cuando el dueño lo marca como resuelto (`payment_events.resolved_at`), por si devolvió por otro medio.
+- **El cliente** se guarda al reservar, con 0 reservas, y suma recién al pagar. Sin la ficha, los datos de una reserva abandonada no se podrían borrar con "Eliminar cliente".
+- **El administrador** solo cambia el estado y archiva. No puede borrar una reserva por la que entró plata, ni eliminar a un cliente con pagos para resolver.
+- **Límite de 3 reservas cada 10 minutos**: las que esperan pago cuentan igual. Reintentar el pago usa la misma reserva.
+
+Para la 4.4: `getSignature` (`client/src/lib/attemptKey.ts`) todavía no incluye la forma de pago. Hay que sumarla, para que quien vuelve atrás y elige "Pagar al retirar" no choque con la reserva que espera el pago.
 
 ## Alcohol
 

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PHONE_HELP, PHONE_REGEX } from '../utils/phone'
 
 // in_progress y completed se llaman distinto según la modalidad (shared/utils/orderStatus.ts).
-// La base todavía no acepta pending_payment: es del pago online.
+// pending_payment: reserva online que todavía no se pagó. Pasa a pending cuando se acredita.
 export const OrderStatusSchema = z.enum([
   'pending_payment',
   'pending',
@@ -13,6 +13,18 @@ export const OrderStatusSchema = z.enum([
 ])
 
 export const OrderModalitySchema = z.enum(['pickup', 'delivery'])
+
+export const PaymentMethodSchema = z.enum(['on_site', 'mercadopago'])
+
+// Qué significa cada uno: docs/PAGO-ONLINE.md
+export const PaymentStatusSchema = z.enum([
+  'not_applicable',
+  'pending',
+  'rejected',
+  'approved',
+  'in_review',
+  'refunded',
+])
 
 // Límites del pedido: mantener sincronizados con supabase/functions/create-order/index.ts
 export const MAX_ITEM_QUANTITY = 99
@@ -45,6 +57,11 @@ export const OrderSchema = z.object({
   cancelled_at: z.string().nullable().optional(),
   // Con fecha, los datos personales se borraron al eliminar al cliente
   anonymized_at: z.string().nullable().optional(),
+  payment_method: PaymentMethodSchema.default('on_site'),
+  payment_status: PaymentStatusSchema.default('not_applicable'),
+  payment_expires_at: z.string().nullable().optional(),
+  paid_at: z.string().nullable().optional(),
+  paid_amount: z.number().nullable().optional(),
   updated_at: z.string().nullable().optional(),
 })
 
@@ -61,6 +78,8 @@ export const OrderCreateSchema = z.object({
   marketing_consent: z.boolean().optional(),
   // La misma en cada reintento: create-order devuelve la reserva ya creada (client/src/lib/attemptKey.ts)
   attempt_key: z.string().uuid().optional(),
+  // Sin este campo, se paga al retirar o al recibir
+  payment_method: PaymentMethodSchema.optional(),
 })
 
 // Lo que devuelve get_order_tracking: sin nombre, teléfono, domicilio ni notas
@@ -75,6 +94,9 @@ export const OrderTrackingSchema = z.object({
   in_progress_at: z.string().nullable(),
   completed_at: z.string().nullable(),
   cancelled_at: z.string().nullable(),
+  payment_method: PaymentMethodSchema,
+  payment_status: PaymentStatusSchema,
+  payment_expires_at: z.string().nullable(),
   items: z.array(
     z.object({ product_name: z.string(), quantity: z.number(), subtotal: z.number() })
   ),

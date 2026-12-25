@@ -14,6 +14,9 @@ const reserva: OrderTrackingType = {
   in_progress_at: null,
   completed_at: null,
   cancelled_at: null,
+  payment_method: 'on_site',
+  payment_status: 'not_applicable',
+  payment_expires_at: null,
   items: [],
 }
 

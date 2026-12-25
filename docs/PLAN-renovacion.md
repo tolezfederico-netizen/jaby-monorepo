@@ -147,7 +147,7 @@ Necesita la etapa 2. Conviene tener la 3 y, antes de cobrar de verdad, la 5.3.
 | #   | Tarea                                     | Modelo | Esfuerzo | Estado             |
 | --- | ----------------------------------------- | ------ | -------- | ------------------ |
 | 4.1 | Definiciones y consulta legal             | Opus   | alto     | Hecha (25/12/2026) |
-| 4.2 | Base de pagos                             | Opus   | alto     | Pendiente          |
+| 4.2 | Base de pagos                             | Opus   | alto     | Hecha (25/12/2026) |
 | 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Pendiente          |
 | 4.4 | Tienda                                    | Opus   | alto     | Pendiente          |
 | 4.5 | Admin                                     | Sonnet | medio    | Pendiente          |
@@ -166,7 +166,7 @@ Reglas para toda la etapa (el detalle, en [PAGO-ONLINE.md](PAGO-ONLINE.md), que 
 
 **4.1** Definiciones en [PAGO-ONLINE.md](PAGO-ONLINE.md) y preguntas para el abogado en [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md). Quedan dos respuestas de afuera, que no frenan la 4.2 a la 4.5 pero sí la activación en un comercio real: la del abogado y la de Mercado Pago sobre el alcohol.
 
-**4.2** Los cambios que pide el código de acá están listados en PAGO-ONLINE.md. Sumar "Ya pagada" al aviso de reserva nueva (`notify-new-order/message.ts`), que quedó afuera de la 3.1 porque no existía la columna; controlar además que una reserva acreditada entre en la hora que mira `orders_to_notify`. En `orders`: `payment_method`, `payment_status`, `public_token` (si no vino de la 2.5), datos del pago y vencimiento. Estado `pending_payment`, tabla de eventos, registro del pago y cancelación automática de los vencidos. El admin no puede escribir las columnas de pago. Una reserva abandonada sin pagar no cuenta como reserva del cliente.
+**4.2** Qué hace y cómo se usa, en PAGO-ONLINE.md. La migración va antes de desplegar `create-order` y `notify-new-order`.
 Grow: `2026-11-26-pagos-a-estructura.sql`, `2026-11-26-pagos-b-rpcs.sql`, arquitectura v14 §13.
 
 **4.3** `mp-crear-preferencia` y `mp-webhook`, con `verify_jwt = false` en `supabase/config.toml`. El envío va como un renglón más y la suma tiene que dar exacta. Sin medios en efectivo.
@@ -175,7 +175,7 @@ Grow: `supabase/functions/mp-crear-preferencia`, `supabase/functions/mp-webhook`
 **4.4** Elegir "Pagar online" o "Pagar al retirar / al recibir". Quien paga online no pasa por WhatsApp: vuelve a la página de su reserva, y desde ahí puede escribir. El carrito se vacía recién con el pago aprobado. No ofrecerlo si los precios están ocultos (`show_prices`).
 Grow: `client/src/utils/pagoMercadoPago.ts`, `useReconciliarPagoPendiente.ts`.
 
-**4.5** Etiqueta de pago en lista y detalle, pagos para revisar en "Para hacer" del inicio (`admin/src/lib/orderTodo.ts`; quedó afuera de la 3.3 porque no existían los pagos) y advertencia al cancelar una reserva pagada: hay que reembolsar. Que no se pueda eliminar.
+**4.5** Etiqueta de pago en lista y detalle, pagos para revisar (vista `payments_to_review`) con "Marcar como resuelto" en "Para hacer" del inicio (`admin/src/lib/orderTodo.ts`; quedó afuera de la 3.3 porque no existían los pagos) y advertencia al cancelar una reserva pagada: hay que reembolsar. Ocultar "Eliminar" si entró un pago: la base ya lo rechaza.
 
 **4.6** Hoy los Términos dicen "no hay pagos online" y que la compraventa se celebra al pagar y entregar. Versión distinta según lo que tenga activo el comercio. Página y tabla de arrepentimiento, y su sección en el admin. Datos del titular en Configuración (razón social, CUIT, domicilio).
 Grow: `2026-12-02-arrepentimiento.sql`, `client/src/utils/ventaADistancia.ts`, `ArrepentimientoPage.tsx`, `ArrepentimientosPage.tsx`, arquitectura v14 §13.7.

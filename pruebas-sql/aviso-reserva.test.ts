@@ -244,8 +244,14 @@ describe('permisos', () => {
 })
 
 describe('texto del aviso', () => {
-  const retiro = { order_number: 88, total: 12500, modality: 'pickup', units: 3 }
-  const delivery = { order_number: 12345, total: 1234567.5, modality: 'delivery', units: 1 }
+  const retiro = { order_number: 88, total: 12500, modality: 'pickup', units: 3, paid: false }
+  const delivery = {
+    order_number: 12345,
+    total: 1234567.5,
+    modality: 'delivery',
+    units: 1,
+    paid: false,
+  }
 
   it('una reserva: monto, número, cantidad y modalidad', () => {
     expect(buildNotice([retiro])).toEqual({

@@ -67,6 +67,9 @@ describe('seguimiento de la reserva', () => {
         in_progress_at: null,
         completed_at: null,
         cancelled_at: null,
+        payment_method: 'on_site',
+        payment_status: 'not_applicable',
+        payment_expires_at: null,
         items: [
           { product_name: 'Gaseosa', quantity: 2, subtotal: 2000.2 },
           { product_name: 'Papas', quantity: 2, subtotal: 1000 },

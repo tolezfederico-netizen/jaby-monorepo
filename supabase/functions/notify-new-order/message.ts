@@ -16,6 +16,8 @@ export interface NewOrder {
   modality: string
   /** Unidades, no renglones. */
   units: number
+  /** Ya la pagó online. */
+  paid: boolean
 }
 
 const PENDING_ORDERS_URL = '/orders?status=pending'
@@ -30,6 +32,7 @@ function describeOrder(order: NewOrder): string {
     `#${String(order.order_number).padStart(4, '0')}`,
     order.units === 1 ? '1 producto' : `${order.units} productos`,
     order.modality === 'delivery' ? 'Delivery' : 'Retiro',
+    ...(order.paid ? ['Ya pagada'] : []),
   ].join(' · ')
 }
 

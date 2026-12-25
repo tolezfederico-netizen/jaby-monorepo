@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 9hdCZMEdwHYu1uZOsyw792BkYCTO4e0HbjDhUE53rMQrdnct0dpcCzCSB77ZBWl
+\restrict d5mkJGR0mrcMf06h8oTgZkvajhV6LBTnOIiJ4lek6hadBFOruCSzb3WebJHDuF5
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -73,6 +73,18 @@ begin
     raise exception 'Tiene reservas en curso: %. Completalas o cancelalas antes de eliminar al cliente.', v_open;
   end if;
 
+  select string_agg(
+    distinct '#' || lpad(o.order_number::text, greatest(4, length(o.order_number::text)), '0'), ', '
+  )
+  into v_open
+  from public.payments_to_review r
+  join public.orders o on o.id = r.order_id
+  where o.customer_phone = v_phone;
+
+  if v_open is not null then
+    raise exception 'Tiene pagos sin resolver: %. Devolvelos o marcalos como resueltos antes de eliminar al cliente.', v_open;
+  end if;
+
   update public.orders set
     customer_name = 'Cliente eliminado',
     customer_phone = null,
@@ -86,6 +98,19 @@ begin
 
   return v_orders;
 end;
+$$;
+
+
+--
+-- Name: cancel_expired_payments(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.cancel_expired_payments() RETURNS void
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$
+  update public.orders set status = 'cancelled'
+  where status = 'pending_payment' and payment_expires_at < now() - interval '5 minutes';
 $$;
 
 
@@ -119,6 +144,9 @@ declare
   v_name text := p_order ->> 'customer_name';
   v_phone text := p_order ->> 'customer_phone';
   v_address text := p_order ->> 'customer_address';
+  v_payment_method text := coalesce(p_order ->> 'payment_method', 'on_site');
+  v_online boolean := v_payment_method = 'mercadopago';
+  v_payment_expires_at timestamptz;
   v_consent boolean := coalesce((p_order ->> 'marketing_consent')::boolean, false);
   v_now time := (now() at time zone 'America/Argentina/Buenos_Aires')::time;
   v_config public.store_config%rowtype;
@@ -143,8 +171,13 @@ begin
 
     select * into v_previous from public.orders where attempt_key = v_attempt_key;
     if found then
-      if v_previous.customer_phone is distinct from v_phone then
+      if v_previous.customer_phone is distinct from v_phone
+        or v_previous.payment_method <> v_payment_method
+      then
         raise exception 'No pudimos registrar la reserva. Recargá la página e intentá de nuevo.';
+      end if;
+      if v_online and v_previous.status = 'cancelled' then
+        raise exception 'Esa reserva se canceló. Recargá la página y hacela de nuevo.';
       end if;
 
       select coalesce(
@@ -169,6 +202,8 @@ begin
         'order_number', v_previous.order_number,
         'total', v_previous.total,
         'delivery_cost', coalesce(v_previous.delivery_cost, 0),
+        'payment_method', v_previous.payment_method,
+        'payment_expires_at', v_previous.payment_expires_at,
         'items', v_items
       );
     end if;
@@ -184,6 +219,17 @@ begin
     or not public.is_within_hours(v_config.business_hours_open, v_config.business_hours_close, v_now)
   then
     raise exception 'El local no está tomando reservas en este momento';
+  end if;
+
+  -- Pago online: apagado por defecto. Con los precios ocultos no se cobra lo que no se vio.
+  if v_payment_method not in ('on_site', 'mercadopago') then
+    raise exception 'La forma de pago no es válida';
+  end if;
+  if v_online and not (v_config.mercadopago_enabled and v_config.show_prices) then
+    raise exception 'El pago online no está disponible en este momento';
+  end if;
+  if v_online and v_modality = 'delivery' and not v_config.mercadopago_delivery_enabled then
+    raise exception 'El delivery se paga al recibir. Elegí esa forma de pago para seguir.';
   end if;
 
   -- Freno a reservas en cadena: hasta 3 cada 10 minutos por teléfono. El lock evita que varios envíos
@@ -252,17 +298,28 @@ begin
     v_delivery_cost := v_config.delivery_cost;
   end if;
 
+  if v_online then
+    if v_items_total + v_delivery_cost <= 0 then
+      raise exception 'Esta reserva no se puede pagar online';
+    end if;
+    v_payment_expires_at := now() + interval '15 minutes';
+  end if;
+
   -- El número se pide recién acá: una reserva rechazada no saltea ninguno
   v_order_number := public.next_order_number();
 
   insert into public.orders (
     order_number, status, modality, customer_name, customer_phone, customer_address, notes,
-    total, delivery_cost, attempt_key
+    total, delivery_cost, attempt_key, payment_method, payment_status, payment_expires_at
   ) values (
-    v_order_number, 'pending', v_modality, v_name, v_phone, v_address, p_order ->> 'notes',
+    v_order_number, case when v_online then 'pending_payment' else 'pending' end,
+    v_modality, v_name, v_phone, v_address, p_order ->> 'notes',
     v_items_total + v_delivery_cost,
     case when v_modality = 'delivery' then v_delivery_cost end,
-    v_attempt_key
+    v_attempt_key,
+    v_payment_method,
+    case when v_online then 'pending' else 'not_applicable' end,
+    v_payment_expires_at
   )
   returning id, public_token into v_order_id, v_public_token;
 
@@ -276,18 +333,22 @@ begin
 
   -- Si el cliente ya existe no se pisa el nombre: el teléfono no prueba que quien reserva sea el
   -- titular. El consentimiento solo se registra cuando se da; nunca se revoca solo.
+  -- Con pago online la reserva se cuenta al acreditarse (register_payment). La ficha se crea igual,
+  -- con 0 reservas: sin ella, los datos de una reserva abandonada no se podrían eliminar.
   insert into public.customers as c (
-    phone, name, last_address, address_history, last_modality, marketing_consent, marketing_consent_at
+    phone, name, last_address, address_history, last_modality, marketing_consent, marketing_consent_at,
+    total_orders
   ) values (
     v_phone, v_name, v_address,
     case when v_address is null then '{}'::text[] else array[v_address] end,
     v_modality, v_consent,
-    case when v_consent then now() end
+    case when v_consent then now() end,
+    case when v_online then 0 else 1 end
   )
   on conflict (phone) do update set
     last_seen_at = now(),
     last_modality = excluded.last_modality,
-    total_orders = c.total_orders + 1,
+    total_orders = c.total_orders + excluded.total_orders,
     last_address = coalesce(excluded.last_address, c.last_address),
     address_history = case
       when excluded.last_address is null or excluded.last_address = any (c.address_history)
@@ -303,6 +364,8 @@ begin
     'order_number', v_order_number,
     'total', v_items_total + v_delivery_cost,
     'delivery_cost', v_delivery_cost,
+    'payment_method', v_payment_method,
+    'payment_expires_at', v_payment_expires_at,
     'items', (
       select jsonb_agg(i.value - 'unit_price' order by i.position)
       from jsonb_array_elements(v_items) with ordinality as i (value, position)
@@ -331,6 +394,9 @@ CREATE FUNCTION public.get_order_tracking(p_order_id uuid, p_token uuid) RETURNS
     'in_progress_at', o.in_progress_at,
     'completed_at', o.completed_at,
     'cancelled_at', o.cancelled_at,
+    'payment_method', o.payment_method,
+    'payment_status', o.payment_status,
+    'payment_expires_at', o.payment_expires_at,
     'items', (
       select coalesce(
         jsonb_agg(
@@ -431,11 +497,117 @@ CREATE FUNCTION public.orders_to_notify() RETURNS SETOF uuid
   left join public.order_notifications n on n.order_id = o.id
   where o.status = 'pending'
     and not o.is_archived
-    and o.created_at > now() - interval '1 hour'
+    and coalesce(o.paid_at, o.created_at) > now() - interval '1 hour'
     and (
       n.order_id is null
       or (n.sent_at is null and n.claimed_at < now() - interval '2 minutes')
     );
+$$;
+
+
+--
+-- Name: prevent_paid_order_delete(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.prevent_paid_order_delete() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if exists (
+    select 1 from public.payment_events where order_id = old.id and status = 'approved'
+  ) then
+    raise exception 'Esta reserva tiene un pago registrado y no se puede eliminar. Podés archivarla.';
+  end if;
+  return old;
+end;
+$$;
+
+
+--
+-- Name: register_payment(uuid, text, text, numeric, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_order public.orders%rowtype;
+  v_status text := case
+    when p_status = 'approved' then 'approved'
+    when p_status in ('rejected', 'cancelled') then 'rejected'
+    when p_status in ('refunded', 'charged_back') then 'refunded'
+  end;
+  v_outcome text;
+begin
+  if p_payment_id is null or v_status is null then
+    return 'ignored';
+  end if;
+
+  -- De a uno por reserva: dos avisos a la vez no se pisan, y la cancelación por vencimiento espera.
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    return 'not_found';
+  end if;
+
+  -- Devuelto es final: un aviso viejo de aprobado no lo revive.
+  if exists (
+    select 1 from public.payment_events
+    where payment_id = p_payment_id and status in (v_status, 'refunded')
+  ) then
+    return 'unchanged';
+  end if;
+
+  if v_status = 'approved' then
+    v_outcome := case
+      when v_order.payment_status not in ('pending', 'rejected') then 'extra'
+      when p_amount is distinct from v_order.total then 'amount_mismatch'
+      when v_order.status = 'pending_payment' then 'approved'
+      else 'late'
+    end;
+  else
+    v_outcome := v_status;
+  end if;
+
+  insert into public.payment_events (payment_id, status, order_id, amount, detail, outcome)
+  values (p_payment_id, v_status, p_order_id, p_amount, p_detail, v_outcome);
+
+  if v_outcome = 'approved' then
+    update public.orders set
+      status = 'pending',
+      payment_status = 'approved',
+      mp_payment_id = p_payment_id,
+      paid_at = now(),
+      paid_amount = p_amount
+    where id = p_order_id;
+
+    update public.customers set total_orders = total_orders + 1, last_seen_at = now()
+    where phone = v_order.customer_phone;
+
+  elsif v_outcome = 'late' then
+    update public.orders set
+      payment_status = 'in_review',
+      mp_payment_id = p_payment_id,
+      paid_at = now(),
+      paid_amount = p_amount
+    where id = p_order_id;
+
+  elsif v_outcome = 'rejected' then
+    update public.orders set payment_status = 'rejected'
+    where id = p_order_id and payment_status = 'pending';
+
+  elsif v_outcome = 'refunded' then
+    -- Devolver un pago repetido no toca la reserva: el suyo sigue acreditado
+    update public.orders set payment_status = 'refunded'
+    where id = p_order_id and mp_payment_id = p_payment_id;
+
+    update public.payment_events set resolved_at = now()
+    where payment_id = p_payment_id and status = 'approved' and resolved_at is null;
+  end if;
+
+  return v_outcome;
+end;
 $$;
 
 
@@ -495,6 +667,8 @@ begin
 
   -- completed y cancelled son finales.
   if not (
+    (old.status = 'pending_payment' and new.status = 'pending' and new.payment_status = 'approved') or
+    (old.status = 'pending_payment' and new.status = 'cancelled') or
     (old.status = 'pending' and new.status in ('confirmed', 'cancelled')) or
     (old.status = 'confirmed' and new.status in ('in_progress', 'cancelled')) or
     (old.status = 'in_progress' and new.status in ('completed', 'cancelled'))
@@ -508,6 +682,7 @@ begin
     when 'in_progress' then new.in_progress_at := now();
     when 'completed' then new.completed_at := now();
     when 'cancelled' then new.cancelled_at := now();
+    else null; -- pending: la fecha del pago la pone register_payment
   end case;
 
   return new;
@@ -708,8 +883,18 @@ CREATE TABLE public.orders (
     attempt_key uuid,
     public_token uuid DEFAULT gen_random_uuid() NOT NULL,
     anonymized_at timestamp with time zone,
+    payment_method text DEFAULT 'on_site'::text NOT NULL,
+    payment_status text DEFAULT 'not_applicable'::text NOT NULL,
+    payment_expires_at timestamp with time zone,
+    paid_at timestamp with time zone,
+    paid_amount numeric(10,2),
+    mp_preference_id text,
+    mp_payment_id text,
     CONSTRAINT orders_modality_check CHECK ((modality = ANY (ARRAY['pickup'::text, 'delivery'::text]))),
-    CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text])))
+    CONSTRAINT orders_payment_check CHECK ((((payment_method = 'on_site'::text) = (payment_status = 'not_applicable'::text)) AND ((payment_method = 'on_site'::text) OR (payment_expires_at IS NOT NULL)) AND ((status <> 'pending_payment'::text) OR (payment_method = 'mercadopago'::text)))),
+    CONSTRAINT orders_payment_method_check CHECK ((payment_method = ANY (ARRAY['on_site'::text, 'mercadopago'::text]))),
+    CONSTRAINT orders_payment_status_check CHECK ((payment_status = ANY (ARRAY['not_applicable'::text, 'pending'::text, 'rejected'::text, 'approved'::text, 'in_review'::text, 'refunded'::text]))),
+    CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending_payment'::text, 'pending'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text])))
 );
 
 
@@ -725,6 +910,70 @@ COMMENT ON COLUMN public.orders.public_token IS 'Código del enlace de seguimien
 --
 
 COMMENT ON COLUMN public.orders.anonymized_at IS 'Cuándo se borraron nombre, teléfono, domicilio y notas (anonymize_customer). NULL = datos intactos.';
+
+
+--
+-- Name: COLUMN orders.payment_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.orders.payment_status IS 'in_review = se acreditó con la reserva ya cancelada. refunded incluye los contracargos.';
+
+
+--
+-- Name: COLUMN orders.mp_payment_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.orders.mp_payment_id IS 'El pago acreditado de la reserva. Los rechazados y los repetidos quedan solo en payment_events.';
+
+
+--
+-- Name: payment_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_events (
+    payment_id text NOT NULL,
+    status text NOT NULL,
+    order_id uuid NOT NULL,
+    amount numeric(10,2),
+    detail text,
+    outcome text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    resolved_at timestamp with time zone,
+    CONSTRAINT payment_events_outcome_check CHECK ((outcome = ANY (ARRAY['approved'::text, 'late'::text, 'extra'::text, 'amount_mismatch'::text, 'rejected'::text, 'refunded'::text]))),
+    CONSTRAINT payment_events_status_check CHECK ((status = ANY (ARRAY['approved'::text, 'rejected'::text, 'refunded'::text])))
+);
+
+
+--
+-- Name: TABLE payment_events; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.payment_events IS 'Pagos informados por Mercado Pago. outcome: late = llegó con la reserva cancelada; extra = la reserva ya tenía un pago; amount_mismatch = no coincide con el total.';
+
+
+--
+-- Name: COLUMN payment_events.resolved_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.payment_events.resolved_at IS 'Cuándo se devolvió la plata, o el dueño lo marcó como resuelto.';
+
+
+--
+-- Name: payments_to_review; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.payments_to_review WITH (security_invoker='true') AS
+ SELECT e.payment_id,
+    e.order_id,
+        CASE
+            WHEN (e.outcome = 'approved'::text) THEN 'cancelled'::text
+            ELSE e.outcome
+        END AS reason,
+    e.amount,
+    e.created_at
+   FROM (public.payment_events e
+     JOIN public.orders o ON ((o.id = e.order_id)))
+  WHERE ((e.status = 'approved'::text) AND (e.resolved_at IS NULL) AND ((e.outcome <> 'approved'::text) OR (o.status = 'cancelled'::text)));
 
 
 --
@@ -769,8 +1018,24 @@ CREATE TABLE public.store_config (
     logo_url text,
     neighborhood text,
     municipality text,
-    tiktok_username text
+    tiktok_username text,
+    mercadopago_enabled boolean DEFAULT false NOT NULL,
+    mercadopago_delivery_enabled boolean DEFAULT false NOT NULL
 );
+
+
+--
+-- Name: COLUMN store_config.mercadopago_enabled; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.mercadopago_enabled IS 'Pago online. Se prende por SQL al instalar, con las credenciales cargadas y los textos legales revisados.';
+
+
+--
+-- Name: COLUMN store_config.mercadopago_delivery_enabled; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.mercadopago_delivery_enabled IS 'Pago online también en delivery. No hace nada si mercadopago_enabled está apagado.';
 
 
 --
@@ -870,6 +1135,14 @@ ALTER TABLE ONLY public.orders
 
 
 --
+-- Name: orders orders_mp_payment_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_mp_payment_id_key UNIQUE (mp_payment_id);
+
+
+--
 -- Name: orders orders_order_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -883,6 +1156,14 @@ ALTER TABLE ONLY public.orders
 
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payment_events payment_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_events
+    ADD CONSTRAINT payment_events_pkey PRIMARY KEY (payment_id, status);
 
 
 --
@@ -923,6 +1204,13 @@ CREATE INDEX notification_devices_user_id_idx ON public.notification_devices USI
 
 
 --
+-- Name: payment_events_order_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payment_events_order_id_idx ON public.payment_events USING btree (order_id);
+
+
+--
 -- Name: store_config_single_row; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -934,6 +1222,13 @@ CREATE UNIQUE INDEX store_config_single_row ON public.store_config USING btree (
 --
 
 CREATE TRIGGER banners_set_updated_at BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: orders orders_prevent_paid_delete; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER orders_prevent_paid_delete BEFORE DELETE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.prevent_paid_order_delete();
 
 
 --
@@ -988,6 +1283,14 @@ ALTER TABLE ONLY public.order_items
 
 ALTER TABLE ONLY public.order_notifications
     ADD CONSTRAINT order_notifications_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: payment_events payment_events_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_events
+    ADD CONSTRAINT payment_events_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 
 
 --
@@ -1157,6 +1460,26 @@ CREATE POLICY orders_admin_all ON public.orders TO authenticated USING (( SELECT
 
 
 --
+-- Name: payment_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payment_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payment_events payment_events_admin_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payment_events_admin_select ON public.payment_events FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: payment_events payment_events_admin_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payment_events_admin_update ON public.payment_events FOR UPDATE TO authenticated USING (( SELECT public.is_admin() AS is_admin)) WITH CHECK (( SELECT public.is_admin() AS is_admin));
+
+
+--
 -- Name: products; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -1213,6 +1536,13 @@ GRANT USAGE ON SCHEMA public TO service_role;
 REVOKE ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO service_role;
+
+
+--
+-- Name: FUNCTION cancel_expired_payments(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.cancel_expired_payments() FROM PUBLIC;
 
 
 --
@@ -1279,6 +1609,22 @@ REVOKE ALL ON FUNCTION public.notify_new_orders() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION public.orders_to_notify() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.orders_to_notify() TO service_role;
+
+
+--
+-- Name: FUNCTION prevent_paid_order_delete(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.prevent_paid_order_delete() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.prevent_paid_order_delete() TO service_role;
+
+
+--
+-- Name: FUNCTION register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) TO service_role;
 
 
 --
@@ -1409,9 +1755,46 @@ GRANT ALL ON SEQUENCE public.order_number_seq TO service_role;
 -- Name: TABLE orders; Type: ACL; Schema: public; Owner: -
 --
 
-GRANT ALL ON TABLE public.orders TO anon;
-GRANT ALL ON TABLE public.orders TO authenticated;
+GRANT SELECT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.orders TO anon;
+GRANT SELECT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.orders TO authenticated;
 GRANT ALL ON TABLE public.orders TO service_role;
+
+
+--
+-- Name: COLUMN orders.status; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(status) ON TABLE public.orders TO authenticated;
+
+
+--
+-- Name: COLUMN orders.is_archived; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(is_archived) ON TABLE public.orders TO authenticated;
+
+
+--
+-- Name: TABLE payment_events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.payment_events TO service_role;
+GRANT SELECT ON TABLE public.payment_events TO authenticated;
+
+
+--
+-- Name: COLUMN payment_events.resolved_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(resolved_at) ON TABLE public.payment_events TO authenticated;
+
+
+--
+-- Name: TABLE payments_to_review; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.payments_to_review TO service_role;
+GRANT SELECT ON TABLE public.payments_to_review TO authenticated;
 
 
 --
@@ -1496,5 +1879,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 9hdCZMEdwHYu1uZOsyw792BkYCTO4e0HbjDhUE53rMQrdnct0dpcCzCSB77ZBWl
+\unrestrict d5mkJGR0mrcMf06h8oTgZkvajhV6LBTnOIiJ4lek6hadBFOruCSzb3WebJHDuF5
 

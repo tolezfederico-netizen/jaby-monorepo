@@ -7,6 +7,8 @@ const PRIVADAS = ['orders', 'order_items', 'customers']
 const CERRADAS = ['admins']
 // Se prueban en aviso-reserva.test.ts.
 const AVISOS = ['notification_config', 'notification_devices', 'order_notifications']
+// Se prueba en pagos.test.ts.
+const PAGOS = ['payment_events']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -55,7 +57,7 @@ describe('esquema', () => {
     )
     expect(rows.filter((fila) => !fila.rls)).toEqual([])
     expect(rows.map((fila) => fila.tabla).sort()).toEqual(
-      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS].sort()
+      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS, ...PAGOS].sort()
     )
   })
 })
@@ -80,7 +82,7 @@ describe('datos privados', () => {
         rol,
         `insert into orders (order_number, modality, customer_name) values (2, 'pickup', 'X')`
       )
-    ).rejects.toThrow(/row-level security/)
+    ).rejects.toThrow(/permission denied/)
     await expect(
       ejecutar(rol, `insert into customers (phone, name) values ('5490000000002', 'X')`)
     ).rejects.toThrow(/row-level security/)
@@ -133,7 +135,9 @@ describe('escritura', () => {
 
   describe.each(SIN_PERMISO)('%s', (rol) => {
     it.each([...PRIVADAS, ...PUBLICAS])('no modifica ni borra %s', async (tabla) => {
-      expect(await probar(rol, `update ${tabla} set id = id`)).toBe(0)
+      const modificar = probar(rol, `update ${tabla} set id = id`)
+      if (tabla === 'orders') await expect(modificar).rejects.toThrow(/permission denied/)
+      else expect(await modificar).toBe(0)
       expect(await probar(rol, `delete from ${tabla}`)).toBe(0)
     })
 
@@ -142,13 +146,22 @@ describe('escritura', () => {
     })
   })
 
-  // customers solo se lee: la escriben create_order y anonymize_customer.
-  it.each([...PRIVADAS, ...PUBLICAS].filter((tabla) => tabla !== 'customers'))(
-    'el administrador modifica %s',
-    async (tabla) => {
-      expect(await probar('admin', `update ${tabla} set id = id`)).toBe(1)
+  // customers solo se lee: la escriben create_order y anonymize_customer. orders va aparte.
+  it.each(['order_items', ...PUBLICAS])('el administrador modifica %s', async (tabla) => {
+    expect(await probar('admin', `update ${tabla} set id = id`)).toBe(1)
+  })
+
+  it('de una reserva, el administrador cambia el estado y archiva, nada más', async () => {
+    expect(await probar('admin', 'update orders set status = status, is_archived = true')).toBe(1)
+    for (const sql of [
+      'update orders set total = 1',
+      `update orders set payment_status = 'approved'`,
+      'update orders set public_token = gen_random_uuid()',
+      `insert into orders (order_number, modality, customer_name) values (2, 'pickup', 'X')`,
+    ]) {
+      await expect(probar('admin', sql)).rejects.toThrow(/permission denied/)
     }
-  )
+  })
 
   it.each(['order_items', 'banners', 'media_content'])(
     'el administrador borra %s',

@@ -113,16 +113,29 @@ describe('pasos de una reserva', () => {
 
   it.each(['anon', 'authenticated'] as const)('%s no cambia el estado', async (rol) => {
     await reservaEn('pending')
-    const { rows } = await actualizar(`status = 'cancelled'`, rol)
-    expect(rows).toEqual([])
+    if (rol === 'anon') {
+      await expect(actualizar(`status = 'cancelled'`, rol)).rejects.toThrow(/permission denied/)
+    } else {
+      expect((await actualizar(`status = 'cancelled'`, rol)).rows).toEqual([])
+    }
     expect((await leer()).status).toBe('pending')
   })
 })
 
 describe('fechas de los pasos', () => {
-  it('la base pisa la fecha que manda el navegador', async () => {
+  it('el administrador no las puede mandar', async () => {
     await reservaEn('pending')
-    await actualizar(`status = 'confirmed', confirmed_at = '2000-01-01', completed_at = now()`)
+    await expect(actualizar(`status = 'confirmed', confirmed_at = now()`)).rejects.toThrow(
+      /permission denied/
+    )
+  })
+
+  it('la base pisa la fecha que mande la service_role', async () => {
+    await reservaEn('pending')
+    await actualizar(
+      `status = 'confirmed', confirmed_at = '2000-01-01', completed_at = now()`,
+      'service_role'
+    )
     const reserva = await leer()
     expect((reserva.confirmed_at as Date).getFullYear()).toBeGreaterThan(2000)
     expect(reserva.completed_at).toBeNull()
@@ -132,7 +145,8 @@ describe('fechas de los pasos', () => {
     await reservaEn('pending')
     await actualizar(`status = 'confirmed'`)
     const antes = await leer()
-    await actualizar(`is_archived = true, confirmed_at = null`)
+    await actualizar(`is_archived = true`)
+    await actualizar(`confirmed_at = null`, 'service_role')
     await actualizar(`status = 'confirmed'`)
     expect(await leer()).toEqual(antes)
   })

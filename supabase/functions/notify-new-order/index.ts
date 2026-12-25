@@ -170,7 +170,7 @@ async function notify(db: SupabaseClient): Promise<Response> {
   const [ordersRes, itemsRes, devicesRes, configRes] = await Promise.all([
     db
       .from('orders')
-      .select('id, order_number, total, modality')
+      .select('id, order_number, total, modality, payment_status')
       .in('id', ids)
       .order('order_number'),
     db.from('order_items').select('order_id, quantity').in('order_id', ids),
@@ -186,6 +186,7 @@ async function notify(db: SupabaseClient): Promise<Response> {
     order_number: order.order_number,
     total: Number(order.total),
     modality: order.modality,
+    paid: order.payment_status === 'approved',
     units: (itemsRes.data ?? [])
       .filter((item) => item.order_id === order.id)
       .reduce((sum, item) => sum + item.quantity, 0),

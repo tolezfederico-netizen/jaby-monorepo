@@ -45,6 +45,8 @@ const OrderPayloadSchema = z
     marketing_consent: z.boolean().optional(),
     // Opcional: una tienda publicada antes de la tarea 2.3 no la manda
     attempt_key: z.string().uuid().optional(),
+    // Sin este campo, se paga al retirar o al recibir
+    payment_method: z.enum(['on_site', 'mercadopago']).optional(),
   })
   .refine((order) => order.modality !== 'delivery' || !!order.customer_address, {
     message: 'La dirección es obligatoria para el delivery',

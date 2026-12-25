@@ -97,6 +97,8 @@ describe('una reserva válida', () => {
       order_number: expect.any(Number),
       total: 3500.3,
       delivery_cost: 0,
+      payment_method: 'on_site',
+      payment_expires_at: null,
       items: [
         { product_id: GASEOSA, product_name: 'Gaseosa', quantity: 3, subtotal: 3000.3 },
         { product_id: PAPAS, product_name: 'Papas', quantity: 1, subtotal: 500 },

@@ -6,16 +6,18 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**25/12/2026:** etapas 0 a 3 completas y etapa 4 empezada: la 4.1, que es solo documentación, está hecha. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**25/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 y la 4.2. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.2 del plan: base de pagos (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). Mostrar el plan corto y esperar el OK.
+Etapa 4, tarea 4.3 del plan: funciones de Mercado Pago (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). Mostrar el plan corto y esperar el OK. Hacen falta las credenciales de una cuenta vendedora de prueba, que carga el usuario.
 
 Le quedan al usuario, sin frenar la programación:
 
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
 - Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
+
+Tarea 4.2 hecha el 25/12/2026: base de pagos, con el pago online apagado. Migración `20261225000000_online_payments.sql` aplicada, `create-order` y `notify-new-order` desplegadas y `schema.sql` regenerado. Claude verificó en la base publicada los permisos y que la tarea de vencimientos corre cada minuto sin error; en la tienda publicada, el rechazo de un pago online y la reserva común #90, con el aviso enviado a los 13 segundos; en el admin local, cancelarla y archivarla. Los pagos en sí solo están probados en `pruebas-sql/pagos.test.ts`: no hay ninguno real ni de prueba en la base.
 
 Tarea 4.1 hecha el 25/12/2026, solo documentación. Se sigue con la API de preferencias de Mercado Pago, como en Grow: no tiene aviso de baja, aunque ya existe otra más nueva (órdenes). Las normas sobre alcohol se leyeron en sitios oficiales que no indican si el texto está vigente. Lo más importante: en la provincia de Buenos Aires y en CABA el horario de venta alcanza también a la entrega a domicilio, con pago online o sin él, y el sistema hoy no lo controla (tarea 5.1). No se pudo confirmar qué dice Mercado Pago sobre el alcohol: sus páginas de ayuda rechazan la lectura automática.
 
@@ -69,7 +71,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 24/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 27 reservas al 24/12 (las últimas, #81 a #89, de prueba), 20 clientes, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 16 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: 28 reservas al 25/12 (las últimas, #81 a #90, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 17 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
@@ -94,7 +96,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Si `git push` se cuelga, suele haber una ventana "Select an account" de Git Credential Manager abierta en la PC: la cuenta la elige el usuario. En una copia nueva del repo hay que volver a fijarla con `git config credential.https://github.com.username <cuenta>`.
 - El rol de solo lectura del MCP no puede ejecutar `get_order_tracking`: probarla desde la tienda o en `pruebas-sql/`.
-- El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` siempre crea en `pending`.
+- El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` crea en `pending` o, con pago online, en `pending_payment`. Desde la 4.2, el admin no puede insertar.
 - Para probar en el admin local sin escribir en la base: reemplazar en la pestaña `window.fetch` (responder los `PATCH` a `/rest/v1/`) y `window.open`, y recargar al terminar. Si hay sesión guardada, no hace falta que el usuario ingrese.
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
@@ -105,5 +107,6 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.
 - Vercel instala solo la app que construye, sin las dependencias de la raíz (Vitest): por eso el build usa `tsconfig.build.json`, que deja afuera los tests. Para reproducirlo, clonar aparte y correr `npm ci --workspace=client`.
 - `npx tsc` en la raíz usa TypeScript 6 y falla por `baseUrl`; usar `npm run typecheck`.
+- `schema.sql` no incluye las tareas de `pg_cron`: en `pruebas-sql/` no se puede controlar que estén programadas. Se miran en la base publicada (`cron.job`).
 - PGlite queda fijo en 0.4.6 (Postgres 17, como la base publicada): las versiones nuevas traen Postgres 19.
 - Vitest queda en la versión 3 y Vite 5 está fijado en la raíz: sin eso, npm instala además Vite 7.
