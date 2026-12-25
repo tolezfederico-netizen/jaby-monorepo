@@ -6,11 +6,18 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**24/12/2026:** etapas 0 a 3 completas. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**25/12/2026:** etapas 0 a 3 completas y etapa 4 empezada: la 4.1, que es solo documentación, está hecha. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.1 del plan: definiciones y consulta legal del pago online (Opus, alto). Sin empezar; necesita que el usuario responda D2, D3 y D4.
+Etapa 4, tarea 4.2 del plan: base de pagos (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). Mostrar el plan corto y esperar el OK.
+
+Le quedan al usuario, sin frenar la programación:
+
+- Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
+- Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
+
+Tarea 4.1 hecha el 25/12/2026, solo documentación. Se sigue con la API de preferencias de Mercado Pago, como en Grow: no tiene aviso de baja, aunque ya existe otra más nueva (órdenes). Las normas sobre alcohol se leyeron en sitios oficiales que no indican si el texto está vigente. Lo más importante: en la provincia de Buenos Aires y en CABA el horario de venta alcanza también a la entrega a domicilio, con pago online o sin él, y el sistema hoy no lo controla (tarea 5.1). No se pudo confirmar qué dice Mercado Pago sobre el alcohol: sus páginas de ayuda rechazan la lectura automática.
 
 Tarea 3.3 hecha el 24/12/2026, solo admin y sin cambios de base. "Para hacer" en el inicio (`admin/src/lib/orderTodo.ts`, con tests): sin confirmar, por preparar y retiros listos desde hace 2 horas o más, hasta 6 y el resto contado al pie; lo que espera hace más de 30 días va al final, para que no tape lo nuevo. "Por preparar" no estaba en el plan: sin eso, "Estás al día" no sería cierto. Un delivery en camino no aparece, y los pagos para revisar quedan para la 4.5. "Recordarle el retiro" (`components/ReminderLink.tsx`) abre WhatsApp con el texto, en el inicio y en el detalle de un retiro listo. "Recordado hace…" se guarda solo en ese dispositivo (`lib/orderReminders.ts`): otro celular no lo ve; para compartirlo haría falta una columna en `orders`. Claude lo probó en el admin local, en celular y escritorio, con reservas simuladas en memoria y sin abrir WhatsApp. No se probó en el navegador el aviso de falla de conexión de la sección.
 
@@ -78,7 +85,10 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 23/12/2026 (2.1): de las 3 cuentas de la base, solo `adm…` queda como administradora. Las otras dos no se borran.
 - 23/12/2026 (2.2): el botón de cancelar va en la 2.4, con la confirmación y el aviso por WhatsApp. El usuario pidió que las pruebas en el navegador las hiciera Claude: él inicia sesión en el admin local y Claude prueba con reservas de prueba, sin mandar WhatsApp.
 - 24/12/2026: horario de 24 horas mientras duren las pruebas (ver Trampas). Las reservas de prueba las hace y confirma Claude en la tienda y el admin publicados, con datos inventados y sin enviar el WhatsApp; el usuario solo inicia sesión.
-- Pendientes de responder: D2 a D7, en el análisis.
+- 24/12/2026 (D2): Mercado Pago, planilla, stock y reportes entran en el precio base de Tienda Express, y nada más. La renovación termina ahí: las funciones nuevas se cobran aparte. El precio incluye 4 meses de servicio técnico para que el sistema siga andando, no para sumar funciones.
+- 24/12/2026 (D3): si el delivery se puede pagar online lo decide cada comercio al configurar su tienda, porque puede pagarles él mismo a sus repartidores o contratarlos por una plataforma.
+- 24/12/2026 (D4): 15 minutos para pagar antes de que la reserva se cancele sola.
+- Pendientes de responder: D5 a D7, en el análisis.
 
 ## Trampas
 

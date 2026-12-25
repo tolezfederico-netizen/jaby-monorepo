@@ -144,27 +144,29 @@ Listo cuando: llega a un Android con la pantalla bloqueada. En iPhone solo funci
 
 Necesita la etapa 2. Conviene tener la 3 y, antes de cobrar de verdad, la 5.3.
 
-| #   | Tarea                                     | Modelo | Esfuerzo | Estado    |
-| --- | ----------------------------------------- | ------ | -------- | --------- |
-| 4.1 | Definiciones y consulta legal             | Opus   | alto     | Pendiente |
-| 4.2 | Base de pagos                             | Opus   | alto     | Pendiente |
-| 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Pendiente |
-| 4.4 | Tienda                                    | Opus   | alto     | Pendiente |
-| 4.5 | Admin                                     | Sonnet | medio    | Pendiente |
-| 4.6 | Textos legales y botón de arrepentimiento | Opus   | alto     | Pendiente |
-| 4.7 | Prueba completa con cuentas de prueba     | Opus   | alto     | Pendiente |
+| #   | Tarea                                     | Modelo | Esfuerzo | Estado             |
+| --- | ----------------------------------------- | ------ | -------- | ------------------ |
+| 4.1 | Definiciones y consulta legal             | Opus   | alto     | Hecha (25/12/2026) |
+| 4.2 | Base de pagos                             | Opus   | alto     | Pendiente          |
+| 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Pendiente          |
+| 4.4 | Tienda                                    | Opus   | alto     | Pendiente          |
+| 4.5 | Admin                                     | Sonnet | medio    | Pendiente          |
+| 4.6 | Textos legales y botón de arrepentimiento | Opus   | alto     | Pendiente          |
+| 4.7 | Prueba completa con cuentas de prueba     | Opus   | alto     | Pendiente          |
 
-Reglas para toda la etapa:
+Reglas para toda la etapa (el detalle, en [PAGO-ONLINE.md](PAGO-ONLINE.md), que hay que leer antes de cualquier tarea de esta etapa):
 
 - Opcional por comercio: `mercadopago_enabled`, apagado por defecto y sin interruptor en el admin. **Apagado, la tienda queda igual que hoy.**
+- El pago online del delivery se prende aparte, también al configurar cada comercio y sin interruptor en el admin (D3). Apagado, el delivery se paga al recibir y solo el retiro se puede pagar online.
+- 15 minutos para pagar; después la reserva se cancela sola (D4).
 - Checkout Pro con redirección: nunca se manejan datos de tarjeta. Cada comercio cobra en su propia cuenta.
 - El total sale de la base. El navegador nunca confirma un pago: lo hace el webhook, que verifica la firma y consulta el pago a Mercado Pago.
 - El pago aprobado deja la reserva en Pendiente; el dueño la confirma. Los reembolsos se hacen desde Mercado Pago.
 - Credenciales y secrets los carga el usuario. Claude no los ve ni los pide.
 
-**4.1** Responder D2, D3 y D4. Releer la documentación vigente de Mercado Pago, porque pudo cambiar desde noviembre, y confirmar si sus políticas ponen condiciones a la venta de alcohol. Lista para el abogado: arrepentimiento en alimentos y bebidas, venta y entrega de alcohol a distancia, y horarios permitidos según la jurisdicción.
+**4.1** Definiciones en [PAGO-ONLINE.md](PAGO-ONLINE.md) y preguntas para el abogado en [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md). Quedan dos respuestas de afuera, que no frenan la 4.2 a la 4.5 pero sí la activación en un comercio real: la del abogado y la de Mercado Pago sobre el alcohol.
 
-**4.2** Sumar "Ya pagada" al aviso de reserva nueva (`notify-new-order/message.ts`), que quedó afuera de la 3.1 porque no existía la columna; controlar además que una reserva acreditada entre en la hora que mira `orders_to_notify`. En `orders`: `payment_method`, `payment_status`, `public_token` (si no vino de la 2.5), datos del pago y vencimiento. Estado `pending_payment`, tabla de eventos, registro del pago y cancelación automática de los vencidos. El admin no puede escribir las columnas de pago. Una reserva abandonada sin pagar no cuenta como reserva del cliente.
+**4.2** Los cambios que pide el código de acá están listados en PAGO-ONLINE.md. Sumar "Ya pagada" al aviso de reserva nueva (`notify-new-order/message.ts`), que quedó afuera de la 3.1 porque no existía la columna; controlar además que una reserva acreditada entre en la hora que mira `orders_to_notify`. En `orders`: `payment_method`, `payment_status`, `public_token` (si no vino de la 2.5), datos del pago y vencimiento. Estado `pending_payment`, tabla de eventos, registro del pago y cancelación automática de los vencidos. El admin no puede escribir las columnas de pago. Una reserva abandonada sin pagar no cuenta como reserva del cliente.
 Grow: `2026-11-26-pagos-a-estructura.sql`, `2026-11-26-pagos-b-rpcs.sql`, arquitectura v14 §13.
 
 **4.3** `mp-crear-preferencia` y `mp-webhook`, con `verify_jwt = false` en `supabase/config.toml`. El envío va como un renglón más y la suma tiene que dar exacta. Sin medios en efectivo.
@@ -179,7 +181,7 @@ Grow: `client/src/utils/pagoMercadoPago.ts`, `useReconciliarPagoPendiente.ts`.
 Grow: `2026-12-02-arrepentimiento.sql`, `client/src/utils/ventaADistancia.ts`, `ArrepentimientoPage.tsx`, `ArrepentimientosPage.tsx`, arquitectura v14 §13.7.
 
 **4.7** Pago aprobado, abandonado, vencido, rechazado, reembolsado y aprobado después de vencer, en retiro y en delivery. Trampas ya conocidas en Grow: `docs/HANDOFF-grow-pagos.md`.
-**No se activa en un comercio real sin la revisión legal y las credenciales de producción del negocio.**
+**No se activa en un comercio real sin la revisión legal y las credenciales de producción del negocio. Si vende alcohol, tampoco sin la 5.1 y la respuesta de Mercado Pago.**
 
 ## Etapa 5. Que el dueño trabaje menos
 
@@ -195,7 +197,7 @@ Cada tarea es independiente.
 | 5.6 | Reportes                                                  | Opus   | alto     | Pendiente |
 | 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente |
 
-**5.1** Marca "Bebidas alcohólicas" en la categoría. La casilla y la leyenda aparecen solo si hay alguna en el carrito, y lo valida también el servidor. Franja horaria de venta de alcohol opcional, que carga el dueño: cambia según la jurisdicción y hay que confirmarla.
+**5.1** Marca "Bebidas alcohólicas" en la categoría. La casilla y la leyenda aparecen solo si hay alguna en el carrito, y lo valida también el servidor. Franja horaria de venta de alcohol opcional, que carga el dueño: cambia según la jurisdicción y hay que confirmarla. Lo leído en la 4.1 (CONSULTA-LEGAL.md): la entrega a domicilio puede tener su propio horario, en la provincia de Buenos Aires cambia entre verano e invierno, y en CABA los kioscos no pueden vender alcohol.
 Cuidado: la migración no puede adivinar qué categorías son. Hasta que el dueño las marque, se sigue pidiendo siempre.
 
 **5.2** Horario por día, con días cerrados y dos franjas, para el local y para el delivery.
@@ -243,6 +245,10 @@ Grow: `client/public/_worker.js`.
 Grow: `docs/instalacion-cliente.md`, `docs/manual-dueno/`.
 
 **6.5** Pasar `master` a `diseno/home-animada-5` y probar checkout y seguimiento. Conviene hacerlo al cerrar cada etapa, no todo junto al final. Al terminar, actualizar lo que la landing promete de Tienda Express: hoy dice que los precios se cambian de a uno y que no cobra online.
+
+## Alcance
+
+La renovación termina con las funciones de la etapa 5 (D2, 24/12/2026). Lo que en el análisis figura como "Más adelante" queda afuera y se cobra aparte. La etapa 6 no suma funciones de catálogo ni de cobro: prepara la instalación de cada comercio.
 
 ## Orden recomendado
 
