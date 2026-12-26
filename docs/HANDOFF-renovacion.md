@@ -14,6 +14,8 @@ Etapa 4, tarea 4.4 del plan: la tienda (Opus, alto). Sin empezar. Leer antes [PA
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba. La tienda todavía no lo ofrece: aparece al publicar la 4.4.
 
+Visto en el pago de prueba, para la 4.4: al volver, Mercado Pago le agrega datos del pago a la dirección (`collection_id` y otros). El estado se lee siempre de `get_order_tracking`, nunca de ahí. La página de la reserva, con el pago ya acreditado, todavía dice "El local te la confirma por WhatsApp" y muestra "Enviar reserva por WhatsApp", sin mencionar el pago.
+
 Le quedan al usuario, sin frenar la programación:
 
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
@@ -73,7 +75,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 ## Entorno
 
-- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 24/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
+- Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: 29 reservas al 26/12 (las últimas, #81 a #91, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 17 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
