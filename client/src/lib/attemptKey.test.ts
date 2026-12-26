@@ -42,6 +42,7 @@ describe('getAttempt', () => {
 
   it.each<[string, Partial<OrderCreateType>]>([
     ['la modalidad', { modality: 'pickup' }],
+    ['la forma de pago', { payment_method: 'mercadopago' }],
     ['el nombre', { customer_name: 'Otro' }],
     ['el teléfono', { customer_phone: '5491199999999' }],
     ['la dirección', { customer_address: 'Calle 2' }],

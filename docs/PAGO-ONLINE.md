@@ -62,8 +62,6 @@ Migración `20261225000000_online_payments.sql`, con sus pruebas en `pruebas-sql
 - **El administrador** solo cambia el estado y archiva. No puede borrar una reserva por la que entró plata, ni eliminar a un cliente con pagos para resolver.
 - **Límite de 3 reservas cada 10 minutos**: las que esperan pago cuentan igual. Reintentar el pago usa la misma reserva.
 
-Para la 4.4: `getSignature` (`client/src/lib/attemptKey.ts`) todavía no incluye la forma de pago. Hay que sumarla, para que quien vuelve atrás y elige "Pagar al retirar" no choque con la reserva que espera el pago.
-
 ## Las funciones (4.3)
 
 Las dos van con `verify_jwt = false`. Los tests están en `pruebas-sql/mercadopago.test.ts`.
@@ -90,6 +88,15 @@ Secrets, que carga el usuario en Supabase (Edge Functions → Secrets):
 | `MP_ACCESS_TOKEN`   | Access Token de la aplicación de Mercado Pago del comercio                                          |
 | `MP_WEBHOOK_SECRET` | Clave secreta del webhook de esa misma aplicación                                                   |
 | `SITE_URL`          | Dirección de la tienda, con https. Sin ella se puede pagar, pero Mercado Pago no vuelve a la tienda |
+
+## La tienda (4.4)
+
+La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
+
+- **Checkout**: ofrece "Pagar online" con las mismas condiciones que `create_order` (`isOnlinePaymentAvailable`). La opción por defecto es pagar al retirar o al recibir. La forma de pago es parte de la clave de intento.
+- **Ir a pagar**: el checkout crea la reserva y pasa a `/pedido/:id`, que abre Mercado Pago una sola vez. Si falla o la persona vuelve atrás, queda "Pagar ahora" hasta 2 minutos antes del vencimiento, igual que en `mp-create-preference`. Solo se sale hacia una dirección https de Mercado Pago.
+- **Al volver**: los datos que agrega Mercado Pago se sacan de la dirección. Si decían que el pago se aprobó, la página muestra "Estamos confirmando tu pago" y esconde el botón, para que nadie pague dos veces. Es solo un texto: el estado sale siempre de `get_order_tracking`, que mientras espera el pago se consulta cada 5 segundos.
+- **Carrito**: la reserva por pagar se guarda en `antojos-express-pending-payment`. `PendingPaymentSync` la sigue desde cualquier página, por si nadie vuelve de Mercado Pago. Con el pago aprobado, vacía el carrito (salvo que haya cambiado mientras se pagaba) y la guarda como "tu última reserva". Mientras tanto, el checkout avisa que hay una reserva esperando el pago.
 
 ## Alcohol
 

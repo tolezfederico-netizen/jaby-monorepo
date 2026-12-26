@@ -6,20 +6,20 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1, la 4.2 y la 4.3. Todo publicado, migraciones aplicadas y `supabase/schema.sql` al día.
+**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.4. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.4 del plan: la tienda (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md), mostrar el plan corto y esperar el OK.
+Etapa 4, tarea 4.5 del plan: el admin (Sonnet, medio). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). La reserva #91, pagada y en Pendiente, sirve para verla en el panel.
 
-En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba. La tienda todavía no lo ofrece: aparece al publicar la 4.4.
-
-Visto en el pago de prueba, para la 4.4: al volver, Mercado Pago le agrega datos del pago a la dirección (`collection_id` y otros). El estado se lee siempre de `get_order_tracking`, nunca de ahí. La página de la reserva, con el pago ya acreditado, todavía dice "El local te la confirma por WhatsApp" y muestra "Enviar reserva por WhatsApp", sin mencionar el pago.
+En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. `/terminos` sigue diciendo "no hay pagos online" hasta la 4.6: es a sabiendas, por ser la tienda de prueba.
 
 Le quedan al usuario, sin frenar la programación:
 
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
 - Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
+
+Tarea 4.4 hecha el 26/12/2026, solo tienda, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en la tienda local, en celular y escritorio, con la reserva y el pago simulados en memoria: retiro y delivery, falla al abrir el pago, dirección ajena, vuelta atrás, regreso aprobado antes del aviso, carrito igual y cambiado, rechazo, vencimiento, las cuatro cancelaciones, y el pago online apagado (la tienda queda igual que antes). No se hizo ningún pago real de prueba desde el checkout: queda para la 4.7. Para simular respuestas sin que la app salga a otro sitio, sirve cancelar el evento `navigate` de `window.navigation`; y para cambiar la configuración solo en la pestaña, `import('/src/lib/queryClient.ts')` y `setQueryData`.
 
 Tarea 4.3 hecha el 26/12/2026, sin cambios de base: `mp-create-preference` (abre el pago) y `mp-webhook` (lo registra), desplegadas. La suma y la firma tienen tests en `pruebas-sql/mercadopago.test.ts`. Claude las probó con Deno (carpeta temporal, fuera del repo) contra un Mercado Pago simulado: rechazos, caídas, firma ajena, avisos que no corresponden y falta de secrets. Con Mercado Pago de verdad, un solo caso: la reserva #91 (delivery, $7.500 con $500 de envío), pagada por el usuario con el saldo de una compradora de prueba. Volvió sola a la página de la reserva y el pago quedó registrado una sola vez; el aviso de reserva nueva salió a los 30 segundos. El resto queda para la 4.7: rechazo, vencimiento, reembolso y pago tardío. Quedó sin mirar la lista de medios en la pantalla de pago. La #91 sigue en Pendiente y no se puede borrar, porque tiene un pago: sirve para la 4.5 y para probar el reembolso. Los secrets son de una aplicación de Mercado Pago propia, separada de la de Grow, creada con la API de Preferences.
 

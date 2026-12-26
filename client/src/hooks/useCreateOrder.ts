@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { getFunctionErrorMessage } from '../lib/functionError'
 import { supabase } from '../lib/supabase'
 import { OrderCreateSchema } from '@jaby/shared'
 import type { OrderCreateType } from '@jaby/shared'
@@ -20,15 +21,12 @@ async function createOrder(payload: OrderCreateType): Promise<CreateOrderResult>
 
   if (error) {
     // Sin respuesta no se sabe si la reserva se creó: se puede reintentar por la clave de intento
-    let message =
-      'No pudimos confirmar tu reserva. Revisá la conexión y tocá de nuevo: no se va a duplicar.'
-    try {
-      const context = await error.context?.json?.()
-      if (context?.error) message = context.error
-    } catch {
-      // Usar el mensaje genérico si no se puede parsear la respuesta
-    }
-    throw new Error(message)
+    throw new Error(
+      await getFunctionErrorMessage(
+        error,
+        'No pudimos confirmar tu reserva. Revisá la conexión y tocá de nuevo: no se va a duplicar.'
+      )
+    )
   }
 
   if (!data?.order_id || !data?.order_number) {

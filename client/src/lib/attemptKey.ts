@@ -26,6 +26,7 @@ function newKey(): string {
 function getSignature(order: OrderCreateType): string {
   return JSON.stringify([
     order.modality,
+    order.payment_method ?? 'on_site',
     order.customer_name,
     order.customer_phone,
     order.customer_address ?? '',

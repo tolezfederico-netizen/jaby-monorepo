@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { OrderStatusSchema } from '@jaby/shared'
+import { OrderModalitySchema, OrderStatusSchema, PaymentStatusSchema } from '@jaby/shared'
 import type { OrderTrackingType } from '@jaby/shared'
-import { getTrackingHeadline, getTrackingPath, getTrackingSteps, isUuid } from './orderTracking'
+import {
+  getPaymentLabel,
+  getTrackingHeadline,
+  getTrackingPath,
+  getTrackingSteps,
+  isUuid,
+} from './orderTracking'
 
 const reserva: OrderTrackingType = {
   order_number: 86,
@@ -44,11 +50,84 @@ describe('pasos del seguimiento', () => {
     ).toEqual(['✓ Recibida', '✓ Confirmada', '✓ Cancelada'])
   })
 
-  it('todos los estados tienen título', () => {
+  it('con pago online suma el pago, y una cancelada solo lo muestra si se pagó', () => {
+    const online = { payment_method: 'mercadopago', payment_status: 'pending' } as const
+    expect(pasos({ ...online, status: 'pending_payment' })).toEqual([
+      '✓ Recibida',
+      '· Pagada',
+      '· Confirmada',
+      '· Lista para retirar',
+      '· Retirada',
+    ])
+    expect(pasos({ ...online, payment_status: 'approved' }).slice(0, 3)).toEqual([
+      '✓ Recibida',
+      '✓ Pagada',
+      '· Confirmada',
+    ])
+    expect(pasos({ ...online, status: 'cancelled' })).toEqual(['✓ Recibida', '✓ Cancelada'])
+    expect(pasos({ ...online, status: 'cancelled', payment_status: 'refunded' })).toEqual([
+      '✓ Recibida',
+      '✓ Pagada',
+      '✓ Cancelada',
+    ])
+  })
+})
+
+describe('título', () => {
+  const AHORA = Date.parse('2026-12-24T10:00:00Z')
+  const online: OrderTrackingType = {
+    ...reserva,
+    status: 'pending_payment',
+    payment_method: 'mercadopago',
+    payment_status: 'pending',
+    payment_expires_at: '2026-12-24T10:15:00Z',
+  }
+
+  it('hay uno para cada estado, modalidad y pago', () => {
     for (const status of OrderStatusSchema.options) {
-      expect(getTrackingHeadline(status, 'pickup').title).toBeTruthy()
-      expect(getTrackingHeadline(status, 'delivery').title).toBeTruthy()
+      for (const modality of OrderModalitySchema.options) {
+        for (const payment_status of PaymentStatusSchema.options) {
+          const order = { ...reserva, status, modality, payment_status }
+          expect(getTrackingHeadline(order, AHORA).title).toBeTruthy()
+        }
+      }
     }
+  })
+
+  it('mientras espera el pago dice hasta cuándo, y después que se terminó el tiempo', () => {
+    expect(getTrackingHeadline(online, AHORA).text).toMatch(/hasta las \d{2}:15 para pagarla/)
+    const rechazada = { ...online, payment_status: 'rejected' as const }
+    expect(getTrackingHeadline(rechazada, AHORA).title).toBe('El pago no se aprobó')
+    const vencida = getTrackingHeadline(rechazada, AHORA + 14 * 60_000)
+    expect(vencida.title).toBe('Se terminó el tiempo para pagar')
+  })
+
+  it('al volver con el pago aprobado no pide pagar de nuevo, pero manda la base', () => {
+    expect(getTrackingHeadline(online, AHORA, true).title).toBe('Estamos confirmando tu pago')
+    expect(getPaymentLabel(online, true)).toBe('Confirmando')
+    const cancelada = { ...online, status: 'cancelled' as const }
+    expect(getPaymentLabel(cancelada, true)).toBe('Online, sin pagar')
+    expect(getTrackingHeadline(cancelada, AHORA, true).title).toBe('Reserva cancelada')
+  })
+
+  it('ya paga, nunca pide el WhatsApp ni el pago', () => {
+    for (const status of ['pending', 'confirmed', 'in_progress', 'completed'] as const) {
+      for (const modality of OrderModalitySchema.options) {
+        const paga = { ...online, status, modality, payment_status: 'approved' as const }
+        expect(getTrackingHeadline(paga, AHORA).text).not.toMatch(/Pagás|mandarle/)
+      }
+    }
+  })
+
+  it('sin pago online queda igual que antes', () => {
+    expect(getTrackingHeadline(reserva, AHORA).text).toContain('Si no llegaste a mandarle')
+    expect(getTrackingHeadline({ ...reserva, status: 'in_progress' }, AHORA).text).toBe(
+      'Ya podés pasar a buscarla. Pagás al retirarla.'
+    )
+    expect(getTrackingHeadline({ ...reserva, status: 'cancelled' }, AHORA).text).toBe(
+      'Si tenés alguna duda, escribile al local.'
+    )
+    expect(getPaymentLabel(reserva)).toBeNull()
   })
 })
 

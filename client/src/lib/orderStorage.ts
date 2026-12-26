@@ -19,7 +19,7 @@ export interface LastOrderSnapshot {
   public_token?: string
 }
 
-function isLastOrderSnapshot(value: unknown): value is LastOrderSnapshot {
+export function isLastOrderSnapshot(value: unknown): value is LastOrderSnapshot {
   if (!value || typeof value !== 'object') return false
 
   const snapshot = value as LastOrderSnapshot

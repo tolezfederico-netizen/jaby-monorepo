@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
 import { useCreateOrder } from '../hooks/useCreateOrder'
+import { useOrderTracking } from '../hooks/useOrderTracking'
+import { usePendingPayment } from '../hooks/usePendingPayment'
 import Footer from '../components/Footer'
 import PageHeader from '../components/PageHeader'
 import {
@@ -14,9 +16,14 @@ import {
 } from '@jaby/shared'
 import type { OrderCreateType, OrderModalityType } from '@jaby/shared'
 import { getAttempt, type OrderAttempt } from '../lib/attemptKey'
-import { readLastOrder, saveLastOrder } from '../lib/orderStorage'
+import { canStartPayment, isOnlinePaymentAvailable, setPendingPayment } from '../lib/onlinePayment'
+import { readLastOrder, saveLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
 import { getTrackingPath, type TrackingState } from '../lib/orderTracking'
-import { buildReservationMessage, getStoreWhatsAppUrl } from '../lib/reservationMessage'
+import {
+  buildReservationMessage,
+  getStoreWhatsAppUrl,
+  padOrderNumber,
+} from '../lib/reservationMessage'
 import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -128,6 +135,33 @@ function CartSummary() {
   )
 }
 
+// ─── Pago pendiente ───────────────────────────────────────────────────────────
+
+/** El carrito sigue lleno hasta que se paga: sin este aviso, se podría reservar dos veces. */
+function PendingPaymentNotice() {
+  const pending = usePendingPayment()
+  const { data: order, dataUpdatedAt } = useOrderTracking(
+    pending?.order_id,
+    pending?.public_token ?? null
+  )
+  if (!pending || !order || !canStartPayment(order, dataUpdatedAt)) return null
+
+  return (
+    <div className={styles.pendingPayment} role="status">
+      <p>
+        Tu reserva #{padOrderNumber(order.order_number)} espera el pago. Si no la pagás, se cancela
+        sola.
+      </p>
+      <Link
+        to={getTrackingPath(pending.order_id, pending.public_token)}
+        className={styles.pendingPaymentLink}
+      >
+        Seguir con el pago
+      </Link>
+    </div>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function CheckoutPage() {
@@ -138,6 +172,7 @@ function CheckoutPage() {
   const attempt = useRef<OrderAttempt | null>(null)
 
   const [modality, setModality] = useState<OrderModalityType>('pickup')
+  const [wantsOnlinePayment, setWantsOnlinePayment] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
@@ -150,6 +185,9 @@ function CheckoutPage() {
   const deliveryCost = config?.delivery_cost ?? 0
   const whatsappNumber = config?.whatsapp_number ?? ''
   const canOrder = isAppActive && isStoreOpen
+  const isDelivery = modality === 'delivery'
+  const canPayOnline = isOnlinePaymentAvailable(config, modality)
+  const paysOnline = canPayOnline && wantsOnlinePayment
 
   // Arranca con la modalidad de la última reserva. Una sola vez, al llegar la configuración: después
   // manda lo que elija la persona, aunque el delivery cierre mientras completa los datos.
@@ -288,6 +326,7 @@ function CheckoutPage() {
         total,
         delivery_cost: finalDeliveryCost > 0 ? finalDeliveryCost : undefined,
         marketing_consent: marketingConsent || undefined,
+        payment_method: paysOnline ? 'mercadopago' : undefined,
       }
       attempt.current = getAttempt(attempt.current, order)
       const result = await createOrder.mutateAsync({ ...order, attempt_key: attempt.current.key })
@@ -301,6 +340,29 @@ function CheckoutPage() {
         delivery_cost: verifiedDeliveryCost,
       })
 
+      const snapshot: LastOrderSnapshot = {
+        items: items.map((item) => ({
+          product_id: item.product.id,
+          name: item.product.name,
+          quantity: item.quantity,
+          price: item.product.price ?? null,
+        })),
+        total: verifiedItemsTotal,
+        modality,
+        confirmedAt: new Date().toISOString(),
+      }
+      const { order_id, public_token } = result
+      const trackingPath = getTrackingPath(order_id, public_token)
+
+      if (paysOnline) {
+        // El carrito queda como está hasta que se acredite el pago (PendingPaymentSync). Mercado Pago
+        // se abre desde el seguimiento: al volver atrás, la reserva queda a la vista.
+        setPendingPayment({ ...snapshot, order_id, public_token })
+        const state: TrackingState = { openPayment: true }
+        navigate(trackingPath, { replace: true, state })
+        return
+      }
+
       const message = buildReservationMessage({
         orderNumber: result.order_number,
         modality,
@@ -313,19 +375,7 @@ function CheckoutPage() {
         showPrices,
       })
 
-      saveLastOrder({
-        items: items.map((item) => ({
-          product_id: item.product.id,
-          name: item.product.name,
-          quantity: item.quantity,
-          price: item.product.price ?? null,
-        })),
-        total: verifiedItemsTotal,
-        modality,
-        confirmedAt: new Date().toISOString(),
-        order_id: result.order_id,
-        public_token: result.public_token,
-      })
+      saveLastOrder({ ...snapshot, order_id, public_token })
       clearCart()
 
       // El seguimiento abre WhatsApp al llegar: si no se abre, la reserva queda a la vista. Los datos
@@ -334,7 +384,7 @@ function CheckoutPage() {
         whatsappUrl: getStoreWhatsAppUrl(whatsappNumber, message) ?? undefined,
         openWhatsApp: true,
       }
-      navigate(getTrackingPath(result.order_id, result.public_token), { replace: true, state })
+      navigate(trackingPath, { replace: true, state })
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message)
@@ -355,6 +405,8 @@ function CheckoutPage() {
           </div>
           <div className={styles.desktopRight}>
             <form onSubmit={handleSubmit} className={styles.form}>
+              <PendingPaymentNotice />
+
               {/* Modalidad */}
               <section className={styles.section}>
                 <h2 className={styles.sectionTitle}>¿Cómo querés recibirlo?</h2>
@@ -369,7 +421,9 @@ function CheckoutPage() {
                       Retiro en local
                     </span>
                     <span className={styles.modalityBtnDesc}>
-                      Pasás a buscarla y pagás en el local
+                      {isOnlinePaymentAvailable(config, 'pickup')
+                        ? 'Pasás a buscarla por el local'
+                        : 'Pasás a buscarla y pagás en el local'}
                     </span>
                   </button>
 
@@ -400,6 +454,37 @@ function CheckoutPage() {
                   </p>
                 )}
               </section>
+
+              {/* Forma de pago: solo si el comercio cobra online */}
+              {canPayOnline && (
+                <section className={styles.section}>
+                  <h2 className={styles.sectionTitle}>¿Cómo querés pagar?</h2>
+                  <div className={styles.modalityOptions}>
+                    <button
+                      type="button"
+                      className={`${styles.modalityBtn} ${paysOnline ? '' : styles.modalityBtnActive}`}
+                      onClick={() => setWantsOnlinePayment(false)}
+                      aria-pressed={!paysOnline}
+                    >
+                      <span className={styles.modalityBtnTitle}>
+                        {isDelivery ? 'Pagar al recibir' : 'Pagar al retirar'}
+                      </span>
+                      <span className={styles.modalityBtnDesc}>
+                        {isDelivery ? 'Cuando te la llevamos' : 'En el local, cuando la buscás'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.modalityBtn} ${paysOnline ? styles.modalityBtnActive : ''}`}
+                      onClick={() => setWantsOnlinePayment(true)}
+                      aria-pressed={paysOnline}
+                    >
+                      <span className={styles.modalityBtnTitle}>Pagar online</span>
+                      <span className={styles.modalityBtnDesc}>Ahora, con Mercado Pago</span>
+                    </button>
+                  </div>
+                </section>
+              )}
 
               {/* Datos del cliente */}
               <section className={styles.section}>
@@ -534,9 +619,10 @@ function CheckoutPage() {
                   .
                 </p>
                 <p className={styles.consentText}>
-                  La reserva no te obliga a pagar: pagás{' '}
-                  {modality === 'delivery' ? 'al recibirla' : 'al retirarla en el local'}, y recién
-                  ahí se concreta la operación. Al enviarla aceptás los{' '}
+                  {paysOnline
+                    ? 'Tenés 15 minutos para pagar en Mercado Pago. Si no pagás, la reserva se cancela sola.'
+                    : `La reserva no te obliga a pagar: pagás ${isDelivery ? 'al recibirla' : 'al retirarla en el local'}, y recién ahí se concreta la operación.`}{' '}
+                  Al enviarla aceptás los{' '}
                   <Link to="/terminos" className={styles.consentLink}>
                     Términos y condiciones
                   </Link>
@@ -557,6 +643,8 @@ function CheckoutPage() {
               >
                 {createOrder.isPending ? (
                   'Enviando reserva...'
+                ) : paysOnline ? (
+                  'Reservar y pagar online'
                 ) : (
                   <>
                     <svg

@@ -6,8 +6,17 @@ import Footer from '../components/Footer'
 import PageHeader from '../components/PageHeader'
 import WhatsAppIcon from '../components/WhatsAppIcon'
 import { useOrderTracking } from '../hooks/useOrderTracking'
+import { useStartPayment } from '../hooks/useStartPayment'
 import { useStoreConfig } from '../hooks/useStoreConfig'
-import { getTrackingHeadline, getTrackingSteps, type TrackingState } from '../lib/orderTracking'
+import { canStartPayment } from '../lib/onlinePayment'
+import {
+  getPaymentLabel,
+  getTrackingHeadline,
+  getTrackingPath,
+  getTrackingSteps,
+  isUuid,
+  type TrackingState,
+} from '../lib/orderTracking'
 import {
   buildQuestionMessage,
   buildReservationMessage,
@@ -46,34 +55,84 @@ function useOpenWhatsAppOnce(state: TrackingState | null) {
   }, [state, navigate, pathname, search])
 }
 
+/** Al llegar del checkout abre Mercado Pago, una sola vez: al volver atrás queda "Pagar ahora". */
+function useOpenPaymentOnce(state: TrackingState | null, openPayment: () => void) {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const opened = useRef(false)
+
+  useEffect(() => {
+    if (!state?.openPayment || opened.current) return
+    opened.current = true
+    void navigate(pathname + search, { replace: true, state: null })
+    openPayment()
+  }, [state, openPayment, navigate, pathname, search])
+}
+
+/**
+ * Mercado Pago vuelve con datos del pago en la dirección. Se sacan, para que el enlace se pueda
+ * compartir, y solo queda si dijo que se aprobó, mientras la base lo confirma.
+ */
+function useCleanReturnUrl(id: string | undefined, token: string | null) {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    if (!isUuid(id) || !isUuid(token) || !searchParams.has('collection_id')) return
+    const state: TrackingState = {
+      returnedPaid: searchParams.get('collection_status') === 'approved',
+    }
+    void navigate(getTrackingPath(id, token), { replace: true, state })
+  }, [id, token, searchParams, navigate])
+}
+
 const SEND_LABEL = 'Enviar reserva por WhatsApp'
 
-function WhatsAppLink({ url, label }: { url: string; label: string }) {
+function WhatsAppLink({
+  url,
+  label,
+  isSecondary = false,
+}: {
+  url: string
+  label: string
+  isSecondary?: boolean
+}) {
   return (
-    <a className={styles.whatsappButton} href={url} target="_blank" rel="noopener noreferrer">
+    <a
+      className={`${styles.whatsappButton} ${isSecondary ? styles.secondaryButton : ''}`}
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       <WhatsAppIcon size={20} />
       {label}
     </a>
   )
 }
 
-function OrderDetail({
-  order,
-  checkoutUrl,
-}: {
+interface OrderDetailProps {
   order: OrderTrackingType
-  checkoutUrl: string | undefined
-}) {
+  /** Cuándo se consultó. */
+  updatedAt: number
+  state: TrackingState | null
+  payment: { start: () => void; isStarting: boolean; error: string | null }
+}
+
+function OrderDetail({ order, updatedAt, state, payment }: OrderDetailProps) {
   const { data: config } = useStoreConfig()
   // Hasta que llega la configuración no se sabe si los precios se muestran
   const showPrices = config?.show_prices ?? false
   const isDelivery = order.modality === 'delivery'
   const { subtotal, deliveryCost, total } = getOrderAmounts(order)
-  const headline = getTrackingHeadline(order.status, order.modality)
+  const returnedPaid = state?.returnedPaid ?? false
+  const headline = getTrackingHeadline(order, updatedAt, returnedPaid)
+  const canPay = canStartPayment(order, updatedAt) && !returnedPaid
+  const paymentLabel = getPaymentLabel(order, returnedPaid)
 
-  const isPending = order.status === 'pending'
-  const whatsappUrl = isPending
-    ? (checkoutUrl ??
+  // Quien paga online no tiene que mandar la reserva: el local la recibe con el pago
+  const shouldSend = order.status === 'pending' && order.payment_method === 'on_site'
+  const whatsappUrl = shouldSend
+    ? (state?.whatsappUrl ??
       getStoreWhatsAppUrl(
         config?.whatsapp_number,
         buildReservationMessage({
@@ -110,10 +169,29 @@ function OrderDetail({
           ))}
         </ol>
 
+        {canPay && (
+          <>
+            {payment.error && (
+              <p className={styles.errorText} role="alert">
+                {payment.error}
+              </p>
+            )}
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={payment.start}
+              disabled={payment.isStarting}
+            >
+              {payment.isStarting ? 'Abriendo Mercado Pago…' : 'Pagar ahora'}
+            </button>
+          </>
+        )}
+
         {whatsappUrl && (
           <WhatsAppLink
             url={whatsappUrl}
-            label={isPending ? SEND_LABEL : 'Consultar por WhatsApp'}
+            label={shouldSend ? SEND_LABEL : 'Consultar por WhatsApp'}
+            isSecondary={canPay}
           />
         )}
       </section>
@@ -152,6 +230,12 @@ function OrderDetail({
             </div>
           </div>
         )}
+        {paymentLabel && (
+          <div className={styles.amountRow}>
+            <span>Pago</span>
+            <span>{paymentLabel}</span>
+          </div>
+        )}
       </section>
     </>
   )
@@ -160,22 +244,26 @@ function OrderDetail({
 function OrderTrackingPage() {
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()
+  const token = searchParams.get('t')
   const state = useLocation().state as TrackingState | null
-  const {
-    data: order,
-    isPending,
-    isFetching,
-    refetch,
-  } = useOrderTracking(id, searchParams.get('t'))
+  const { data: order, dataUpdatedAt, isPending, isFetching, refetch } = useOrderTracking(id, token)
+  const { startPayment, isStarting, error: paymentError } = useStartPayment(id, token)
 
   useOpenWhatsAppOnce(state)
+  useOpenPaymentOnce(state, startPayment)
+  useCleanReturnUrl(id, token)
 
   return (
     <div className={styles.layout}>
       <PageHeader title="Tu reserva" />
       <main className={styles.page}>
         {order ? (
-          <OrderDetail order={order} checkoutUrl={state?.whatsappUrl} />
+          <OrderDetail
+            order={order}
+            updatedAt={dataUpdatedAt}
+            state={state}
+            payment={{ start: startPayment, isStarting, error: paymentError }}
+          />
         ) : isPending ? (
           <section className={styles.card}>
             <p className={styles.text} role="status">
@@ -197,7 +285,7 @@ function OrderTrackingPage() {
             </p>
             <button
               type="button"
-              className={styles.retryButton}
+              className={styles.primaryButton}
               onClick={() => refetch()}
               disabled={isFetching}
             >

@@ -149,7 +149,7 @@ Necesita la etapa 2. Conviene tener la 3 y, antes de cobrar de verdad, la 5.3.
 | 4.1 | Definiciones y consulta legal             | Opus   | alto     | Hecha (25/12/2026) |
 | 4.2 | Base de pagos                             | Opus   | alto     | Hecha (25/12/2026) |
 | 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Hecha (26/12/2026) |
-| 4.4 | Tienda                                    | Opus   | alto     | Pendiente          |
+| 4.4 | Tienda                                    | Opus   | alto     | Hecha (26/12/2026) |
 | 4.5 | Admin                                     | Sonnet | medio    | Pendiente          |
 | 4.6 | Textos legales y botón de arrepentimiento | Opus   | alto     | Pendiente          |
 | 4.7 | Prueba completa con cuentas de prueba     | Opus   | alto     | Pendiente          |
