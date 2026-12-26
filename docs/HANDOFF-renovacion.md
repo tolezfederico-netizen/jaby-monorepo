@@ -10,7 +10,7 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-Etapa 4, tarea 4.5 del plan: el admin (Sonnet, medio). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). La reserva #91, pagada y en Pendiente, sirve para verla en el panel.
+Etapa 4, tarea 4.5 del plan: el admin (Sonnet, medio). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). La reserva #91, pagada y en Pendiente, sirve para verla en el panel. La #92 (online, sin pagar) se tenía que cancelar sola el 26/12/2026 cerca de las 06:45: no se comprobó; mirarlo al empezar.
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. `/terminos` sigue diciendo "no hay pagos online" hasta la 4.6: es a sabiendas, por ser la tienda de prueba.
 
@@ -97,6 +97,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 24/12/2026 (D3): si el delivery se puede pagar online lo decide cada comercio al configurar su tienda, porque puede pagarles él mismo a sus repartidores o contratarlos por una plataforma.
 - 24/12/2026 (D4): 15 minutos para pagar antes de que la reserva se cancele sola.
 - 26/12/2026: el MCP de Supabase pasa a tener escritura en esta base, para que Claude corra los cambios de datos. Las migraciones, el despliegue de funciones y los secrets siguen siendo del usuario.
+- 26/12/2026 (4.4), aprobado con el plan de la tarea: al volver de Mercado Pago con el pago aprobado se muestra "Estamos confirmando tu pago" en lugar de "Pagar ahora"; si el carrito cambió mientras se pagaba, no se vacía; y una reserva online pasa a "Tu última reserva" recién cuando se paga.
 - Pendientes de responder: D5 a D7, en el análisis.
 
 ## Trampas
