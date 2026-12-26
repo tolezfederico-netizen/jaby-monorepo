@@ -55,6 +55,14 @@ function getTodo<T extends TodoOrder>(order: T, now: number): OrderTodo<T> | nul
   return { order, status, label: LABELS[status], since }
 }
 
+/** Por qué hay que mirar un pago (vista payments_to_review). */
+export const REVIEW_LABELS = {
+  late: 'Pagó tarde',
+  cancelled: 'Cancelada con pago',
+  extra: 'Pagó dos veces',
+  amount_mismatch: 'Pagó otro monto',
+} as const
+
 /**
  * Lo que espera una acción del local: por tipo y, dentro de cada uno, lo más
  * demorado primero. Lo abandonado, al final de todo.

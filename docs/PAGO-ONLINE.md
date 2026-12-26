@@ -98,6 +98,13 @@ La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
 - **Al volver**: los datos que agrega Mercado Pago se sacan de la dirección. Si decían que el pago se aprobó, la página muestra "Estamos confirmando tu pago" y esconde el botón, para que nadie pague dos veces. Es solo un texto: el estado sale siempre de `get_order_tracking`, que mientras espera el pago se consulta cada 5 segundos.
 - **Carrito**: la reserva por pagar se guarda en `antojos-express-pending-payment`. `PendingPaymentSync` la sigue desde cualquier página, por si nadie vuelve de Mercado Pago. Con el pago aprobado, vacía el carrito (salvo que haya cambiado mientras se pagaba) y la guarda como "tu última reserva". Mientras tanto, el checkout avisa que hay una reserva esperando el pago.
 
+## El admin (4.5)
+
+- **Etiqueta de pago** en la lista y el detalle (`admin/src/lib/orderPayment.ts`): Pagada online, Pago para revisar, Pago devuelto, Pago rechazado o Sin pagar. El detalle muestra monto y fecha de acreditación.
+- **Pagos para revisar** (`payments_to_review`): primeros en "Para hacer" y en el detalle, con "Marcar como resuelto" y el número de operación.
+- **Cancelar** una reserva pagada avisa que el reembolso se hace desde Mercado Pago. **Eliminar** no se ofrece si entró plata.
+- **WhatsApp**: con pago online no se le pide plata al cliente.
+
 ## Alcohol
 
 **Mercado Pago:** no encontré ninguna condición sobre bebidas alcohólicas en su documentación técnica ni en las notas de prensa que listan los rubros prohibidos. **No está confirmado**: sus páginas de términos y de ayuda rechazan la lectura automática. Entre lo prohibido, la prensa cita los productos que violen la ley vigente: vender alcohol fuera de horario podría caer ahí. Falta que el usuario lea los términos con su cuenta y pregunte a soporte por escrito:

@@ -1,0 +1,43 @@
+import { formatPrice } from '@jaby/shared'
+import type { OrderStatusType, PaymentMethodType, PaymentStatusType } from '@jaby/shared'
+
+/** Lo que el panel muestra del pago online de una reserva. */
+
+interface PaymentOrder {
+  status: OrderStatusType
+  payment_method?: PaymentMethodType
+  payment_status?: PaymentStatusType
+  total: number
+  paid_amount?: number | null
+}
+
+export interface PaymentBadge {
+  label: string
+  tone: 'ok' | 'warning' | 'muted'
+}
+
+/** Etiqueta de pago, o null si no suma nada: se paga en mano o todavía se está esperando. */
+export function getPaymentBadge(order: PaymentOrder): PaymentBadge | null {
+  if (order.payment_method !== 'mercadopago') return null
+  switch (order.payment_status) {
+    case 'approved':
+      return { label: 'Pagada online', tone: 'ok' }
+    case 'in_review':
+      return { label: 'Pago para revisar', tone: 'warning' }
+    case 'refunded':
+      return { label: 'Pago devuelto', tone: 'muted' }
+    case 'rejected':
+      return { label: 'Pago rechazado', tone: 'muted' }
+    default:
+      // En pending_payment ya lo dice el estado
+      return order.status === 'pending_payment' ? null : { label: 'Sin pagar', tone: 'muted' }
+  }
+}
+
+/** Aviso que se suma al confirmar una cancelación si hay plata cobrada. */
+export function getCancelPaymentWarning(order: PaymentOrder, hasReview: boolean): string {
+  if (order.payment_method !== 'mercadopago') return ''
+  if (order.payment_status !== 'approved' && !hasReview) return ''
+  const amount = order.paid_amount ? ` de ${formatPrice(order.paid_amount)}` : ''
+  return ` Tiene un pago online${amount}: cancelar no devuelve la plata, tenés que hacer el reembolso desde Mercado Pago.`
+}

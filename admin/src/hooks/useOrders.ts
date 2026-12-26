@@ -94,6 +94,23 @@ export function useArchivedOrders(enabled: boolean) {
   return usePagedOrders('archived', enabled)
 }
 
+// Una sola reserva, para abrir la que la lista no tiene cargada
+export function useOrder(id: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'orders', 'one', id],
+    enabled: enabled && !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*, order_items(*)')
+        .eq('id', id as string)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? OrderWithItemsSchema.parse(data) : null
+    },
+  })
+}
+
 // Contadores exactos de las pestañas, sin depender de cuántos pedidos estén cargados
 export function useOrderCounts() {
   return useQuery({

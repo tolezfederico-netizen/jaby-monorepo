@@ -7,7 +7,9 @@ import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
 import { formatPrice } from '@jaby/shared'
 import { getStatusLabel } from '../lib/orderStatus'
-import { getOrderTodos } from '../lib/orderTodo'
+import { getOrderTodos, REVIEW_LABELS } from '../lib/orderTodo'
+import { usePaymentReviews } from '../hooks/usePayments'
+import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
 import ReminderLink from '../components/ReminderLink'
@@ -93,6 +95,11 @@ function DashboardPage() {
     .slice(0, 3)
   // Con la hora de la última lectura, la espera se actualiza sola cada minuto
   const todos = getOrderTodos(orders ?? [], dataUpdatedAt)
+  // Los pagos para revisar van primero y se muestran todos: es plata
+  const reviews = usePaymentReviews()
+  const paymentReviews = reviews.data ?? []
+  const todoCount = paymentReviews.length + todos.length
+  const shownTodos = todos.slice(0, Math.max(MAX_TODOS - paymentReviews.length, 0))
   const weeklyOrders = getLastSevenDays(countableOrders)
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
@@ -230,19 +237,50 @@ function DashboardPage() {
       <section className={`${styles.section} ${styles.dashboardCard}`}>
         <h2 className={styles.sectionTitle}>
           Para hacer
-          {todos.length > 0 && <span className={styles.sectionCount}>{todos.length}</span>}
+          {todoCount > 0 && <span className={styles.sectionCount}>{todoCount}</span>}
         </h2>
-        {ordersLoading ? (
+        {ordersLoading || reviews.isLoading ? (
           <p className={styles.loadingText}>Cargando reservas...</p>
         ) : !orders ? (
           <p className={styles.loadingText} role="alert">
             No se pudieron cargar las reservas. Revisá la conexión.
           </p>
-        ) : todos.length === 0 ? (
+        ) : todoCount === 0 && !reviews.isError ? (
           <p className={styles.loadingText}>Estás al día: ninguna reserva te está esperando.</p>
         ) : (
           <div className={styles.recentOrders}>
-            {todos.slice(0, MAX_TODOS).map(({ order, status, label, since }) => (
+            {reviews.isError && (
+              <p className={styles.loadingText} role="alert">
+                No se pudieron revisar los pagos online. Revisá la conexión.
+              </p>
+            )}
+            {paymentReviews.map((review) => (
+              <div key={review.payment_id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate(`/orders?orderId=${review.order.id}`)}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      #{String(review.order.order_number).padStart(4, '0')} ·{' '}
+                      {review.order.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles.orderStatus_cancelled}`}>
+                        {REVIEW_LABELS[review.reason]}
+                      </span>{' '}
+                      {timeAgo(review.created_at, dataUpdatedAt)}
+                    </span>
+                  </span>
+                  {review.amount != null && (
+                    <span className={styles.recentOrderMeta}>{formatPrice(review.amount)}</span>
+                  )}
+                </button>
+                <ResolvePaymentButton review={review} />
+              </div>
+            ))}
+            {shownTodos.map(({ order, status, label, since }) => (
               <div key={order.id} className={styles.todoRow}>
                 <button
                   type="button"
@@ -265,9 +303,9 @@ function DashboardPage() {
                 <ReminderLink order={order} />
               </div>
             ))}
-            {todos.length > MAX_TODOS && (
+            {todos.length > shownTodos.length && (
               <button className={styles.ordersFooterLink} onClick={() => navigate('/orders')}>
-                Y {todos.length - MAX_TODOS} más →
+                Y {todos.length - shownTodos.length} más →
               </button>
             )}
           </div>

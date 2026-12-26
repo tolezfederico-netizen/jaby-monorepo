@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   RECENT_ORDERS_DAYS,
   useArchivedOrders,
+  useOrder,
   useOlderOrders,
   useOrderCounts,
   useOrders,
@@ -15,6 +16,11 @@ import type { OrderStatusType } from '@jaby/shared'
 import { canCancel, canDelete, getNextStep, getStatusLabel, TAB_STATUSES } from '../lib/orderStatus'
 import type { TabStatus } from '../lib/orderStatus'
 import { getOrderMessageUrl } from '../lib/orderMessages'
+import { getCancelPaymentWarning, getPaymentBadge } from '../lib/orderPayment'
+import { REVIEW_LABELS } from '../lib/orderTodo'
+import { useHasPayment, usePaymentReviews } from '../hooks/usePayments'
+import type { PaymentReview } from '../hooks/usePayments'
+import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
 import ReminderLink from '../components/ReminderLink'
@@ -110,6 +116,7 @@ function OrderCard({
   isArchiving,
 }: OrderCardProps) {
   const urgency = getUnattendedUrgency(order)
+  const paymentBadge = getPaymentBadge(order)
 
   const urgencyCardClass =
     urgency === 'warning'
@@ -138,6 +145,11 @@ function OrderCard({
         <span className={`${styles.statusBadge} ${styles[`badge_${order.status}`]}`}>
           {getStatusLabel(order.status, order.modality)}
         </span>
+        {paymentBadge && (
+          <span className={`${styles.statusBadge} ${styles[`payment_${paymentBadge.tone}`]}`}>
+            {paymentBadge.label}
+          </span>
+        )}
         {order.is_archived && (
           <span className={`${styles.statusBadge} ${styles.badge_archived}`}>Archivado</span>
         )}
@@ -225,6 +237,7 @@ function OrderCard({
 
 interface OrderDetailPanelProps {
   order: OrderWithItemsType | null
+  reviews: PaymentReview[]
   onStatusChange: (id: string, status: OrderStatusType, order: OrderWithItemsType) => void
   onCancelOrder: (order: OrderWithItemsType) => void
   onDelete: (order: OrderWithItemsType) => void
@@ -242,6 +255,7 @@ interface OrderDetailPanelProps {
 
 function OrderDetailPanel({
   order,
+  reviews,
   onStatusChange,
   onCancelOrder,
   onDelete,
@@ -256,11 +270,17 @@ function OrderDetailPanel({
   onPrev,
   onNext,
 }: OrderDetailPanelProps) {
+  const isOnline = order?.payment_method === 'mercadopago'
+  const hasPayment = useHasPayment(order?.id ?? '', isOnline)
+
   if (!order) {
     return null
   }
 
   const nextStep = getNextStep(order.status, order.modality)
+  const paymentBadge = getPaymentBadge(order)
+  // Mientras no se sabe si entró plata, no se ofrece eliminar
+  const showDelete = canDelete(order.status) && (!isOnline || hasPayment.data === false)
 
   return (
     <div className={`${styles.panel} ${isPanelOpen ? styles.panelVisible : ''}`}>
@@ -310,6 +330,11 @@ function OrderDetailPanel({
           <span className={`${styles.statusBadge} ${styles[`badge_${order.status}`]}`}>
             {getStatusLabel(order.status, order.modality)}
           </span>
+          {paymentBadge && (
+            <span className={`${styles.statusBadge} ${styles[`payment_${paymentBadge.tone}`]}`}>
+              {paymentBadge.label}
+            </span>
+          )}
           {order.is_archived && (
             <span className={`${styles.statusBadge} ${styles.badge_archived}`}>Archivado</span>
           )}
@@ -371,6 +396,37 @@ function OrderDetailPanel({
               )}
             </span>
           </div>
+
+          {isOnline && (
+            <div className={styles.panelSection}>
+              <span className={styles.panelLabel}>Pago online</span>
+              <span className={styles.panelValue}>
+                {order.paid_amount != null
+                  ? `${formatPrice(order.paid_amount)} por Mercado Pago`
+                  : 'Mercado Pago'}
+              </span>
+              {order.paid_at && (
+                <span className={styles.panelSubValue}>
+                  Acreditado el {formatDate(order.paid_at)}
+                </span>
+              )}
+              {order.status === 'pending_payment' && order.payment_expires_at && (
+                <span className={styles.panelSubValue}>
+                  Tiene hasta el {formatDate(order.payment_expires_at)} para pagar
+                </span>
+              )}
+              {reviews.map((review) => (
+                <div key={review.payment_id} className={styles.paymentReview}>
+                  <span>
+                    <strong>{REVIEW_LABELS[review.reason]}</strong>
+                    {review.amount != null && ` · ${formatPrice(review.amount)}`} · Operación{' '}
+                    {review.payment_id}
+                  </span>
+                  <ResolvePaymentButton review={review} />
+                </div>
+              ))}
+            </div>
+          )}
 
           {order.notes && (
             <div className={styles.panelSection}>
@@ -490,7 +546,7 @@ function OrderDetailPanel({
             Cancelar reserva
           </button>
         )}
-        {canDelete(order.status) && (
+        {showDelete && (
           <button type="button" className={styles.deleteButton} onClick={() => onDelete(order)}>
             <TrashIcon size={16} />
             Eliminar
@@ -596,9 +652,15 @@ function OrdersPage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   })
 
-  const selectedOrder = selectedOrderId
+  const listedOrder = selectedOrderId
     ? ([...activeOrders, ...archivedOrders].find((o) => o.id === selectedOrderId) ?? null)
     : null
+  // Desde el inicio se puede abrir una reserva vieja o archivada, que la lista no tiene cargada
+  const unlisted = useOrder(selectedOrderId, !isLoading && !listedOrder)
+  const selectedOrder = listedOrder ?? (selectedOrderId ? (unlisted.data ?? null) : null)
+  const { data: paymentReviews = [] } = usePaymentReviews()
+  const reviewsOf = (orderId: string | undefined) =>
+    paymentReviews.filter((review) => review.order_id === orderId)
 
   const showStatusError = (order: OrderWithItemsType) => {
     setStatusError(
@@ -861,6 +923,7 @@ function OrdersPage() {
       )}
       <OrderDetailPanel
         order={selectedOrder}
+        reviews={reviewsOf(selectedOrder?.id)}
         onStatusChange={handleStatusChange}
         onCancelOrder={setOrderToCancel}
         onDelete={handleDeleteRequest}
@@ -893,7 +956,7 @@ function OrdersPage() {
       {orderToCancel && (
         <ConfirmModal
           title="Cancelar reserva"
-          message={`¿Cancelar la reserva #${String(orderToCancel.order_number).padStart(4, '0')} de ${orderToCancel.customer_name}? No se puede volver atrás.`}
+          message={`¿Cancelar la reserva #${String(orderToCancel.order_number).padStart(4, '0')} de ${orderToCancel.customer_name}? No se puede volver atrás.${getCancelPaymentWarning(orderToCancel, reviewsOf(orderToCancel.id).length > 0)}`}
           confirmLabel="Cancelar reserva"
           cancelLabel="Volver"
           isDanger={true}

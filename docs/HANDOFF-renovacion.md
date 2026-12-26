@@ -6,11 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.4. Migraciones aplicadas y `supabase/schema.sql` al día.
+**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.5. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.5 del plan: el admin (Sonnet, medio). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md). La reserva #91, pagada y en Pendiente, sirve para verla en el panel. La #92 (online, sin pagar) se tenía que cancelar sola el 26/12/2026 cerca de las 06:45: no se comprobó; mirarlo al empezar.
+Etapa 4, tarea 4.6 del plan: textos legales y botón de arrepentimiento (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md).
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. `/terminos` sigue diciendo "no hay pagos online" hasta la 4.6: es a sabiendas, por ser la tienda de prueba.
 
@@ -18,6 +18,10 @@ Le quedan al usuario, sin frenar la programación:
 
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
 - Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
+
+Tarea 4.5 hecha el 26/12/2026, solo admin, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en el admin local, en celular y escritorio: la #91 real (etiqueta, detalle y aviso al cancelar, sin cancelarla), y con respuestas simuladas un pago para revisar, "Marcar como resuelto" y una reserva pagada ya cancelada (sin "Eliminar"). Ninguna escritura llegó a la base ni se abrió WhatsApp; los textos de WhatsApp están probados solo en tests. La #92 se canceló sola a las 06:46, como se esperaba. Sigue la #91 en Pendiente, para probar el reembolso en la 4.7.
+
+Para entrar al admin local, la sesión queda guardada en el navegador de la app; si venció, la clave la escribe el usuario (está en `CREDENCIALES.local.md`, ignorado por git).
 
 Tarea 4.4 hecha el 26/12/2026, solo tienda, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en la tienda local, en celular y escritorio, con la reserva y el pago simulados en memoria: retiro y delivery, falla al abrir el pago, dirección ajena, vuelta atrás, regreso aprobado antes del aviso, carrito igual y cambiado, rechazo, vencimiento, las cuatro cancelaciones, y el pago online apagado (la tienda queda igual que antes). En la tienda publicada (commit `04f426c`), la reserva de prueba #92 pasó del checkout a la dirección de Mercado Pago; al volver quedaron "Pagar ahora", el carrito y el aviso en el checkout. El usuario abrió la pantalla de pago desde Edge, con "Pagar ahora" y el importe correcto ($3.500). En el navegador de la app, Mercado Pago responde 403: la pantalla de pago la tiene que abrir el usuario en el suyo. No se pagó nada: los pagos de prueba quedan para la 4.7. Para simular respuestas sin que la app salga a otro sitio, sirve cancelar el evento `navigate` de `window.navigation`; y para cambiar la configuración solo en la pestaña, `import('/src/lib/queryClient.ts')` y `setQueryData`.
 

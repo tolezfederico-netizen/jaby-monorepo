@@ -1237,3 +1237,34 @@
   color: var(--color-text-secondary);
   text-align: center;
 }
+
+/* Pago online */
+.payment_ok {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.payment_warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.payment_muted {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: var(--color-text-secondary);
+}
+
+.paymentReview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

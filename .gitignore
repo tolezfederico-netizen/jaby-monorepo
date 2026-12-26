@@ -10,6 +10,9 @@ build
 .env.*
 !.env.example
 
+# credenciales de prueba anotadas a mano
+CREDENCIALES.local.md
+
 # logs
 npm-debug.log*
 yarn-debug.log*

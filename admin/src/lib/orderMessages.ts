@@ -1,5 +1,10 @@
 import { toWhatsAppNumber } from '@jaby/shared'
-import type { OrderModalityType, OrderStatusType } from '@jaby/shared'
+import type {
+  OrderModalityType,
+  OrderStatusType,
+  PaymentMethodType,
+  PaymentStatusType,
+} from '@jaby/shared'
 
 /** Textos de WhatsApp que el panel le manda al cliente. */
 
@@ -7,6 +12,17 @@ interface MessageOrder {
   customer_name: string
   order_number: number
   modality: OrderModalityType
+  payment_method?: PaymentMethodType
+  payment_status?: PaymentStatusType
+}
+
+/**
+ * La frase sobre el pago: `onSite` si paga en mano. Con pago online no se le pide
+ * plata a nadie, y solo se le dice que está paga si el pago sigue acreditado.
+ */
+function paymentSentence(order: MessageOrder, onSite: string): string {
+  if (order.payment_method !== 'mercadopago') return onSite && ` ${onSite}`
+  return order.payment_status === 'approved' ? ' Ya está paga.' : ''
 }
 
 /** Aviso del paso a `status`, o null si ese paso no se avisa. */
@@ -16,12 +32,12 @@ export function getOrderMessage(status: OrderStatusType, order: MessageOrder): s
   switch (status) {
     case 'confirmed':
       return isDelivery
-        ? `${hello} Tu reserva fue *confirmada* y ya la estamos preparando. Pagás al recibirla. ¡Gracias por elegirnos!`
-        : `${hello} Tu reserva fue *confirmada* y ya la estamos preparando. Te avisamos cuando esté lista para que pases a buscarla y pagarla en el local.`
+        ? `${hello} Tu reserva fue *confirmada* y ya la estamos preparando.${paymentSentence(order, 'Pagás al recibirla.')} ¡Gracias por elegirnos!`
+        : `${hello} Tu reserva fue *confirmada* y ya la estamos preparando.${paymentSentence(order, '')} Te avisamos cuando esté lista para que pases a buscarla${order.payment_method === 'mercadopago' ? '' : ' y pagarla en el local'}.`
     case 'in_progress':
       return isDelivery
         ? `${hello} Tu reserva está *en camino*. Te avisamos cuando esté por llegar.`
-        : `${hello} Tu reserva está *lista para retirar*. Pagás al retirarla. ¡Te esperamos!`
+        : `${hello} Tu reserva está *lista para retirar*.${paymentSentence(order, 'Pagás al retirarla.')} ¡Te esperamos!`
     case 'cancelled':
       return `Hola ${order.customer_name}, tu reserva #${String(order.order_number).padStart(4, '0')} quedó *cancelada*. Si tenés alguna duda, respondé este mensaje.`
     default:
@@ -54,6 +70,6 @@ export function getPickupReminderUrl(order: ReminderOrder): string | null {
   if (!order.customer_phone) return null
   return getMessageUrl(
     order.customer_phone,
-    `¡Hola ${order.customer_name}! Te recordamos que tu reserva #${String(order.order_number).padStart(4, '0')} está *lista para retirar*. Pagás al retirarla. Si ya no la querés, avisanos por acá. ¡Te esperamos!`
+    `¡Hola ${order.customer_name}! Te recordamos que tu reserva #${String(order.order_number).padStart(4, '0')} está *lista para retirar*.${paymentSentence(order, 'Pagás al retirarla.')} Si ya no la querés, avisanos por acá. ¡Te esperamos!`
   )
 }
