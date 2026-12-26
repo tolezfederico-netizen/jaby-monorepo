@@ -21,6 +21,11 @@ export const StoreConfigSchema = z.object({
   // Los prende quien instala, por SQL: no van en la pantalla de Configuración
   mercadopago_enabled: z.boolean().default(false),
   mercadopago_delivery_enabled: z.boolean().default(false),
+  // Datos del titular, que la tienda muestra
+  legal_name: z.string().nullable().optional(),
+  tax_id: z.string().nullable().optional(),
+  legal_address: z.string().nullable().optional(),
+  contact_email: z.string().nullable().optional(),
   neighborhood: z.string().nullable().optional(),
   municipality: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),

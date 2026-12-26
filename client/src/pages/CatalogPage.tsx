@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import { useProducts, useFeaturedProducts, useProductsRealtime } from '../hooks/useProducts'
@@ -18,7 +18,7 @@ import WhatsAppIcon from '../components/WhatsAppIcon'
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favoritesStorage'
 import { getNewProductIds } from '../lib/newProducts'
 import type { ProductType } from '@jaby/shared'
-import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
+import { formatPrice, getDistanceSale, toWhatsAppNumber } from '@jaby/shared'
 import styles from './CatalogPage.module.css'
 
 // ─── Banner ───────────────────────────────────────────────────────────────────
@@ -547,6 +547,18 @@ function CatalogLoadingState() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+/** A simple vista desde que se entra (Disposición 954/2025). */
+function WithdrawalLink() {
+  const { data: config } = useStoreConfig()
+  if (!getDistanceSale(config).applies) return null
+
+  return (
+    <Link to="/arrepentimiento" className={styles.withdrawalLink}>
+      Botón de arrepentimiento
+    </Link>
+  )
+}
+
 function CatalogPage() {
   useProductsRealtime()
   const {
@@ -751,6 +763,7 @@ function CatalogPage() {
 
         {/* Bloque de información del local */}
         <StoreInfoBanner />
+        <WithdrawalLink />
 
         {/* Filtros */}
         <div className={styles.filters}>

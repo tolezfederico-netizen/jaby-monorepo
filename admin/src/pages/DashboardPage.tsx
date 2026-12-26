@@ -9,6 +9,7 @@ import { formatPrice } from '@jaby/shared'
 import { getStatusLabel } from '../lib/orderStatus'
 import { getOrderTodos, REVIEW_LABELS } from '../lib/orderTodo'
 import { usePaymentReviews } from '../hooks/usePayments'
+import { useWithdrawals } from '../hooks/useWithdrawals'
 import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
@@ -98,8 +99,12 @@ function DashboardPage() {
   // Los pagos para revisar van primero y se muestran todos: es plata
   const reviews = usePaymentReviews()
   const paymentReviews = reviews.data ?? []
-  const todoCount = paymentReviews.length + todos.length
-  const shownTodos = todos.slice(0, Math.max(MAX_TODOS - paymentReviews.length, 0))
+  // Los arrepentimientos tienen plazo legal para contestar: antes que todo, y también todos
+  const withdrawals = useWithdrawals()
+  const pendingWithdrawals = (withdrawals.data ?? []).filter((request) => !request.resolved_at)
+  const urgentCount = pendingWithdrawals.length + paymentReviews.length
+  const todoCount = urgentCount + todos.length
+  const shownTodos = todos.slice(0, Math.max(MAX_TODOS - urgentCount, 0))
   const weeklyOrders = getLastSevenDays(countableOrders)
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
@@ -239,21 +244,47 @@ function DashboardPage() {
           Para hacer
           {todoCount > 0 && <span className={styles.sectionCount}>{todoCount}</span>}
         </h2>
-        {ordersLoading || reviews.isLoading ? (
+        {ordersLoading || reviews.isLoading || withdrawals.isLoading ? (
           <p className={styles.loadingText}>Cargando reservas...</p>
         ) : !orders ? (
           <p className={styles.loadingText} role="alert">
             No se pudieron cargar las reservas. Revisá la conexión.
           </p>
-        ) : todoCount === 0 && !reviews.isError ? (
+        ) : todoCount === 0 && !reviews.isError && !withdrawals.isError ? (
           <p className={styles.loadingText}>Estás al día: ninguna reserva te está esperando.</p>
         ) : (
           <div className={styles.recentOrders}>
+            {withdrawals.isError && (
+              <p className={styles.loadingText} role="alert">
+                No se pudieron revisar los arrepentimientos. Revisá la conexión.
+              </p>
+            )}
             {reviews.isError && (
               <p className={styles.loadingText} role="alert">
                 No se pudieron revisar los pagos online. Revisá la conexión.
               </p>
             )}
+            {pendingWithdrawals.map((request) => (
+              <div key={request.id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate('/arrepentimientos')}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      {request.code} · {request.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles.orderStatus_cancelled}`}>
+                        Arrepentimiento
+                      </span>{' '}
+                      {timeAgo(request.created_at, dataUpdatedAt)}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ))}
             {paymentReviews.map((review) => (
               <div key={review.payment_id} className={styles.todoRow}>
                 <button

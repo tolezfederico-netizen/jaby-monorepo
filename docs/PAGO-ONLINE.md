@@ -105,6 +105,13 @@ La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
 - **Cancelar** una reserva pagada avisa que el reembolso se hace desde Mercado Pago. **Eliminar** no se ofrece si entró plata.
 - **WhatsApp**: con pago online no se le pide plata al cliente.
 
+## Textos legales y arrepentimiento (4.6)
+
+- Términos y Privacidad se arman según `delivery_enabled` y el pago online (`TermsPage.tsx`): revisar las cuatro combinaciones al cambiarlos. Borrador hasta la revisión legal.
+- El botón sale con pago online o delivery (`getDistanceSale`, en `shared`), al pie y en el catálogo. La solicitud se crea solo con `request_withdrawal` (sin registro; 3 por teléfono y 30 en total cada 10 minutos) y devuelve un código en el momento. Se vincula a la reserva solo si el número y el teléfono coinciden, y la respuesta no lo dice.
+- El admin las resuelve; solo puede borrar las resueltas. No cancela la reserva ni devuelve plata, y no avisa por notificación: aparecen en "Para hacer".
+- Datos del titular (razón social, CUIT, domicilio, correo): Configuración. Son públicos.
+
 ## Alcohol
 
 **Mercado Pago:** no encontré ninguna condición sobre bebidas alcohólicas en su documentación técnica ni en las notas de prensa que listan los rubros prohibidos. **No está confirmado**: sus páginas de términos y de ayuda rechazan la lectura automática. Entre lo prohibido, la prensa cita los productos que violen la ley vigente: vender alcohol fuera de horario podría caer ahí. Falta que el usuario lea los términos con su cuenta y pregunte a soporte por escrito:

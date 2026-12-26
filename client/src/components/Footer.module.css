@@ -71,6 +71,21 @@
   border-color: rgba(255, 255, 255, 0.6);
 }
 
+/* Tiene que verse a simple vista (Disposición 954/2025) */
+.withdrawal,
+.withdrawal:hover {
+  color: #1a1a2e;
+  background: var(--color-button-text);
+  border-color: var(--color-button-text);
+}
+
+.owner {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 /* Leyenda obligatoria de bebidas alcohólicas, separada del resto */
 .legalNotice {
   display: flex;
@@ -114,6 +129,10 @@
 
   .links {
     justify-content: flex-end;
+  }
+
+  .owner {
+    text-align: left;
   }
 
   .legalNotice {

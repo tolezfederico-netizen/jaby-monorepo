@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getOrderMessage, getOrderMessageUrl, getPickupReminderUrl } from './orderMessages'
+import {
+  getOrderMessage,
+  getOrderMessageUrl,
+  getPickupReminderUrl,
+  getWithdrawalMessageUrl,
+} from './orderMessages'
 
 const retiro = { customer_name: 'Ana', order_number: 7, modality: 'pickup' as const }
 const envio = { ...retiro, modality: 'delivery' as const }
@@ -57,5 +62,19 @@ describe('recordatorio de retiro', () => {
     expect(getPickupReminderUrl({ ...lista, status: 'confirmed' })).toBeNull()
     expect(getPickupReminderUrl({ ...lista, status: 'completed' })).toBeNull()
     expect(getPickupReminderUrl({ ...lista, customer_phone: null })).toBeNull()
+  })
+})
+
+describe('respuesta a un arrepentimiento', () => {
+  const request = { code: 'ARR-1A2B3C4D', customer_name: 'Ana' }
+
+  it('lleva el código al teléfono de la solicitud', () => {
+    const url = getWithdrawalMessageUrl({ ...request, customer_phone: '5492235550001' })
+    expect(url).toContain('https://wa.me/5492235550001?text=')
+    expect(decodeURIComponent(url!)).toContain('*ARR-1A2B3C4D*')
+  })
+
+  it('sin teléfono (cliente eliminado) no hay enlace', () => {
+    expect(getWithdrawalMessageUrl({ ...request, customer_phone: null })).toBeNull()
   })
 })

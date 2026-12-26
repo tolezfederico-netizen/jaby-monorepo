@@ -5,6 +5,7 @@ import CheckoutPage from './pages/CheckoutPage'
 import OrderTrackingPage from './pages/OrderTrackingPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
+import WithdrawalPage from './pages/WithdrawalPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function ScrollToTop() {
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
       {
         path: '/terminos',
         element: <TermsPage />,
+      },
+      {
+        path: '/arrepentimiento',
+        element: <WithdrawalPage />,
       },
       {
         path: '*',

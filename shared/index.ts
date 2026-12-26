@@ -7,6 +7,8 @@ export { getOrderAmounts } from './utils/orderAmounts'
 export { getStatusLabel } from './utils/orderStatus'
 export { searchProducts } from './utils/search'
 export { fetchAll } from './utils/fetchAll'
+export { formatCuit, normalizeCuit } from './utils/cuit'
+export { getDistanceSale } from './utils/distanceSale'
 export {
   getMediaContent,
   createMediaContent,

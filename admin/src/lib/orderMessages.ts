@@ -73,3 +73,16 @@ export function getPickupReminderUrl(order: ReminderOrder): string | null {
     `¡Hola ${order.customer_name}! Te recordamos que tu reserva #${String(order.order_number).padStart(4, '0')} está *lista para retirar*.${paymentSentence(order, 'Pagás al retirarla.')} Si ya no la querés, avisanos por acá. ¡Te esperamos!`
   )
 }
+
+/** Respuesta a un pedido de arrepentimiento; null si ya no tiene teléfono. */
+export function getWithdrawalMessageUrl(request: {
+  code: string
+  customer_name: string
+  customer_phone?: string | null
+}): string | null {
+  if (!request.customer_phone) return null
+  return getMessageUrl(
+    request.customer_phone,
+    `¡Hola ${request.customer_name}! Recibimos tu solicitud de arrepentimiento *${request.code}*. Respondé este mensaje y coordinamos la devolución.`
+  )
+}

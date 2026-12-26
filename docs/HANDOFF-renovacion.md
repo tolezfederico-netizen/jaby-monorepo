@@ -6,18 +6,27 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.5. Migraciones aplicadas y `supabase/schema.sql` al día.
+**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.5; la 4.6 está programada y **falta aplicar su migración** y publicar.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.6 del plan: textos legales y botón de arrepentimiento (Opus, alto). Sin empezar. Leer antes [PAGO-ONLINE.md](PAGO-ONLINE.md).
+Cerrar la 4.6, en este orden:
 
-En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. `/terminos` sigue diciendo "no hay pagos online" hasta la 4.6: es a sabiendas, por ser la tienda de prueba.
+1. El usuario revisa `supabase/migrations/20261226000000_withdrawal_and_owner.sql` y corre `supabase db push --dry-run` y `supabase db push`.
+2. Recién después, commit y push (Vercel publica tienda y admin). Publicar antes dejaría el botón de arrepentimiento sin base.
+3. El usuario regenera `supabase/schema.sql`; poner `ULTIMA_EN_SCHEMA = '20261226000000'` en `pruebas-sql/base.ts`.
+4. Probar contra la base: una solicitud desde la tienda, verla en el admin, resolverla y borrarla; y guardar los datos del titular (con datos inventados).
+
+Después, la 4.7 (Opus, alto).
+
+En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. La tienda publicada sigue diciendo "no hay pagos online" en `/terminos` hasta que se publique la 4.6.
 
 Le quedan al usuario, sin frenar la programación:
 
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
 - Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
+
+Tarea 4.6 programada el 26/12/2026: migración nueva (datos del titular, `withdrawal_requests`, `request_withdrawal` y `anonymize_customer`), sin cambios de funciones. Términos y Privacidad cambian según haya pago online y delivery; el botón de arrepentimiento sale con cualquiera de los dos (pie y catálogo) y la página es `/arrepentimiento`. El formulario pide nombre y WhatsApp, no email. En el admin: sección Arrepentimientos, pendientes en "Para hacer" y "Datos del titular" en Configuración. No hay notificación push de una solicitud nueva. Typecheck, 431 tests, lint, formato y build pasan. Claude la probó en la tienda y el admin locales, en celular y escritorio, con la base simulada (todavía sin la migración): nada se escribió. Los textos legales son un borrador hasta la revisión del abogado.
 
 Tarea 4.5 hecha el 26/12/2026, solo admin, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en el admin local, en celular y escritorio: la #91 real (etiqueta, detalle y aviso al cancelar, sin cancelarla), y con respuestas simuladas un pago para revisar, "Marcar como resuelto" y una reserva pagada ya cancelada (sin "Eliminar"). Ninguna escritura llegó a la base ni se abrió WhatsApp; los textos de WhatsApp están probados solo en tests. La #92 se canceló sola a las 06:46, como se esperaba. Sigue la #91 en Pendiente, para probar el reembolso en la 4.7.
 

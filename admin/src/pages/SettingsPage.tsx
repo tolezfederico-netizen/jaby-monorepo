@@ -14,7 +14,13 @@ import {
   StoreIcon,
   AlertIcon,
 } from '../components/icons'
-import { normalizePhone, PHONE_HELP } from '@jaby/shared'
+import {
+  formatCuit,
+  getDistanceSale,
+  normalizeCuit,
+  normalizePhone,
+  PHONE_HELP,
+} from '@jaby/shared'
 import styles from './SettingsPage.module.css'
 
 // ─── Store Info Section ───────────────────────────────────────────────────────
@@ -262,6 +268,163 @@ function StoreInfoSection() {
         </div>
 
         <div className={`${styles.formFooter} ${styles.footerLeft}`}>
+          <div className={styles.status}>
+            {error && (
+              <span className={styles.errorText} role="alert">
+                <AlertIcon size={16} />
+                {error}
+              </span>
+            )}
+            {saved && (
+              <span className={styles.successText}>
+                <CheckCircleIcon size={16} />
+                Cambios guardados
+              </span>
+            )}
+          </div>
+          <button type="submit" className={styles.saveButton} disabled={busy}>
+            {busy ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
+// ─── Owner Section ────────────────────────────────────────────────────────────
+
+/** Datos que la ley pide mostrar en la tienda (Resolución 270/2020). */
+function OwnerSection() {
+  const { data: config, isLoading } = useStoreConfig()
+  const updateConfig = useUpdateStoreConfig()
+
+  const [form, setForm] = useState({
+    legal_name: '',
+    tax_id: '',
+    legal_address: '',
+    contact_email: '',
+  })
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!config) return
+    setForm({
+      legal_name: config.legal_name ?? '',
+      tax_id: config.tax_id ? formatCuit(config.tax_id) : '',
+      legal_address: config.legal_address ?? '',
+      contact_email: config.contact_email ?? '',
+    })
+  }, [config])
+
+  const handleField = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    setForm((prev) => ({ ...prev, [name]: value }))
+    setSaved(false)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSaved(false)
+
+    const taxId = normalizeCuit(form.tax_id)
+    if (form.tax_id.trim() && !taxId) {
+      setError('Revisá el CUIT: son 11 números.')
+      return
+    }
+
+    try {
+      await updateConfig.mutateAsync({
+        legal_name: form.legal_name.trim() || null,
+        tax_id: taxId,
+        legal_address: form.legal_address.trim() || null,
+        contact_email: form.contact_email.trim() || null,
+      })
+      setSaved(true)
+    } catch {
+      setError('Error al guardar. Intentá de nuevo.')
+    }
+  }
+
+  if (isLoading) return <p className={styles.loadingText}>Cargando...</p>
+
+  const busy = updateConfig.isPending
+  const isMissing =
+    getDistanceSale(config).applies &&
+    !(config?.legal_name && config.tax_id && config.legal_address)
+
+  return (
+    <section className={`${styles.section} ${styles.sectionWide}`}>
+      <header className={`${styles.sectionHeader} ${styles.headerCenter}`}>
+        <span className={styles.sectionIcon}>
+          <StoreIcon size={20} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Datos del titular</h2>
+          <p className={styles.sectionDesc}>Se muestran en la tienda, al pie y en los Términos.</p>
+        </div>
+      </header>
+
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.formBody}>
+          {isMissing && (
+            <span className={styles.hint} role="status">
+              Con delivery o pago online, la ley pide mostrar razón social, CUIT y domicilio.
+            </span>
+          )}
+          <div className={styles.fieldRow}>
+            <label className={styles.field}>
+              <span className={styles.label}>Nombre o razón social</span>
+              <input
+                name="legal_name"
+                value={form.legal_name}
+                onChange={handleField}
+                className={styles.input}
+                maxLength={160}
+                disabled={busy}
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>CUIT</span>
+              <input
+                name="tax_id"
+                value={form.tax_id}
+                onChange={handleField}
+                className={styles.input}
+                inputMode="numeric"
+                placeholder="20-12345678-9"
+                maxLength={15}
+                disabled={busy}
+              />
+            </label>
+          </div>
+          <label className={styles.field}>
+            <span className={styles.label}>Domicilio</span>
+            <input
+              name="legal_address"
+              value={form.legal_address}
+              onChange={handleField}
+              className={styles.input}
+              maxLength={200}
+              disabled={busy}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Correo de atención (opcional)</span>
+            <input
+              name="contact_email"
+              type="email"
+              value={form.contact_email}
+              onChange={handleField}
+              className={styles.input}
+              maxLength={254}
+              disabled={busy}
+            />
+          </label>
+        </div>
+
+        <div className={`${styles.formFooter} ${styles.footerCenter}`}>
           <div className={styles.status}>
             {error && (
               <span className={styles.errorText} role="alert">
@@ -690,6 +853,7 @@ function SettingsPage() {
     <div className={styles.page}>
       <StoreInfoSection />
       <DeliverySection />
+      <OwnerSection />
       <NotificationsSection />
       <BannerSection />
     </div>

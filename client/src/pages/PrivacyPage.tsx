@@ -1,7 +1,9 @@
-import { useNavigate } from 'react-router-dom'
-import { toWhatsAppNumber } from '@jaby/shared'
+import { Link, useNavigate } from 'react-router-dom'
+import { getDistanceSale, toWhatsAppNumber } from '@jaby/shared'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import Footer from '../components/Footer'
+import OwnerData from '../components/OwnerData'
+import { isOnlinePaymentAvailable } from '../lib/onlinePayment'
 import styles from './PrivacyPage.module.css'
 
 function PrivacyPage() {
@@ -10,6 +12,8 @@ function PrivacyPage() {
   const storeName = config?.store_name || 'Antojos Ya'
   const whatsapp = toWhatsAppNumber(config?.whatsapp_number)
   const contactUrl = whatsapp ? `https://wa.me/${whatsapp}` : null
+  const paysOnline = isOnlinePaymentAvailable(config, 'pickup')
+  const hasWithdrawal = getDistanceSale(config).applies
 
   return (
     <>
@@ -34,6 +38,7 @@ function PrivacyPage() {
             </>
           )}
         </p>
+        <OwnerData config={config} />
 
         <h2>Qué datos recolectamos</h2>
         <p>
@@ -47,6 +52,19 @@ function PrivacyPage() {
           ver el estado, los productos y el total, pero no tu nombre, tu teléfono, tu dirección ni
           tus notas.
         </p>
+
+        {hasWithdrawal && (
+          <p>
+            Si usás el <Link to="/arrepentimiento">Botón de arrepentimiento</Link>, guardamos tu
+            nombre, tu número de WhatsApp, el número de reserva que indiques y la fecha.
+          </p>
+        )}
+        {paysOnline && (
+          <p>
+            Si pagás online, el pago lo hace Mercado Pago: nosotros guardamos el importe, la fecha y
+            el número de operación, nunca los datos de tu tarjeta.
+          </p>
+        )}
 
         <h2>Para qué los usamos</h2>
         <ul>
@@ -64,6 +82,8 @@ function PrivacyPage() {
           Usamos proveedores tecnológicos para operar el sitio (alojamiento y base de datos) y
           WhatsApp para comunicarnos con vos. Estos proveedores tratan los datos solo para
           prestarnos el servicio.
+          {paysOnline &&
+            ' A Mercado Pago le enviamos los productos y los importes de la reserva, no tu nombre, tu teléfono, tu dirección ni tus notas; los datos que cargues allí los trata según sus propias políticas.'}
         </p>
 
         <h2>Cuánto tiempo los conservamos</h2>
@@ -74,9 +94,10 @@ function PrivacyPage() {
         <p>
           Si pedís que los eliminemos, borramos tu ficha de cliente y tu nombre, teléfono, dirección
           y notas de tus reservas. De cada reserva queda solo el registro de fecha, productos y
-          montos, sin tus datos. Si tenés una reserva en curso, lo hacemos cuando termine o se
-          cancele. Las copias de seguridad anteriores pueden conservarlos hasta que se reemplazan;
-          solo se usan para recuperar el sistema ante una falla.
+          montos, sin tus datos. Si tenés una reserva en curso o un pedido de arrepentimiento sin
+          resolver, lo hacemos cuando termine. Las copias de seguridad anteriores pueden
+          conservarlos hasta que se reemplazan; solo se usan para recuperar el sistema ante una
+          falla.
         </p>
 
         <h2>Tus derechos</h2>

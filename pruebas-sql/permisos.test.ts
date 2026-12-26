@@ -9,6 +9,8 @@ const CERRADAS = ['admins']
 const AVISOS = ['notification_config', 'notification_devices', 'order_notifications']
 // Se prueba en pagos.test.ts.
 const PAGOS = ['payment_events']
+// Se prueba en arrepentimiento.test.ts.
+const ARREPENTIMIENTOS = ['withdrawal_requests']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -57,7 +59,7 @@ describe('esquema', () => {
     )
     expect(rows.filter((fila) => !fila.rls)).toEqual([])
     expect(rows.map((fila) => fila.tabla).sort()).toEqual(
-      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS, ...PAGOS].sort()
+      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS, ...PAGOS, ...ARREPENTIMIENTOS].sort()
     )
   })
 })

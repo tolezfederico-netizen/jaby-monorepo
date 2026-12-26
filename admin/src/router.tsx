@@ -47,6 +47,10 @@ export const router = createBrowserRouter([
         lazy: page(() => import('./pages/SettingsPage')),
       },
       {
+        path: 'arrepentimientos',
+        lazy: page(() => import('./pages/WithdrawalsPage')),
+      },
+      {
         path: 'contenido-multimedia',
         lazy: page(() => import('./pages/MediaContentPage')),
       },
