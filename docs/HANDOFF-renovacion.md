@@ -14,7 +14,7 @@ Etapa 4, tarea 4.7 del plan: prueba completa con cuentas de prueba (Opus, alto).
 
 Pendiente de la 4.6: el usuario corre `scripts/volcar-base.ps1`; después copiar su `schema-actual.sql` sobre `supabase/schema.sql` y poner `ULTIMA_EN_SCHEMA = '20261226000000'` en `pruebas-sql/base.ts`.
 
-En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece. 
+En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece.
 
 Le quedan al usuario, sin frenar la programación:
 
