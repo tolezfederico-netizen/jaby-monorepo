@@ -6,13 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.6. Migraciones aplicadas; **falta regenerar `supabase/schema.sql`**.
+**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.6. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
 Etapa 4, tarea 4.7 del plan: prueba completa con cuentas de prueba (Opus, alto).
-
-Pendiente de la 4.6: el usuario corre `scripts/volcar-base.ps1`; después copiar su `schema-actual.sql` sobre `supabase/schema.sql` y poner `ULTIMA_EN_SCHEMA = '20261226000000'` en `pruebas-sql/base.ts`.
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece.
 
@@ -84,8 +82,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 ## Entorno
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
-- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Backup propio del 23/12/2026 en `Desktop/Jaby-backups/2026-12-23_0846` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 30 reservas al 26/12 (las últimas, #81 a #92, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 17 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 26/12/2026, en `Desktop/Jaby-backups/2026-12-26_0709` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
+- Base al 23/12/2026: 30 reservas al 26/12 (las últimas, #81 a #92, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 18 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.

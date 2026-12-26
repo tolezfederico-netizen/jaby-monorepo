@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict d5mkJGR0mrcMf06h8oTgZkvajhV6LBTnOIiJ4lek6hadBFOruCSzb3WebJHDuF5
+\restrict LJgnnJU1F3nywwXcxxc0ffbuYptSexa9SpMWncQ1h6wLFLRfv6bU0uQEAuzOuXQ
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -85,6 +85,15 @@ begin
     raise exception 'Tiene pagos sin resolver: %. Devolvelos o marcalos como resueltos antes de eliminar al cliente.', v_open;
   end if;
 
+  select string_agg(code, ', ' order by created_at)
+  into v_open
+  from public.withdrawal_requests
+  where customer_phone = v_phone and resolved_at is null;
+
+  if v_open is not null then
+    raise exception 'Tiene arrepentimientos sin resolver: %. Resolvelos antes de eliminar al cliente.', v_open;
+  end if;
+
   update public.orders set
     customer_name = 'Cliente eliminado',
     customer_phone = null,
@@ -93,6 +102,12 @@ begin
     anonymized_at = now()
   where customer_phone = v_phone;
   get diagnostics v_orders = row_count;
+
+  update public.withdrawal_requests set
+    customer_name = 'Cliente eliminado',
+    customer_phone = null,
+    anonymized_at = now()
+  where customer_phone = v_phone;
 
   delete from public.customers where id = p_customer_id;
 
@@ -612,6 +627,76 @@ $$;
 
 
 --
+-- Name: request_withdrawal(text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_withdrawal(p_name text, p_phone text, p_order_reference text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare
+  v_name text := btrim(coalesce(p_name, ''));
+  v_reference text := nullif(left(btrim(coalesce(p_order_reference, '')), 40), '');
+  v_digits text;
+  v_order_id uuid;
+  v_request public.withdrawal_requests%rowtype;
+begin
+  if char_length(v_name) not between 3 and 120 then
+    raise exception 'Ingresá tu nombre y apellido.';
+  end if;
+  if p_phone is null or p_phone !~ '^549[0-9]{10}$' then
+    raise exception 'Revisá el número de WhatsApp.';
+  end if;
+
+  -- Uno a la vez, para que envíos simultáneos no salteen los límites.
+  perform pg_advisory_xact_lock(4600, 0);
+
+  -- Un reenvío (doble toque, sin señal) devuelve la solicitud que ya está.
+  select * into v_request
+  from public.withdrawal_requests
+  where customer_phone = p_phone
+    and order_reference is not distinct from v_reference
+    and resolved_at is null
+    and created_at > now() - interval '10 minutes'
+  order by created_at desc
+  limit 1;
+
+  if not found then
+    if (
+      select count(*) from public.withdrawal_requests
+      where customer_phone = p_phone and created_at > now() - interval '10 minutes'
+    ) >= 3 or (
+      select count(*) from public.withdrawal_requests
+      where created_at > now() - interval '10 minutes'
+    ) >= 30 then
+      raise exception 'Hay demasiadas solicitudes seguidas. Esperá unos minutos o escribinos por WhatsApp.';
+    end if;
+
+    v_digits := regexp_replace(coalesce(v_reference, ''), '[[:space:]#]', '', 'g');
+    if v_digits ~ '^[0-9]{1,9}$' then
+      select id into v_order_id
+      from public.orders
+      where order_number = v_digits::integer and customer_phone = p_phone
+      order by created_at desc
+      limit 1;
+    end if;
+
+    insert into public.withdrawal_requests (
+      code, order_id, order_reference, customer_name, customer_phone
+    )
+    values (
+      'ARR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
+      v_order_id, v_reference, v_name, p_phone
+    )
+    returning * into v_request;
+  end if;
+
+  return jsonb_build_object('code', v_request.code, 'created_at', v_request.created_at);
+end;
+$_$;
+
+
+--
 -- Name: set_products_out_of_stock_since(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1020,7 +1105,15 @@ CREATE TABLE public.store_config (
     municipality text,
     tiktok_username text,
     mercadopago_enabled boolean DEFAULT false NOT NULL,
-    mercadopago_delivery_enabled boolean DEFAULT false NOT NULL
+    mercadopago_delivery_enabled boolean DEFAULT false NOT NULL,
+    legal_name text,
+    tax_id text,
+    legal_address text,
+    contact_email text,
+    CONSTRAINT store_config_contact_email_check CHECK ((char_length(contact_email) <= 254)),
+    CONSTRAINT store_config_legal_address_check CHECK ((char_length(legal_address) <= 200)),
+    CONSTRAINT store_config_legal_name_check CHECK ((char_length(legal_name) <= 160)),
+    CONSTRAINT store_config_tax_id_check CHECK ((tax_id ~ '^[0-9]{11}$'::text))
 );
 
 
@@ -1036,6 +1129,52 @@ COMMENT ON COLUMN public.store_config.mercadopago_enabled IS 'Pago online. Se pr
 --
 
 COMMENT ON COLUMN public.store_config.mercadopago_delivery_enabled IS 'Pago online también en delivery. No hace nada si mercadopago_enabled está apagado.';
+
+
+--
+-- Name: COLUMN store_config.legal_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.legal_name IS 'Nombre o razón social del titular. Es público.';
+
+
+--
+-- Name: COLUMN store_config.tax_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.tax_id IS 'CUIT del titular, solo dígitos. Es público.';
+
+
+--
+-- Name: withdrawal_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.withdrawal_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    code text NOT NULL,
+    order_id uuid,
+    order_reference text,
+    customer_name text NOT NULL,
+    customer_phone text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    resolved_at timestamp with time zone,
+    anonymized_at timestamp with time zone,
+    CONSTRAINT withdrawal_requests_order_reference_check CHECK ((char_length(order_reference) <= 40))
+);
+
+
+--
+-- Name: TABLE withdrawal_requests; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.withdrawal_requests IS 'Botón de arrepentimiento. Las crea request_withdrawal; el administrador las marca como resueltas.';
+
+
+--
+-- Name: COLUMN withdrawal_requests.order_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.withdrawal_requests.order_id IS 'Solo si el número que escribió es de una reserva hecha con ese mismo teléfono.';
 
 
 --
@@ -1183,6 +1322,22 @@ ALTER TABLE ONLY public.store_config
 
 
 --
+-- Name: withdrawal_requests withdrawal_requests_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_code_key UNIQUE (code);
+
+
+--
+-- Name: withdrawal_requests withdrawal_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: banners_single_row; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1215,6 +1370,13 @@ CREATE INDEX payment_events_order_id_idx ON public.payment_events USING btree (o
 --
 
 CREATE UNIQUE INDEX store_config_single_row ON public.store_config USING btree ((true));
+
+
+--
+-- Name: withdrawal_requests_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX withdrawal_requests_created_at_idx ON public.withdrawal_requests USING btree (created_at);
 
 
 --
@@ -1299,6 +1461,14 @@ ALTER TABLE ONLY public.payment_events
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: withdrawal_requests withdrawal_requests_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
 
 
 --
@@ -1520,6 +1690,33 @@ CREATE POLICY store_config_public_read ON public.store_config FOR SELECT USING (
 
 
 --
+-- Name: withdrawal_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.withdrawal_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: withdrawal_requests withdrawal_requests_admin_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY withdrawal_requests_admin_delete ON public.withdrawal_requests FOR DELETE TO authenticated USING ((( SELECT public.is_admin() AS is_admin) AND (resolved_at IS NOT NULL)));
+
+
+--
+-- Name: withdrawal_requests withdrawal_requests_admin_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY withdrawal_requests_admin_select ON public.withdrawal_requests FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: withdrawal_requests withdrawal_requests_admin_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY withdrawal_requests_admin_update ON public.withdrawal_requests FOR UPDATE TO authenticated USING (( SELECT public.is_admin() AS is_admin)) WITH CHECK (( SELECT public.is_admin() AS is_admin));
+
+
+--
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: -
 --
 
@@ -1625,6 +1822,16 @@ GRANT ALL ON FUNCTION public.prevent_paid_order_delete() TO service_role;
 
 REVOKE ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) TO service_role;
+
+
+--
+-- Name: FUNCTION request_withdrawal(p_name text, p_phone text, p_order_reference text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_order_reference text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_order_reference text) TO anon;
+GRANT ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_order_reference text) TO authenticated;
+GRANT ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_order_reference text) TO service_role;
 
 
 --
@@ -1816,6 +2023,21 @@ GRANT ALL ON TABLE public.store_config TO service_role;
 
 
 --
+-- Name: TABLE withdrawal_requests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.withdrawal_requests TO service_role;
+GRANT SELECT,DELETE ON TABLE public.withdrawal_requests TO authenticated;
+
+
+--
+-- Name: COLUMN withdrawal_requests.resolved_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(resolved_at) ON TABLE public.withdrawal_requests TO authenticated;
+
+
+--
 -- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: -
 --
 
@@ -1879,5 +2101,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict d5mkJGR0mrcMf06h8oTgZkvajhV6LBTnOIiJ4lek6hadBFOruCSzb3WebJHDuF5
+\unrestrict LJgnnJU1F3nywwXcxxc0ffbuYptSexa9SpMWncQ1h6wLFLRfv6bU0uQEAuzOuXQ
 
