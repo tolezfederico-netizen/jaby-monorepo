@@ -34,7 +34,7 @@ Lo que sí se da de baja, sin fecha, son los avisos viejos (IPN). No se usan: el
 - Responder 200 o 201 en menos de 22 segundos. Si no, reintenta cada 15 minutos y después más espaciado. **Un aviso perdido llega cuando la reserva ya se canceló**: por eso existe "Para revisar".
 - Firma: `x-signature` con `ts` y `v1`. Las páginas leídas ya no muestran el texto exacto que se firma. Vale el de Grow, probado con pagos reales de prueba: `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`.
 - `notification_url`: https y hasta 248 caracteres. Tiene prioridad sobre la del panel.
-- La guía dice que los pagos hechos con credenciales de prueba no mandan avisos. En Grow llegaron, usando una cuenta vendedora de prueba: probar igual que ahí (`HANDOFF-grow-pagos.md`).
+- La guía dice que los pagos hechos con credenciales de prueba no mandan avisos. En Grow llegaron, y acá también (26/12/2026), con el Access Token de prueba y una compradora de prueba que paga con saldo.
 
 ## Estados
 
@@ -64,6 +64,33 @@ Migración `20261225000000_online_payments.sql`, con sus pruebas en `pruebas-sql
 
 Para la 4.4: `getSignature` (`client/src/lib/attemptKey.ts`) todavía no incluye la forma de pago. Hay que sumarla, para que quien vuelve atrás y elige "Pagar al retirar" no choque con la reserva que espera el pago.
 
+## Las funciones (4.3)
+
+Las dos van con `verify_jwt = false`. Los tests están en `pruebas-sql/mercadopago.test.ts`.
+
+**`mp-create-preference`** recibe `{ order_id, token }` (el código del enlace de seguimiento) y devuelve `{ payment_url }`. Se puede llamar de nuevo para reintentar: abre otro pago de la misma reserva. Si algo no va, devuelve `{ error }` con un texto para mostrarle al cliente:
+
+| Código | Cuándo                                                                             |
+| ------ | ---------------------------------------------------------------------------------- |
+| 400    | Faltan datos o no tienen la forma esperada                                         |
+| 404    | No hay reserva con ese id y ese código                                             |
+| 409    | La reserva ya no espera un pago, o el pago online (o el del delivery) está apagado |
+| 410    | Quedan menos de 2 minutos                                                          |
+| 422    | La suma no da el total: no se cobra                                                |
+| 502    | Falta la credencial, o Mercado Pago (o la base) no respondió bien                  |
+
+**`mp-webhook`** responde 200 sin hacer nada a los avisos de otros temas y a los del formato viejo; 401 si la firma no es válida, y 500 si algo puede salir bien más tarde, para que Mercado Pago reintente. El botón "Simular" del panel manda un pago que no existe: es esperable que dé 500.
+
+Una devolución **parcial** no cambia nada en el sistema: Mercado Pago sigue informando el pago como aprobado. Tenerlo en cuenta en la 4.5 y en el manual del dueño (6.4).
+
+Secrets, que carga el usuario en Supabase (Edge Functions → Secrets):
+
+| Secret              | Valor                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| `MP_ACCESS_TOKEN`   | Access Token de la aplicación de Mercado Pago del comercio                                          |
+| `MP_WEBHOOK_SECRET` | Clave secreta del webhook de esa misma aplicación                                                   |
+| `SITE_URL`          | Dirección de la tienda, con https. Sin ella se puede pagar, pero Mercado Pago no vuelve a la tienda |
+
 ## Alcohol
 
 **Mercado Pago:** no encontré ninguna condición sobre bebidas alcohólicas en su documentación técnica ni en las notas de prensa que listan los rubros prohibidos. **No está confirmado**: sus páginas de términos y de ayuda rechazan la lectura automática. Entre lo prohibido, la prensa cita los productos que violen la ley vigente: vender alcohol fuera de horario podría caer ahí. Falta que el usuario lea los términos con su cuenta y pregunte a soporte por escrito:
@@ -91,4 +118,4 @@ Por eso, en un comercio que venda alcohol, **la 5.1 (categorías con alcohol y f
 - [Webhooks](https://www.mercadopago.com.ar/developers/es/docs/your-integrations/notifications/webhooks), [avisos de Checkout Pro](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-preferences/payment-notifications), [IPN](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-orders/resources/notifications/ipn)
 - API de órdenes: [crear](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-orders/create-order), [avisos](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-orders/notifications), [reembolsos](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-orders/refunds-cancellations)
 
-Algunas de estas páginas se leyeron en parte: al programar la 4.3, controlar los nombres de los campos contra la referencia.
+Los nombres de los campos se controlaron contra la referencia al programar la 4.3. La página de regreso no abrió ese día: `back_urls` y `auto_return` salen de la referencia de la preferencia. La referencia no lista los valores de `excluded_payment_types`, pero Mercado Pago aceptó `ticket` y `atm` el 26/12/2026.

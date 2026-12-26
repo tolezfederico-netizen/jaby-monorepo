@@ -433,3 +433,11 @@ verify_jwt = true
 # de la función que sea un administrador.
 [functions.notify-new-order]
 verify_jwt = false
+
+# La llama la tienda. Exige el código de la reserva, que se controla dentro de la función.
+[functions.mp-create-preference]
+verify_jwt = false
+
+# La llama Mercado Pago, sin JWT. Se controla la firma dentro de la función.
+[functions.mp-webhook]
+verify_jwt = false

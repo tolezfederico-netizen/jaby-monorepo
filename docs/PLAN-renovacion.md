@@ -46,7 +46,7 @@ Listo cuando: hay backup guardado fuera del repo y la base coincide con el archi
 npx @anthropic-ai/claude-code mcp add --transport http supabase "https://mcp.supabase.com/mcp?project_ref=zeuavbkhpvgxlgkcvwwy&read_only=true&features=database,debugging,development,docs"
 ```
 
-Solo lectura porque puede haber datos reales y porque `apply_migration` desordena el historial de `db push`. Queda guardado en la PC, no en el repo.
+Solo lectura porque puede haber datos reales y porque `apply_migration` desordena el historial de `db push`. Queda guardado en la PC, no en el repo. El 26/12/2026 el usuario lo pasó a escritura en esta base de prueba (el mismo comando, sin `read_only=true`); en la de un cliente va como arriba.
 Listo cuando: `list_migrations` devuelve las mismas versiones que `supabase/migrations/`.
 
 **0.4** Script `typecheck` en la raíz para las dos apps, con el TypeScript 5.9 de cada una. Que `build:client` también falle ante errores de tipos. Vitest con los primeros tests: `toWhatsAppNumber`, `formatPrice`, `isWithinHours` (incluida la medianoche) y el carrito.
@@ -148,7 +148,7 @@ Necesita la etapa 2. Conviene tener la 3 y, antes de cobrar de verdad, la 5.3.
 | --- | ----------------------------------------- | ------ | -------- | ------------------ |
 | 4.1 | Definiciones y consulta legal             | Opus   | alto     | Hecha (25/12/2026) |
 | 4.2 | Base de pagos                             | Opus   | alto     | Hecha (25/12/2026) |
-| 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Pendiente          |
+| 4.3 | Funciones de Mercado Pago                 | Opus   | alto     | Hecha (26/12/2026) |
 | 4.4 | Tienda                                    | Opus   | alto     | Pendiente          |
 | 4.5 | Admin                                     | Sonnet | medio    | Pendiente          |
 | 4.6 | Textos legales y botón de arrepentimiento | Opus   | alto     | Pendiente          |
@@ -169,7 +169,7 @@ Reglas para toda la etapa (el detalle, en [PAGO-ONLINE.md](PAGO-ONLINE.md), que 
 **4.2** Qué hace y cómo se usa, en PAGO-ONLINE.md. La migración va antes de desplegar `create-order` y `notify-new-order`.
 Grow: `2026-11-26-pagos-a-estructura.sql`, `2026-11-26-pagos-b-rpcs.sql`, arquitectura v14 §13.
 
-**4.3** `mp-crear-preferencia` y `mp-webhook`, con `verify_jwt = false` en `supabase/config.toml`. El envío va como un renglón más y la suma tiene que dar exacta. Sin medios en efectivo.
+**4.3** `mp-create-preference` y `mp-webhook` (cómo se usan, en PAGO-ONLINE.md), con `verify_jwt = false` en `supabase/config.toml`. El envío va como un renglón más y la suma tiene que dar exacta. Sin medios en efectivo.
 Grow: `supabase/functions/mp-crear-preferencia`, `supabase/functions/mp-webhook`.
 
 **4.4** Elegir "Pagar online" o "Pagar al retirar / al recibir". Quien paga online no pasa por WhatsApp: vuelve a la página de su reserva, y desde ahí puede escribir. El carrito se vacía recién con el pago aprobado. No ofrecerlo si los precios están ocultos (`show_prices`).
