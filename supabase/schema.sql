@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict kNJ7HDXGhnycsawqXMq4IjIbLJ9lNj22dXhtzngdWXE9xFH4N5MHXQY9UrRBKTs
+\restrict VRqwto70lzeI5QPEVjm9fAkMgIrFiBaX318lUXNOrncLG9MnaEtM2bchuvH2oSy
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -163,7 +163,8 @@ declare
   v_online boolean := v_payment_method = 'mercadopago';
   v_payment_expires_at timestamptz;
   v_consent boolean := coalesce((p_order ->> 'marketing_consent')::boolean, false);
-  v_now time := (now() at time zone 'America/Argentina/Buenos_Aires')::time;
+  v_local timestamp := now() at time zone 'America/Argentina/Buenos_Aires';
+  v_now time := v_local::time;
   v_is_adult boolean := coalesce((p_order ->> 'is_adult')::boolean, false);
   v_has_alcohol boolean := false;
   v_needs_adult boolean := false;
@@ -236,7 +237,7 @@ begin
   end if;
 
   if not v_config.is_app_active
-    or not public.is_within_hours(v_config.business_hours_open, v_config.business_hours_close, v_now)
+    or not public.is_open_at(v_config.business_schedule, v_local)
   then
     raise exception 'El local no está tomando reservas en este momento';
   end if;
@@ -335,7 +336,7 @@ begin
 
   if v_modality = 'delivery' then
     if not v_config.delivery_enabled
-      or not public.is_within_hours(v_config.delivery_hours_open, v_config.delivery_hours_close, v_now)
+      or not public.is_open_at(v_config.delivery_schedule, v_local)
     then
       raise exception 'El delivery no está disponible en este momento';
     end if;
@@ -480,6 +481,75 @@ CREATE FUNCTION public.is_admin() RETURNS boolean
     AS $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
+
+
+--
+-- Name: is_open_at(jsonb, timestamp without time zone); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_open_at(p_schedule jsonb, p_at timestamp without time zone) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1
+    from jsonb_to_recordset(p_schedule -> (extract(isodow from p_at)::integer - 1))
+      as today (open time, close time)
+    where p_at::time >= today.open and (p_at::time < today.close or today.close <= today.open)
+  ) or exists (
+    -- Lo que sigue abierto desde ayer
+    select 1
+    from jsonb_to_recordset(p_schedule -> (extract(isodow from p_at - interval '1 day')::integer - 1))
+      as yesterday (open time, close time)
+    where yesterday.close <= yesterday.open and p_at::time < yesterday.close
+  );
+$$;
+
+
+--
+-- Name: is_valid_schedule(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_valid_schedule(p_schedule jsonb) RETURNS boolean
+    LANGUAGE plpgsql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+declare
+  v_time constant text := '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+  v_day jsonb;
+  v_range jsonb;
+begin
+  if jsonb_typeof(p_schedule) is distinct from 'array' or jsonb_array_length(p_schedule) <> 7 then
+    return false;
+  end if;
+
+  for v_day in select value from jsonb_array_elements(p_schedule) loop
+    if jsonb_typeof(v_day) <> 'array' or jsonb_array_length(v_day) > 2 then
+      return false;
+    end if;
+
+    for v_range in select value from jsonb_array_elements(v_day) loop
+      if jsonb_typeof(v_range) <> 'object'
+        or coalesce(v_range ->> 'open', '') !~ v_time
+        or coalesce(v_range ->> 'close', '') !~ v_time
+      then
+        return false;
+      end if;
+    end loop;
+
+    -- Con dos franjas, van en orden y solo la segunda puede pasar la medianoche
+    if jsonb_array_length(v_day) = 2 and (
+      (v_day -> 0 ->> 'open')::time >= (v_day -> 0 ->> 'close')::time
+      or (v_day -> 1 ->> 'open')::time < (v_day -> 0 ->> 'close')::time
+      or (v_day -> 1 ->> 'open')::time = (v_day -> 1 ->> 'close')::time
+    ) then
+      return false;
+    end if;
+  end loop;
+
+  return true;
+end;
+$_$;
 
 
 --
@@ -660,6 +730,31 @@ begin
 
   return v_outcome;
 end;
+$$;
+
+
+--
+-- Name: reopen_paused_store(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reopen_paused_store() RETURNS void
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$
+  update public.store_config as c
+  set is_app_active = true, reopens_on = null
+  from (select now() at time zone 'America/Argentina/Buenos_Aires' as at) as l
+  where not c.is_app_active
+    and (
+      c.reopens_on < l.at::date
+      or c.reopens_on = l.at::date and not exists (
+        select 1
+        from jsonb_to_recordset(
+          c.business_schedule -> (extract(isodow from l.at - interval '1 day')::integer - 1)
+        ) as yesterday (open time, close time)
+        where yesterday.close <= yesterday.open and l.at::time < yesterday.close
+      )
+    );
 $$;
 
 
@@ -1160,11 +1255,17 @@ CREATE TABLE public.store_config (
     alcohol_pickup_close time without time zone,
     alcohol_delivery_open time without time zone,
     alcohol_delivery_close time without time zone,
+    business_schedule jsonb DEFAULT '[[{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}]]'::jsonb NOT NULL,
+    delivery_schedule jsonb DEFAULT '[[{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}]]'::jsonb NOT NULL,
+    reopens_on date,
     CONSTRAINT store_config_alcohol_delivery_check CHECK (((num_nulls(alcohol_delivery_open, alcohol_delivery_close) = ANY (ARRAY[0, 2])) AND (alcohol_delivery_open <> alcohol_delivery_close))),
     CONSTRAINT store_config_alcohol_pickup_check CHECK (((num_nulls(alcohol_pickup_open, alcohol_pickup_close) = ANY (ARRAY[0, 2])) AND (alcohol_pickup_open <> alcohol_pickup_close))),
+    CONSTRAINT store_config_business_schedule_check CHECK (public.is_valid_schedule(business_schedule)),
     CONSTRAINT store_config_contact_email_check CHECK ((char_length(contact_email) <= 254)),
+    CONSTRAINT store_config_delivery_schedule_check CHECK (public.is_valid_schedule(delivery_schedule)),
     CONSTRAINT store_config_legal_address_check CHECK ((char_length(legal_address) <= 200)),
     CONSTRAINT store_config_legal_name_check CHECK ((char_length(legal_name) <= 160)),
+    CONSTRAINT store_config_reopens_on_check CHECK (((reopens_on IS NULL) OR (NOT is_app_active))),
     CONSTRAINT store_config_tax_id_check CHECK ((tax_id ~ '^[0-9]{11}$'::text))
 );
 
@@ -1209,6 +1310,27 @@ COMMENT ON COLUMN public.store_config.alcohol_pickup_open IS 'Horario para reser
 --
 
 COMMENT ON COLUMN public.store_config.alcohol_delivery_open IS 'Horario para reservar alcohol con delivery. Vacío = sin límite. Puede pasar la medianoche.';
+
+
+--
+-- Name: COLUMN store_config.business_schedule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.business_schedule IS 'Horario del local: 7 días desde el lunes, con 0 a 2 franjas {open, close}. Puede pasar la medianoche.';
+
+
+--
+-- Name: COLUMN store_config.delivery_schedule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.delivery_schedule IS 'Horario del delivery, con el mismo formato. Para reservar, el local también tiene que estar abierto.';
+
+
+--
+-- Name: COLUMN store_config.reopens_on; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.reopens_on IS 'Día en que la tienda desactivada vuelve sola (reopen_paused_store). Null = se activa a mano.';
 
 
 --
@@ -1844,6 +1966,23 @@ GRANT ALL ON FUNCTION public.is_admin() TO service_role;
 
 
 --
+-- Name: FUNCTION is_open_at(p_schedule jsonb, p_at timestamp without time zone); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.is_open_at(p_schedule jsonb, p_at timestamp without time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.is_open_at(p_schedule jsonb, p_at timestamp without time zone) TO service_role;
+
+
+--
+-- Name: FUNCTION is_valid_schedule(p_schedule jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.is_valid_schedule(p_schedule jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.is_valid_schedule(p_schedule jsonb) TO authenticated;
+GRANT ALL ON FUNCTION public.is_valid_schedule(p_schedule jsonb) TO service_role;
+
+
+--
 -- Name: FUNCTION is_within_hours(p_open time without time zone, p_close time without time zone, p_at time without time zone); Type: ACL; Schema: public; Owner: -
 --
 
@@ -1888,6 +2027,13 @@ GRANT ALL ON FUNCTION public.prevent_paid_order_delete() TO service_role;
 
 REVOKE ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.register_payment(p_order_id uuid, p_payment_id text, p_status text, p_amount numeric, p_detail text) TO service_role;
+
+
+--
+-- Name: FUNCTION reopen_paused_store(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.reopen_paused_store() FROM PUBLIC;
 
 
 --
@@ -2167,5 +2313,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict kNJ7HDXGhnycsawqXMq4IjIbLJ9lNj22dXhtzngdWXE9xFH4N5MHXQY9UrRBKTs
+\unrestrict VRqwto70lzeI5QPEVjm9fAkMgIrFiBaX318lUXNOrncLG9MnaEtM2bchuvH2oSy
 

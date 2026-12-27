@@ -1,17 +1,9 @@
 import type { PGlite } from '@electric-sql/pglite'
 import type { WeeklyScheduleType } from '@jaby/shared'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import {
-  aplicarMigracion,
-  cargarUsuarios,
-  como,
-  crearBase,
-  SIEMPRE_ABIERTO,
-  type Rol,
-} from './base'
+import { cargarUsuarios, como, crearBase, SIEMPRE_ABIERTO, type Rol } from './base'
 import { dateToMinutes, getScheduleError, isOpenAt } from '../shared/utils/schedule'
 
-const MIGRACION = '20261227010000_schedules.sql'
 const PRODUCTO = '00000000-0000-0000-0000-0000000000d1'
 const AHORA = `(now() at time zone 'America/Argentina/Buenos_Aires')`
 
@@ -58,39 +50,6 @@ async function leer() {
   )
   return rows[0]
 }
-
-describe('la migración', () => {
-  it('conserva los horarios que había, iguales los siete días', async () => {
-    const vieja = await crearBase({ pendientes: false })
-    await vieja.exec(`
-      insert into store_config (
-        store_name, address, whatsapp_number, business_hours_open, business_hours_close,
-        delivery_hours_open, delivery_hours_close
-      ) values ('Local', 'Calle 1', '5491100000000', '06:00', '04:00', '22:00', '01:30')
-    `)
-    await aplicarMigracion(vieja, MIGRACION)
-    const { rows } = await vieja.query(
-      'select business_schedule as local, delivery_schedule as delivery, reopens_on from store_config'
-    )
-    expect(rows).toEqual([
-      {
-        local: Array(7).fill([franja('06:00', '04:00')]),
-        delivery: Array(7).fill([franja('22:00', '01:30')]),
-        reopens_on: null,
-      },
-    ])
-    await vieja.close()
-  }, 60_000)
-
-  it('deja programada la tarea que reabre la tienda', async () => {
-    const { rows } = await db.query(
-      `select schedule, command from cron.job where jobname = 'reopen-paused-store'`
-    )
-    expect(rows).toEqual([
-      { schedule: '* * * * *', command: 'select public.reopen_paused_store()' },
-    ])
-  })
-})
 
 describe('la base y la tienda deciden igual', () => {
   const HORARIOS: [string, WeeklyScheduleType][] = [

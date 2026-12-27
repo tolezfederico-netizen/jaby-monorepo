@@ -6,16 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 4 y tareas 5.1 y 5.2 completas. Migraciones aplicadas; falta regenerar `supabase/schema.sql`.
+**27/12/2026:** etapas 0 a 4 y tareas 5.1 y 5.2 completas. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
 La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.3 (Opus, alto).
 
-Antes, dos restos de la 5.2:
-
-1. Regenerar `supabase/schema.sql` (el usuario corre `scripts/volcar-base.ps1`; Claude copia `schema-actual.sql`) y poner `20261227010000` en `ULTIMA_EN_SCHEMA`.
-2. Desde el 28/12/2026, una migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`: ya no se usan, pero una pestaña vieja de la tienda las necesita.
+Queda un resto de la 5.2: desde el 28/12/2026, una migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`: ya no se usan, pero una pestaña vieja de la tienda las necesita.
 
 Tarea 5.2 hecha el 27/12/2026 (commit `bf09a6f`, migración `20261227010000_schedules.sql` aplicada, sin cambios de funciones). Los horarios por día se cargan en Configuración (`components/ScheduleEditor.tsx`) y la pausa, en "Desactivar" del Dashboard (`components/PauseStoreModal.tsx`). El horario de alcohol sigue igual, uno para todos los días. Si a las 0 h del día de vuelta todavía corre el turno de la noche anterior, la tienda espera a que termine. En el celular, el encabezado de la tienda ya no dice la hora del delivery: no entraba. Claude la probó en local con datos simulados, en celular y escritorio, y después contra la base publicada, con el admin local y la tienda publicada: domingo cerrado para el local y para el delivery, y pausa hasta el día siguiente, vistos en vivo en la tienda y rechazados por `create-order`; después, la reserva #101 (delivery), cancelada sin avisar por WhatsApp. Horarios y tienda quedaron como estaban. **La vuelta automática no se vio en la base publicada:** la tarea corre cada minuto sin error y no reabre antes de tiempo, pero el día de vuelta en sí está probado solo en `pruebas-sql/horarios.test.ts`.
 
@@ -109,7 +106,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 ## Entorno
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
-- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_0857` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
+- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_0925` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: las últimas reservas, #81 a #101, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 20 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
