@@ -242,7 +242,7 @@ Grow: `planilla.ts`, `planillaExcel.ts`, `aplicar_planilla`, `cargar_planilla`.
 | 6.1 | Sacar el negocio del código            | Sonnet | medio    | Hecha     |
 | 6.2 | Pasar a Cloudflare Pages               | Opus   | alto     | Hecha     |
 | 6.3 | Vista previa al compartir              | Sonnet | medio    | Hecha     |
-| 6.4 | Guía de instalación y manual del dueño | Sonnet | medio    | Pendiente |
+| 6.4 | Guía de instalación y manual del dueño | Sonnet | medio    | Hecha     |
 | 6.5 | Versión animada al día                 | Sonnet | medio    | Pendiente |
 
 **6.1** Nombre, logo y textos desde `store_config`, usando `logo_url`, que ya existe. Los colores quedan en las variables de `index.css`; hay unos 315 colores escritos a mano, así que pasar solo los de marca. "Creado por Garel" se conserva. No renombrar las claves de `localStorage`: se perderían carritos y favoritos.

@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 5 completas. 6.1 y 6.2 hechas; 6.3 hecha.
+**27/12/2026:** etapas 0 a 5 completas. 6.1 a 6.4 hechas.
 
 ## Próximo paso
 
-La 6.4: guía de instalación y manual del dueño (Sonnet, medio).
+La 6.5: versión animada al día (Sonnet, medio).
+
+Tarea 6.4, 27/12/2026, sin migración ni funciones: [INSTALACION.md](INSTALACION.md) y [MANUAL-DUENO.md](MANUAL-DUENO.md) (sin capturas). Las migraciones no arrancan de cero, así que se sumó `scripts/armar-base-nueva.mjs`, que junta `schema.sql` con lo que queda fuera de `public` en un SQL para el SQL Editor. Quita antes los permisos por defecto de un proyecto nuevo: sin eso, `anon` quedaba con permisos de más (lo controla `pruebas-sql/instalacion.test.ts`). **No se probó en un proyecto de Supabase real.** Sin verificar: si una restauración de backup en un proyecto nuevo (BACKUPS.md) queda con esos mismos permisos de más; la prueba de restauración solo cuenta filas.
 
 Tarea 6.3, 27/12/2026, solo tienda, sin migración ni funciones: `client/public/_worker.js` escribe título, descripción e imagen en el HTML (`_routes.json` deja los archivos de `assets/` afuera), y cada producto tiene su ficha en `/producto/:id` (`components/ProductSheet.tsx`); "Compartir" manda ese enlace. En Vercel no hay vista previa. Claude la probó en la tienda local, en celular y escritorio; el worker, con tests y corrido en el navegador contra la base publicada. Publicada en el commit `c9d38db`: en `antojosexpress.pages.dev` se comprobaron las etiquetas de un producto y que siguen los headers de seguridad. El usuario pegó en WhatsApp el enlace de la tienda y el de Blue Label: las dos vistas previas salieron con imagen (logo y foto, en WebP).
 

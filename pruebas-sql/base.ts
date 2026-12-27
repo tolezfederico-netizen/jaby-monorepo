@@ -42,7 +42,7 @@ const migraciones = Object.entries(
 
 // Lo mínimo de Supabase que usan el esquema y las migraciones. auth.role() y auth.uid() leen el
 // token, como en Supabase.
-const SUPABASE = `
+export const SUPABASE = `
 create role anon;
 create role authenticated;
 create role service_role bypassrls;
