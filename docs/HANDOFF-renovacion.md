@@ -6,20 +6,14 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 4 completas. La 5.1 está programada y publicada en la tienda y el admin; falta desplegar `create-order` y aplicar su migración.
+**27/12/2026:** etapas 0 a 4 completas. La 5.1 está hecha y publicada; falta regenerar `supabase/schema.sql`.
 
 ## Próximo paso
 
-Terminar la 5.1, **en este orden** (si la migración va antes, la tienda no puede reservar nada que pida la edad):
+1. Usuario: regenerar `supabase/schema.sql`. Claude: poner `20261227000000` en `ULTIMA_EN_SCHEMA` (`pruebas-sql/base.ts`).
+2. La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.2.
 
-1. Usuario: `npx supabase functions deploy create-order`.
-2. Usuario: `npx supabase db push` (`20261227000000_alcohol.sql`). Hasta entonces, guardar la marca o el horario en el admin da error.
-3. Claude: verificar la base, marcar las 7 categorías en el admin y probar una reserva de verdad.
-4. Usuario: regenerar `schema.sql`. Claude: actualizar `ULTIMA_EN_SCHEMA`.
-
-Después, la 5.2 o la que más pese para el próximo cliente.
-
-Tarea 5.1 programada el 27/12/2026. `categories.age_restriction` (ninguna, alcohol, otros +18; null = sin definir, pide la edad igual), horario de alcohol para retiro y delivery en Configuración, y `create_order` valida las dos cosas. Los cigarrillos no estaban en el plan: con una marca solo de alcohol iban a dejar de pedir la edad. La hora que cuenta es la de la reserva; con pago online, también la de 15 minutos después. El dueño cambia a mano el horario de verano. Claude la probó en la tienda y el admin locales, en celular y escritorio, con categorías, horarios y escrituras simulados: ninguna llegó a la base. Sin probar en el navegador: "Agregar todos" de favoritos y repetir la última reserva con alcohol fuera de hora.
+Tarea 5.1 hecha el 27/12/2026 (commit `9dd4269`, migración `20261227000000_alcohol.sql` aplicada y `create-order` desplegada). `categories.age_restriction` (ninguna, alcohol, otros +18; null = sin definir, pide la edad igual), horario de alcohol para retiro y delivery en Configuración, y `create_order` valida las dos cosas. Los cigarrillos no estaban en el plan: con una marca solo de alcohol iban a dejar de pedir la edad. La hora que cuenta es la de la reserva; con pago online, también la de 15 minutos después. El dueño cambia a mano el horario de verano. Claude la probó en local, en celular y escritorio, con datos simulados, y después en la tienda publicada: la #99 (sin alcohol) no pidió la edad; el servidor rechazó cerveza sin la declaración y fuera de hora, en retiro y delivery; la #100 (cerveza) entró. También favoritos y "Repetir reserva" fuera de hora. Las dos reservas quedaron canceladas sin avisar por WhatsApp, y el horario de alcohol quedó vacío. Las 7 categorías quedaron marcadas. El rechazo del pago online cerca del cierre está probado solo en los tests y con datos simulados.
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece.
 

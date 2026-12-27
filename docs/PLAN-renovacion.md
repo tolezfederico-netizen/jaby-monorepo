@@ -187,17 +187,17 @@ Grow: `2026-12-02-arrepentimiento.sql`, `client/src/utils/ventaADistancia.ts`, `
 
 Cada tarea es independiente.
 
-| #   | Tarea                                                     | Modelo | Esfuerzo | Estado     |
-| --- | --------------------------------------------------------- | ------ | -------- | ---------- |
-| 5.1 | "+18" solo cuando corresponde                             | Opus   | alto     | Programada |
-| 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Pendiente  |
-| 5.3 | Stock numérico opcional                                   | Opus   | alto     | Pendiente  |
-| 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Pendiente  |
-| 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente  |
-| 5.6 | Reportes                                                  | Opus   | alto     | Pendiente  |
-| 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente  |
+| #   | Tarea                                                     | Modelo | Esfuerzo | Estado             |
+| --- | --------------------------------------------------------- | ------ | -------- | ------------------ |
+| 5.1 | "+18" solo cuando corresponde                             | Opus   | alto     | Hecha (27/12/2026) |
+| 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Pendiente          |
+| 5.3 | Stock numérico opcional                                   | Opus   | alto     | Pendiente          |
+| 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Pendiente          |
+| 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente          |
+| 5.6 | Reportes                                                  | Opus   | alto     | Pendiente          |
+| 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
 
-**5.1** Programada el 27/12/2026: falta desplegar `create-order` y aplicar la migración, en ese orden. Cambió respecto de lo que sigue: la marca tiene tres valores (ninguna, alcohol, otros +18 como cigarrillos) y la leyenda queda en el pie si la tienda vende alcohol.
+**5.1** Hecha el 27/12/2026. Cambió respecto de lo que sigue: la marca tiene tres valores (ninguna, alcohol, otros +18 como cigarrillos) y la leyenda queda en el pie si la tienda vende alcohol.
 
 Marca "Bebidas alcohólicas" en la categoría. La casilla y la leyenda aparecen solo si hay alguna en el carrito, y lo valida también el servidor. Franja horaria de venta de alcohol opcional, que carga el dueño: cambia según la jurisdicción y hay que confirmarla. Lo leído en la 4.1 (CONSULTA-LEGAL.md): la entrega a domicilio puede tener su propio horario, en la provincia de Buenos Aires cambia entre verano e invierno, y en CABA los kioscos no pueden vender alcohol.
 Cuidado: la migración no puede adivinar qué categorías son. Hasta que el dueño las marque, se sigue pidiendo siempre.
