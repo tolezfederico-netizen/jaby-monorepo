@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict VRqwto70lzeI5QPEVjm9fAkMgIrFiBaX318lUXNOrncLG9MnaEtM2bchuvH2oSy
+\restrict JA72dyKyHuHLBrimx1vYDNB8Q3HUaf5MLmMxUnOrXSHmdCb2JlY47tMeo9t9l7Q
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -31,6 +31,68 @@ CREATE SCHEMA public;
 --
 
 COMMENT ON SCHEMA public IS 'standard public schema';
+
+
+--
+-- Name: adjust_stock(uuid, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.adjust_stock(p_product_id uuid, p_delta integer, p_reason text DEFAULT 'adjustment'::text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_stock integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar el stock' using errcode = 'insufficient_privilege';
+  end if;
+  if p_reason is null or p_reason not in ('adjustment', 'counter_sale') then
+    raise exception 'El motivo no es válido';
+  end if;
+  if p_delta is null or p_delta = 0 or (p_reason = 'counter_sale' and p_delta > 0) then
+    raise exception 'La cantidad no es válida';
+  end if;
+
+  select stock into v_stock from public.products where id = p_product_id for update;
+  if not found then
+    raise exception 'El producto ya no existe';
+  end if;
+  if v_stock is null then
+    raise exception 'Este producto no tiene control de stock';
+  end if;
+  if v_stock + p_delta < 0 then
+    raise exception 'No alcanza: el stock es de %', v_stock;
+  end if;
+  if v_stock::bigint + p_delta > 99999 then
+    raise exception 'El stock puede ser de hasta 99.999 unidades';
+  end if;
+
+  update public.products set stock = v_stock + p_delta where id = p_product_id;
+  insert into public.stock_movements (product_id, delta, stock, reason)
+  values (p_product_id, p_delta, v_stock + p_delta, p_reason);
+
+  return v_stock + p_delta;
+end;
+$$;
+
+
+--
+-- Name: adjusted_price(numeric, numeric, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.adjusted_price(p_price numeric, p_percentage numeric, p_rounding integer) RETURNS numeric
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select case
+    when p_percentage > 0 then greatest(p_price, rounded.price)
+    else least(p_price, rounded.price)
+  end
+  from (
+    select round(p_price * (100 + p_percentage) / (100 * p_rounding)) * p_rounding as price
+  ) rounded
+$$;
 
 
 --
@@ -117,6 +179,28 @@ $$;
 
 
 --
+-- Name: brand_key(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.brand_key(p_brand text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select coalesce(
+    nullif(
+      regexp_replace(
+        lower(translate(p_brand, 'áàäâÁÀÄÂéèëêÉÈËÊíìïîÍÌÏÎóòöôÓÒÖÔúùüûÚÙÜÛçÇÑ',
+                                 'aaaaaaaaeeeeeeeeiiiiiiiioooooooouuuuuuuuccñ')),
+        '[^a-z0-9ñ]+', '', 'g'
+      ),
+      ''
+    ),
+    lower(p_brand) -- solo signos u otro alfabeto
+  )
+$$;
+
+
+--
 -- Name: cancel_expired_payments(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -127,6 +211,83 @@ CREATE FUNCTION public.cancel_expired_payments() RETURNS void
   update public.orders set status = 'cancelled'
   where status = 'pending_payment' and payment_expires_at < now() - interval '5 minutes';
 $$;
+
+
+--
+-- Name: change_prices(jsonb, numeric, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.change_prices(p_items jsonb, p_percentage numeric, p_rounding integer, p_scope text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare
+  v_change_id uuid;
+  v_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar los precios'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'Elegí al menos un producto. No se cambió nada.';
+  end if;
+  if coalesce(p_percentage, 0) = 0 or p_percentage not between -90 and 500
+    or p_percentage <> round(p_percentage, 2)
+  then
+    raise exception 'El porcentaje no es válido: se puede subir hasta 500%% o bajar hasta 90%%.';
+  end if;
+  if p_rounding is null or p_rounding not in (1, 10, 50, 100) then
+    raise exception 'El redondeo no es válido';
+  end if;
+
+  -- Se toman antes de leer, siempre en el mismo orden: el precio de antes que se guarda es el real
+  perform 1 from public.products
+  where id in (select i.id from jsonb_to_recordset(p_items) as i (id uuid))
+  order by id
+  for no key update;
+
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_items) as i (id uuid, price numeric)
+    left join public.products p on p.id = i.id
+    where p.price is distinct from i.price or p.price is null
+  ) then
+    raise exception 'Algún precio cambió desde que abriste la pantalla. No se cambió nada: revisá la vista previa y probá de nuevo.';
+  end if;
+
+  insert into public.price_changes (scope, percentage, rounding)
+  values (p_scope, p_percentage, p_rounding)
+  returning id into v_change_id;
+
+  insert into public.price_change_items (change_id, product_id, old_price, new_price)
+  select v_change_id, c.id, c.price, c.new_price
+  from (
+    select p.id, p.price, public.adjusted_price(p.price, p_percentage, p_rounding) as new_price
+    from public.products p
+    where p.id in (select i.id from jsonb_to_recordset(p_items) as i (id uuid))
+  ) c
+  where c.new_price <> c.price;
+  get diagnostics v_count = row_count;
+
+  if v_count = 0 then
+    raise exception 'Con ese porcentaje y ese redondeo no cambia ningún precio';
+  end if;
+  if exists (
+    select 1 from public.price_change_items where change_id = v_change_id and new_price <= 0
+  ) then
+    raise exception 'Algún precio quedaría en $0. No se cambió nada: bajá menos o usá un redondeo más chico.';
+  end if;
+
+  update public.products p set price = i.new_price
+  from public.price_change_items i
+  where i.change_id = v_change_id and p.id = i.product_id;
+
+  update public.price_changes set product_count = v_count where id = v_change_id;
+
+  return v_count;
+end;
+$_$;
 
 
 --
@@ -179,6 +340,8 @@ declare
   v_order_id uuid;
   v_public_token uuid;
   v_order_number integer;
+  v_stock integer;
+  v_movements jsonb := '[]'::jsonb;
 begin
   if coalesce(v_phone, '') = '' then
     raise exception 'Ingresá tu WhatsApp para reservar';
@@ -358,6 +521,36 @@ begin
     v_payment_expires_at := now() + interval '15 minutes';
   end if;
 
+  -- Stock: solo lo que se controla. La fila queda tomada hasta el final, así dos reservas simultáneas no
+  -- se llevan la misma unidad. Siempre en el mismo orden, para que no se traben entre sí, y sumando las
+  -- cantidades, por si un producto viene repetido.
+  for v_item in
+    select i.product_id, min(i.product_name) as name, sum(i.quantity)::integer as quantity
+    from jsonb_to_recordset(v_items) as i (product_id uuid, product_name text, quantity integer)
+    group by i.product_id
+    order by i.product_id
+  loop
+    select stock into v_stock from public.products
+    where id = v_item.product_id and stock is not null
+    for update;
+    continue when not found;
+
+    if v_stock = 0 then
+      raise exception 'El producto "%" está agotado', v_item.name;
+    elsif v_stock = 1 and v_item.quantity > 1 then
+      raise exception 'Queda 1 unidad de "%". Cambiá la cantidad para seguir.', v_item.name;
+    elsif v_stock < v_item.quantity then
+      raise exception 'Quedan % unidades de "%". Cambiá la cantidad para seguir.', v_stock, v_item.name;
+    end if;
+
+    update public.products set stock = v_stock - v_item.quantity where id = v_item.product_id;
+    v_movements := v_movements || jsonb_build_object(
+      'product_id', v_item.product_id,
+      'delta', -v_item.quantity,
+      'stock', v_stock - v_item.quantity
+    );
+  end loop;
+
   -- El número se pide recién acá: una reserva rechazada no saltea ninguno
   v_order_number := public.next_order_number();
 
@@ -383,6 +576,10 @@ begin
   from jsonb_to_recordset(v_items) as i (
     product_id uuid, product_name text, quantity integer, unit_price numeric, subtotal numeric
   );
+
+  insert into public.stock_movements (product_id, delta, stock, reason, order_id)
+  select m.product_id, m.delta, m.stock, 'order', v_order_id
+  from jsonb_to_recordset(v_movements) as m (product_id uuid, delta integer, stock integer);
 
   -- Si el cliente ya existe no se pisa el nombre: el teléfono no prueba que quien reserva sea el
   -- titular. El consentimiento solo se registra cuando se da; nunca se revoca solo.
@@ -579,6 +776,36 @@ $$;
 
 
 --
+-- Name: normalize_brand(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.normalize_brand() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  new.brand := nullif(btrim(regexp_replace(new.brand, '\s+', ' ', 'g')), '');
+
+  if new.brand is not null then
+    -- Alcanza con encontrar uno: los de una misma marca ya están escritos igual
+    new.brand := coalesce(
+      (
+        select p.brand from public.products p
+        where p.brand is not null
+          and public.brand_key(p.brand) = public.brand_key(new.brand)
+          and p.id <> new.id
+        limit 1
+      ),
+      new.brand
+    );
+  end if;
+
+  return new;
+end;
+$$;
+
+
+--
 -- Name: notify_new_orders(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -642,6 +869,27 @@ begin
     raise exception 'Esta reserva tiene un pago registrado y no se puede eliminar. Podés archivarla.';
   end if;
   return old;
+end;
+$$;
+
+
+--
+-- Name: protect_stock(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.protect_stock() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if current_user in ('anon', 'authenticated')
+    and new.stock is distinct from (case when tg_op = 'UPDATE' then old.stock end)
+  then
+    raise exception 'El stock se cambia con adjust_stock o set_stock'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  return new;
 end;
 $$;
 
@@ -829,22 +1077,136 @@ $_$;
 
 
 --
+-- Name: restore_order_stock(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.restore_order_stock() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_movement record;
+  v_stock integer;
+begin
+  for v_movement in
+    select product_id, -sum(delta)::integer as quantity
+    from public.stock_movements
+    where order_id = new.id
+    group by product_id
+    having sum(delta) < 0
+    order by product_id
+  loop
+    -- El tope de la columna no puede impedir una cancelación
+    update public.products set stock = least(stock + v_movement.quantity, 99999)
+    where id = v_movement.product_id and stock is not null
+    returning stock into v_stock;
+
+    if found then
+      insert into public.stock_movements (product_id, delta, stock, reason, order_id)
+      values (v_movement.product_id, v_movement.quantity, v_stock, 'cancellation', new.id);
+    end if;
+  end loop;
+
+  return null;
+end;
+$$;
+
+
+--
+-- Name: set_products_brand(uuid[], text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_products_brand(p_product_ids uuid[], p_brand text) RETURNS text
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_brand text := btrim(regexp_replace(p_brand, '\s+', ' ', 'g'));
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar las marcas'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if coalesce(cardinality(p_product_ids), 0) = 0 then
+    raise exception 'Elegí al menos un producto';
+  end if;
+  if v_brand = '' then
+    raise exception 'Escribí la marca';
+  end if;
+  if char_length(v_brand) > 40 then
+    raise exception 'La marca puede tener hasta 40 caracteres';
+  end if;
+
+  -- Primero se quita: así, si van todos los de una marca, se puede corregir cómo está escrita. Si no,
+  -- el trigger encontraría la forma vieja en los que faltan cambiar y la volvería a poner.
+  update public.products set brand = null
+  where id = any (p_product_ids) and brand is not null;
+
+  if v_brand is null then
+    return null;
+  end if;
+
+  update public.products set brand = v_brand where id = any (p_product_ids);
+  if not found then
+    raise exception 'Esos productos ya no existen';
+  end if;
+
+  return (select brand from public.products where id = any (p_product_ids) limit 1);
+end;
+$$;
+
+
+--
 -- Name: set_products_out_of_stock_since(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.set_products_out_of_stock_since() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO ''
     AS $$
+declare
+  v_was_out boolean := old.is_out_of_stock or coalesce(old.stock = 0, false);
+  v_is_out boolean := new.is_out_of_stock or coalesce(new.stock = 0, false);
 begin
-  if old.is_out_of_stock is distinct from new.is_out_of_stock then
-    if new.is_out_of_stock then
-      new.out_of_stock_since := now();
-    else
-      new.out_of_stock_since := null;
-    end if;
+  if v_was_out is distinct from v_is_out then
+    new.out_of_stock_since := case when v_is_out then now() end;
   end if;
 
   return new;
+end;
+$$;
+
+
+--
+-- Name: set_stock(uuid, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_stock(p_product_id uuid, p_stock integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_stock integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar el stock' using errcode = 'insufficient_privilege';
+  end if;
+  if p_stock not between 0 and 99999 then
+    raise exception 'El stock tiene que ser un número de 0 a 99.999';
+  end if;
+
+  select stock into v_stock from public.products where id = p_product_id for update;
+  if not found then
+    raise exception 'El producto ya no existe';
+  end if;
+
+  if v_stock is distinct from p_stock then
+    update public.products set stock = p_stock where id = p_product_id;
+    insert into public.stock_movements (product_id, delta, stock, reason)
+    values (p_product_id, coalesce(p_stock, 0) - coalesce(v_stock, 0), p_stock, 'adjustment');
+  end if;
+
+  return p_stock;
 end;
 $$;
 
@@ -859,6 +1221,56 @@ CREATE FUNCTION public.set_updated_at() RETURNS trigger
 begin
   new.updated_at = now();
   return new;
+end;
+$$;
+
+
+--
+-- Name: undo_price_change(uuid, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_undone_at timestamptz;
+  v_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar los precios'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  select undone_at into v_undone_at from public.price_changes where id = p_change_id for update;
+  if not found then
+    raise exception 'Ese cambio de precios ya no existe';
+  end if;
+  if v_undone_at is not null then
+    raise exception 'Ese cambio de precios ya se deshizo';
+  end if;
+
+  perform 1 from public.products
+  where id in (select product_id from public.price_change_items where change_id = p_change_id)
+  order by id
+  for no key update;
+
+  update public.products p set price = i.old_price
+  from public.price_change_items i
+  where i.change_id = p_change_id and p.id = i.product_id and p.price = i.new_price;
+  get diagnostics v_count = row_count;
+
+  if v_count = 0 then
+    raise exception 'Esos precios se cambiaron después: no hay nada para deshacer';
+  end if;
+  if v_count is distinct from p_expected then
+    raise exception 'Algún precio cambió desde que abriste la pantalla. No se deshizo nada: revisalo y probá de nuevo.';
+  end if;
+
+  update public.price_changes set undone_at = now(), restored_count = v_count
+  where id = p_change_id;
+
+  return v_count;
 end;
 $$;
 
@@ -1203,6 +1615,49 @@ CREATE VIEW public.payments_to_review WITH (security_invoker='true') AS
 
 
 --
+-- Name: price_change_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.price_change_items (
+    change_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    old_price numeric(10,2) NOT NULL,
+    new_price numeric(10,2) NOT NULL
+);
+
+
+--
+-- Name: price_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.price_changes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    scope text NOT NULL,
+    percentage numeric(5,2) NOT NULL,
+    rounding integer NOT NULL,
+    product_count integer DEFAULT 0 NOT NULL,
+    undone_at timestamp with time zone,
+    restored_count integer,
+    CONSTRAINT price_changes_scope_check CHECK (((char_length(scope) >= 1) AND (char_length(scope) <= 200)))
+);
+
+
+--
+-- Name: COLUMN price_changes.scope; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.price_changes.scope IS 'A qué se aplicó, para mostrarlo: "Coca-Cola", "Cervezas" o "8 productos elegidos".';
+
+
+--
+-- Name: COLUMN price_changes.product_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.price_changes.product_count IS 'Cuántos precios cambió. Si después se elimina un producto, su renglón se borra y este número no.';
+
+
+--
 -- Name: products; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1217,8 +1672,49 @@ CREATE TABLE public.products (
     is_featured boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     is_out_of_stock boolean DEFAULT false NOT NULL,
-    out_of_stock_since timestamp with time zone
+    out_of_stock_since timestamp with time zone,
+    stock integer,
+    brand text,
+    CONSTRAINT products_brand_check CHECK (((char_length(brand) >= 1) AND (char_length(brand) <= 40))),
+    CONSTRAINT products_stock_check CHECK (((stock >= 0) AND (stock <= 99999)))
 );
+
+
+--
+-- Name: COLUMN products.stock; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.stock IS 'Unidades para vender. Null = no se controla. En 0 la tienda lo muestra agotado, sin tocar is_out_of_stock.';
+
+
+--
+-- Name: COLUMN products.brand; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.brand IS 'Marca, opcional. La escribe siempre igual el trigger products_normalize_brand. La lee cualquiera.';
+
+
+--
+-- Name: stock_movements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.stock_movements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    delta integer NOT NULL,
+    stock integer,
+    reason text NOT NULL,
+    order_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT stock_movements_reason_check CHECK ((reason = ANY (ARRAY['order'::text, 'cancellation'::text, 'adjustment'::text, 'counter_sale'::text])))
+);
+
+
+--
+-- Name: COLUMN stock_movements.stock; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.stock_movements.stock IS 'Cómo quedó el stock. Null = se dejó de controlar.';
 
 
 --
@@ -1230,11 +1726,7 @@ CREATE TABLE public.store_config (
     store_name text NOT NULL,
     address text NOT NULL,
     whatsapp_number text NOT NULL,
-    business_hours_open time without time zone DEFAULT '10:00:00'::time without time zone NOT NULL,
-    business_hours_close time without time zone DEFAULT '23:00:00'::time without time zone NOT NULL,
     delivery_enabled boolean DEFAULT false NOT NULL,
-    delivery_hours_open time without time zone DEFAULT '18:00:00'::time without time zone NOT NULL,
-    delivery_hours_close time without time zone DEFAULT '23:00:00'::time without time zone NOT NULL,
     delivery_cost numeric(10,2) DEFAULT 0 NOT NULL,
     delivery_minimum_order numeric(10,2) DEFAULT 0 NOT NULL,
     delivery_coverage_zones text[] DEFAULT '{}'::text[] NOT NULL,
@@ -1258,6 +1750,7 @@ CREATE TABLE public.store_config (
     business_schedule jsonb DEFAULT '[[{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}], [{"open": "10:00", "close": "23:00"}]]'::jsonb NOT NULL,
     delivery_schedule jsonb DEFAULT '[[{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}]]'::jsonb NOT NULL,
     reopens_on date,
+    low_stock_threshold integer DEFAULT 3 NOT NULL,
     CONSTRAINT store_config_alcohol_delivery_check CHECK (((num_nulls(alcohol_delivery_open, alcohol_delivery_close) = ANY (ARRAY[0, 2])) AND (alcohol_delivery_open <> alcohol_delivery_close))),
     CONSTRAINT store_config_alcohol_pickup_check CHECK (((num_nulls(alcohol_pickup_open, alcohol_pickup_close) = ANY (ARRAY[0, 2])) AND (alcohol_pickup_open <> alcohol_pickup_close))),
     CONSTRAINT store_config_business_schedule_check CHECK (public.is_valid_schedule(business_schedule)),
@@ -1265,6 +1758,7 @@ CREATE TABLE public.store_config (
     CONSTRAINT store_config_delivery_schedule_check CHECK (public.is_valid_schedule(delivery_schedule)),
     CONSTRAINT store_config_legal_address_check CHECK ((char_length(legal_address) <= 200)),
     CONSTRAINT store_config_legal_name_check CHECK ((char_length(legal_name) <= 160)),
+    CONSTRAINT store_config_low_stock_threshold_check CHECK (((low_stock_threshold >= 1) AND (low_stock_threshold <= 99))),
     CONSTRAINT store_config_reopens_on_check CHECK (((reopens_on IS NULL) OR (NOT is_app_active))),
     CONSTRAINT store_config_tax_id_check CHECK ((tax_id ~ '^[0-9]{11}$'::text))
 );
@@ -1331,6 +1825,13 @@ COMMENT ON COLUMN public.store_config.delivery_schedule IS 'Horario del delivery
 --
 
 COMMENT ON COLUMN public.store_config.reopens_on IS 'Día en que la tienda desactivada vuelve sola (reopen_paused_store). Null = se activa a mano.';
+
+
+--
+-- Name: COLUMN store_config.low_stock_threshold; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.low_stock_threshold IS 'Con este stock o menos, la tienda muestra "Últimas N unidades" y el admin avisa stock bajo.';
 
 
 --
@@ -1494,11 +1995,35 @@ ALTER TABLE ONLY public.payment_events
 
 
 --
+-- Name: price_change_items price_change_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_change_items
+    ADD CONSTRAINT price_change_items_pkey PRIMARY KEY (change_id, product_id);
+
+
+--
+-- Name: price_changes price_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_changes
+    ADD CONSTRAINT price_changes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: stock_movements stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_pkey PRIMARY KEY (id);
 
 
 --
@@ -1554,6 +2079,41 @@ CREATE INDEX payment_events_order_id_idx ON public.payment_events USING btree (o
 
 
 --
+-- Name: price_change_items_product_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX price_change_items_product_id_idx ON public.price_change_items USING btree (product_id);
+
+
+--
+-- Name: price_changes_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX price_changes_created_at_idx ON public.price_changes USING btree (created_at DESC);
+
+
+--
+-- Name: products_brand_key_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX products_brand_key_idx ON public.products USING btree (public.brand_key(brand)) WHERE (brand IS NOT NULL);
+
+
+--
+-- Name: stock_movements_order_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX stock_movements_order_id_idx ON public.stock_movements USING btree (order_id) WHERE (order_id IS NOT NULL);
+
+
+--
+-- Name: stock_movements_product_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX stock_movements_product_id_idx ON public.stock_movements USING btree (product_id, created_at DESC);
+
+
+--
 -- Name: store_config_single_row; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1582,10 +2142,31 @@ CREATE TRIGGER orders_prevent_paid_delete BEFORE DELETE ON public.orders FOR EAC
 
 
 --
+-- Name: orders orders_restore_stock; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER orders_restore_stock AFTER UPDATE OF status ON public.orders FOR EACH ROW WHEN (((new.status = 'cancelled'::text) AND (old.status IS DISTINCT FROM 'cancelled'::text))) EXECUTE FUNCTION public.restore_order_stock();
+
+
+--
 -- Name: orders orders_validate_status; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER orders_validate_status BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.validate_order_status();
+
+
+--
+-- Name: products products_normalize_brand; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER products_normalize_brand BEFORE INSERT OR UPDATE OF brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.normalize_brand();
+
+
+--
+-- Name: products products_protect_stock; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER products_protect_stock BEFORE INSERT OR UPDATE OF stock ON public.products FOR EACH ROW EXECUTE FUNCTION public.protect_stock();
 
 
 --
@@ -1644,11 +2225,43 @@ ALTER TABLE ONLY public.payment_events
 
 
 --
+-- Name: price_change_items price_change_items_change_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_change_items
+    ADD CONSTRAINT price_change_items_change_id_fkey FOREIGN KEY (change_id) REFERENCES public.price_changes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: price_change_items price_change_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_change_items
+    ADD CONSTRAINT price_change_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
 -- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: stock_movements stock_movements_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
+
+
+--
+-- Name: stock_movements stock_movements_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_movements
+    ADD CONSTRAINT stock_movements_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 
 
 --
@@ -1838,6 +2451,32 @@ CREATE POLICY payment_events_admin_update ON public.payment_events FOR UPDATE TO
 
 
 --
+-- Name: price_change_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.price_change_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: price_change_items price_change_items_admin_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY price_change_items_admin_read ON public.price_change_items FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+--
+-- Name: price_changes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.price_changes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: price_changes price_changes_admin_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY price_changes_admin_read ON public.price_changes FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+--
 -- Name: products; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -1855,6 +2494,19 @@ CREATE POLICY products_admin_write ON public.products TO authenticated USING (( 
 --
 
 CREATE POLICY products_public_read ON public.products FOR SELECT USING (true);
+
+
+--
+-- Name: stock_movements; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: stock_movements stock_movements_admin_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY stock_movements_admin_read ON public.stock_movements FOR SELECT TO authenticated USING (( SELECT public.is_admin() AS is_admin));
 
 
 --
@@ -1915,6 +2567,21 @@ GRANT USAGE ON SCHEMA public TO service_role;
 
 
 --
+-- Name: FUNCTION adjust_stock(p_product_id uuid, p_delta integer, p_reason text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.adjust_stock(p_product_id uuid, p_delta integer, p_reason text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.adjust_stock(p_product_id uuid, p_delta integer, p_reason text) TO authenticated;
+
+
+--
+-- Name: FUNCTION adjusted_price(p_price numeric, p_percentage numeric, p_rounding integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.adjusted_price(p_price numeric, p_percentage numeric, p_rounding integer) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION anonymize_customer(p_customer_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -1924,10 +2591,27 @@ GRANT ALL ON FUNCTION public.anonymize_customer(p_customer_id uuid) TO service_r
 
 
 --
+-- Name: FUNCTION brand_key(p_brand text); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION public.brand_key(p_brand text) TO anon;
+GRANT ALL ON FUNCTION public.brand_key(p_brand text) TO authenticated;
+GRANT ALL ON FUNCTION public.brand_key(p_brand text) TO service_role;
+
+
+--
 -- Name: FUNCTION cancel_expired_payments(); Type: ACL; Schema: public; Owner: -
 --
 
 REVOKE ALL ON FUNCTION public.cancel_expired_payments() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION change_prices(p_items jsonb, p_percentage numeric, p_rounding integer, p_scope text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.change_prices(p_items jsonb, p_percentage numeric, p_rounding integer, p_scope text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.change_prices(p_items jsonb, p_percentage numeric, p_rounding integer, p_scope text) TO authenticated;
 
 
 --
@@ -1999,6 +2683,14 @@ GRANT ALL ON FUNCTION public.next_order_number() TO service_role;
 
 
 --
+-- Name: FUNCTION normalize_brand(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.normalize_brand() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.normalize_brand() TO service_role;
+
+
+--
 -- Name: FUNCTION notify_new_orders(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2019,6 +2711,14 @@ GRANT ALL ON FUNCTION public.orders_to_notify() TO service_role;
 
 REVOKE ALL ON FUNCTION public.prevent_paid_order_delete() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.prevent_paid_order_delete() TO service_role;
+
+
+--
+-- Name: FUNCTION protect_stock(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.protect_stock() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.protect_stock() TO service_role;
 
 
 --
@@ -2047,6 +2747,22 @@ GRANT ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_ord
 
 
 --
+-- Name: FUNCTION restore_order_stock(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.restore_order_stock() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.restore_order_stock() TO service_role;
+
+
+--
+-- Name: FUNCTION set_products_brand(p_product_ids uuid[], p_brand text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.set_products_brand(p_product_ids uuid[], p_brand text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_products_brand(p_product_ids uuid[], p_brand text) TO authenticated;
+
+
+--
 -- Name: FUNCTION set_products_out_of_stock_since(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2056,12 +2772,28 @@ GRANT ALL ON FUNCTION public.set_products_out_of_stock_since() TO service_role;
 
 
 --
+-- Name: FUNCTION set_stock(p_product_id uuid, p_stock integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.set_stock(p_product_id uuid, p_stock integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_stock(p_product_id uuid, p_stock integer) TO authenticated;
+
+
+--
 -- Name: FUNCTION set_updated_at(); Type: ACL; Schema: public; Owner: -
 --
 
 GRANT ALL ON FUNCTION public.set_updated_at() TO anon;
 GRANT ALL ON FUNCTION public.set_updated_at() TO authenticated;
 GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
+
+
+--
+-- Name: FUNCTION undo_price_change(p_change_id uuid, p_expected integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) TO authenticated;
 
 
 --
@@ -2217,12 +2949,36 @@ GRANT SELECT ON TABLE public.payments_to_review TO authenticated;
 
 
 --
+-- Name: TABLE price_change_items; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.price_change_items TO service_role;
+GRANT SELECT ON TABLE public.price_change_items TO authenticated;
+
+
+--
+-- Name: TABLE price_changes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.price_changes TO service_role;
+GRANT SELECT ON TABLE public.price_changes TO authenticated;
+
+
+--
 -- Name: TABLE products; Type: ACL; Schema: public; Owner: -
 --
 
 GRANT ALL ON TABLE public.products TO anon;
 GRANT ALL ON TABLE public.products TO authenticated;
 GRANT ALL ON TABLE public.products TO service_role;
+
+
+--
+-- Name: TABLE stock_movements; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.stock_movements TO service_role;
+GRANT SELECT ON TABLE public.stock_movements TO authenticated;
 
 
 --
@@ -2313,5 +3069,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict VRqwto70lzeI5QPEVjm9fAkMgIrFiBaX318lUXNOrncLG9MnaEtM2bchuvH2oSy
+\unrestrict JA72dyKyHuHLBrimx1vYDNB8Q3HUaf5MLmMxUnOrXSHmdCb2JlY47tMeo9t9l7Q
 
