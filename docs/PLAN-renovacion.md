@@ -193,7 +193,7 @@ Cada tarea es independiente.
 | 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Hecha (27/12/2026) |
 | 5.3 | Stock numérico opcional                                   | Opus   | alto     | Hecha (27/12/2026) |
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Hecha (27/12/2026) |
-| 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente          |
+| 5.5 | Catálogo rápido                                           | Sonnet | medio    | Hecha (27/12/2026) |
 | 5.6 | Reportes                                                  | Opus   | alto     | Pendiente          |
 | 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
 
