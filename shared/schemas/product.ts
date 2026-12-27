@@ -20,8 +20,9 @@ export const ProductSchema = z.object({
 
 export const ProductCreateSchema = z.object({
   name: z.string(),
-  description: z.string().optional(),
-  price: z.number().optional(),
+  // Null los borra; sin la clave, al editar quedan como estaban
+  description: z.string().nullable().optional(),
+  price: z.number().nullable().optional(),
   category_id: z.string().uuid(),
   // Null la quita. La base la guarda escrita como en los otros productos de la misma marca
   brand: z.string().nullable().optional(),

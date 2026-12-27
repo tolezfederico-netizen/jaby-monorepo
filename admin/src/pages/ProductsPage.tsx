@@ -213,8 +213,8 @@ function ProductsPage() {
 
       const payload = {
         name: form.name.trim(),
-        description: form.description.trim() || undefined,
-        price: form.price !== '' ? Number(form.price) : undefined,
+        description: form.description.trim() || null,
+        price: form.price !== '' ? Number(form.price) : null,
         category_id: form.category_id,
         brand: form.brand.trim() || null,
         image_url: finalImageUrl,
