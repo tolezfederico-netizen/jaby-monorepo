@@ -7,7 +7,8 @@ const PriceChangeSchema = z.object({
   id: z.string().uuid(),
   created_at: z.string(),
   scope: z.string(),
-  percentage: z.number(),
+  // Null = se cambió con la planilla de Excel
+  percentage: z.number().nullable(),
   product_count: z.number(),
   undone_at: z.string().nullable(),
   restored_count: z.number().nullable(),

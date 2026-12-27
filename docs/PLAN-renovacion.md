@@ -195,7 +195,7 @@ Cada tarea es independiente.
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Hecha (27/12/2026) |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Hecha (27/12/2026) |
 | 5.6 | Reportes                                                  | Opus   | alto     | Hecha (27/12/2026) |
-| 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
+| 5.7 | Planilla de Excel                                         | Opus   | alto     | Hecha (27/12/2026) |
 
 **5.1** Hecha el 27/12/2026. Cambió respecto de lo que sigue: la marca tiene tres valores (ninguna, alcohol, otros +18 como cigarrillos) y la leyenda queda en el pie si la tienda vende alcohol.
 
@@ -230,7 +230,9 @@ Grow: `normalizar_marca`, `ajustar_precios`, `deshacer_cambio_precios`, `AjusteP
 Vendido (solo entregadas y retiradas), ticket promedio, más vendidos, retiro contra delivery y "Sin ventas". El envío va aparte de lo vendido. Calculado en la base; los gráficos, con CSS o SVG propio.
 Grow: `reporte_ventas`, `productos_sin_ventas`.
 
-**5.7** Bajar el catálogo (marca incluida), editarlo y subirlo con vista previa; productos nuevos incluidos, que entran pausados.
+**5.7** Hecha el 27/12/2026. La regla quedó en `admin/src/lib/catalogSheet.ts` y en `apply_catalog_sheet`.
+
+Bajar el catálogo (marca incluida), editarlo y subirlo con vista previa; productos nuevos incluidos, que entran pausados.
 Grow: `planilla.ts`, `planillaExcel.ts`, `aplicar_planilla`, `cargar_planilla`.
 
 ## Etapa 6. Listo para vender

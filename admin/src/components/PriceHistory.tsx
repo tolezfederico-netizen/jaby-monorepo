@@ -40,7 +40,8 @@ function PriceHistory({ products, onUndone }: PriceHistoryProps) {
   if (changes.length === 0) {
     return (
       <p className={base.text}>
-        Todavía no hay cambios por porcentaje. Los precios que editás de a uno no aparecen acá.
+        Todavía no hay cambios por porcentaje ni con la planilla. Los precios que editás de a uno no
+        aparecen acá.
       </p>
     )
   }
@@ -59,7 +60,7 @@ function PriceHistory({ products, onUndone }: PriceHistoryProps) {
                 onClick={() => setOpenId(isOpen ? null : change.id)}
               >
                 <strong className={change.undone_at ? styles.undone : ''}>
-                  {formatPercentage(change.percentage)}
+                  {change.percentage === null ? 'Excel' : formatPercentage(change.percentage)}
                 </strong>
                 <span className={styles.changeData}>
                   {change.scope}

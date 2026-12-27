@@ -19,6 +19,7 @@ import StockModal from '../components/StockModal'
 import BrandModal from '../components/BrandModal'
 import CardPrice from '../components/CardPrice'
 import PriceModal from '../components/PriceModal'
+import SheetModal from '../components/SheetModal'
 import { getBrands, MAX_BRAND_LENGTH, NO_BRAND } from '../lib/brands'
 import {
   PauseIcon,
@@ -121,6 +122,7 @@ function ProductsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null)
   const [isBrandOpen, setIsBrandOpen] = useState(false)
   const [isPriceOpen, setIsPriceOpen] = useState(false)
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     getInitialFilter(searchParams.get('filter'))
   )
@@ -140,6 +142,7 @@ function ProductsPage() {
   const closeStock = useCallback(() => setStockProductId(null), [])
   const closeBrand = useCallback(() => setIsBrandOpen(false), [])
   const closePrice = useCallback(() => setIsPriceOpen(false), [])
+  const closeSheet = useCallback(() => setIsSheetOpen(false), [])
 
   const toggleSelected = (id: string) => {
     setSelectedIds((prev) => {
@@ -567,6 +570,14 @@ function ProductsPage() {
               }}
             >
               Precios
+            </button>
+            <button
+              type="button"
+              hidden={isDeletedView}
+              className={styles.toolButton}
+              onClick={() => setIsSheetOpen(true)}
+            >
+              Planilla
             </button>
           </div>
         </div>
@@ -1058,6 +1069,8 @@ function ProductsPage() {
           onClose={closePrice}
         />
       )}
+
+      {isSheetOpen && <SheetModal onClose={closeSheet} />}
 
       {productToPause && (
         <ConfirmModal

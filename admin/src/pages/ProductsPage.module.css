@@ -954,13 +954,18 @@
     gap: 0.5rem;
   }
 
+  .tools {
+    flex-wrap: wrap;
+  }
+
   .tools > * {
     flex: 1;
     min-width: 0;
   }
 
+  /* En su renglón: los cuatro juntos no entran */
   .tools .brandSelect {
-    flex: 1.5;
+    flex: 1 1 100%;
     max-width: none;
   }
 
