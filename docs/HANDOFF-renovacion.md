@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 5 completas. 6.1 y 6.2 hechas.
+**27/12/2026:** etapas 0 a 5 completas. 6.1 y 6.2 hechas; 6.3 hecha.
 
 ## Próximo paso
 
-La 6.3: vista previa al compartir (Sonnet, medio).
+La 6.4: guía de instalación y manual del dueño (Sonnet, medio).
+
+Tarea 6.3, 27/12/2026, solo tienda, sin migración ni funciones: `client/public/_worker.js` escribe título, descripción e imagen en el HTML (`_routes.json` deja los archivos de `assets/` afuera), y cada producto tiene su ficha en `/producto/:id` (`components/ProductSheet.tsx`); "Compartir" manda ese enlace. En Vercel no hay vista previa. Claude la probó en la tienda local, en celular y escritorio; el worker, con tests y corrido en el navegador contra la base publicada. Publicada en el commit `c9d38db`: en `antojosexpress.pages.dev` se comprobaron las etiquetas de un producto y que siguen los headers de seguridad. El usuario pegó en WhatsApp el enlace de la tienda y el de Blue Label: las dos vistas previas salieron con imagen (logo y foto, en WebP).
 
 Tarea 6.2 hecha el 27/12/2026 (commit `f9ea529`, sin migración ni funciones): las dos apps se publican también en Cloudflare Pages, `antojosexpress.pages.dev` (tienda) y `antojosexpress-admin.pages.dev` (admin). Lo único que cambió en el repo son `client/public/_headers` y `admin/public/_headers` (política de contenido y headers de seguridad). No hay `_redirects`: sin `404.html`, Pages ya devuelve `index.html` en los enlaces directos. El usuario creó los proyectos (rama `master`, directorio raíz vacío, `npm run build:client` / `build:admin`, salida `client/dist` / `admin/dist`, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `NODE_VERSION=24`), cambió el secret `SITE_URL` y reactivó los avisos en su Android (quedó solo ese dispositivo). Claude probó en lo publicado: headers, enlaces directos, catálogo con sus imágenes, mapa, las pantallas del admin con sesión, la reserva #103 (confirmada y cancelada, el seguimiento se actualizó solo) y la actualización en vivo del catálogo (Blue Label pausado y reactivado). El usuario pagó la #104 con Mercado Pago de prueba: volvió a la tienda nueva y quedó pagada, en Pendiente. Los reproductores de TikTok e Instagram se probaron solo en local, con marcos cargados a mano: no hay contenido multimedia activo. Los watch paths quedaron cargados en los dos proyectos (`client/*` o `admin/*`, `shared/*`, `package.json`, `package-lock.json`; hubo que quitar el `*` que viene puesto). Sin probar: que el carrito quede vacío al volver del pago.
 

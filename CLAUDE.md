@@ -40,7 +40,7 @@ Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y u
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
 - `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, `notify-new-order`, `mp-create-preference`, `mp-webhook`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
-Rutas: client `/`, `/checkout`, `/pedido/:id?t=token` (seguimiento), `/privacidad`, `/terminos`, `/arrepentimiento`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Arrepentimientos (`/arrepentimientos`), Reportes (`/reportes`), Configuración, Login.
+Rutas: client `/`, `/producto/:id` (ficha sobre el catálogo), `/checkout`, `/pedido/:id?t=token` (seguimiento), `/privacidad`, `/terminos`, `/arrepentimiento`. Admin: Dashboard, Reservas (`/orders`), Productos, Categorías, Contenido Multimedia (`/contenido-multimedia`), Clientes, Arrepentimientos (`/arrepentimientos`), Reportes (`/reportes`), Configuración, Login.
 
 ## Comandos (desde la raíz)
 
@@ -82,6 +82,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 
 ## Patrones de código
 
+- Vista previa al compartir: la escribe `client/public/_worker.js` (solo Cloudflare Pages) leyendo `store_config` y `products`; si cambian esas columnas, revisarlo (`lib/shareWorker.test.ts`).
 - Datos: React Query. Client: `staleTime: Infinity` + invalidación por Realtime (`postgres_changes`) para productos y config. Admin: pedidos con polling de 60 s + invalidación manual tras cada acción.
 - Respuestas de Supabase se validan con Zod (`Schema.parse`) en los hooks.
 - Cada app tiene sus hooks en `src/hooks/` y su `lib/supabase.ts`/`queryClient.ts`; la lógica compartida va en `shared/`.
