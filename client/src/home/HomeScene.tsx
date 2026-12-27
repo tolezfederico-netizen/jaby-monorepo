@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { CategoryType, ProductType } from '@jaby/shared'
 import { useMediaContent } from '../hooks/useMediaContent'
 import MediaContentCarousel from '../components/MediaContentCarousel'
@@ -120,8 +120,7 @@ function HomeScene({
 }: HomeSceneProps) {
   const { data: media } = useMediaContent()
   const tour = useGuidedTour(getCatalogTop)
-  const sceneRef = useRef<HTMLDivElement>(null)
-  const [sceneVisible, setSceneVisible] = useState(false)
+  const [stageVisible, setStageVisible] = useState(false)
   const [phase, setPhase] = useState<Phase>('casa')
   const [canTour] = useState(() => !prefersReducedMotion())
 
@@ -144,18 +143,9 @@ function HomeScene({
     }
   }, [])
 
-  // El medidor se muestra solo mientras se recorre la escena
-  useEffect(() => {
-    const el = sceneRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(([entry]) => setSceneVisible(entry.isIntersecting), {
-      rootMargin: '-40% 0px -40% 0px',
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
   const handlePhase = useCallback((next: Phase) => setPhase(next), [])
+  // El medidor acompaña solo la cuadra de costado: al bajar a la vereda desaparece y no tapa nada
+  const handleStageVisible = useCallback((visible: boolean) => setStageVisible(visible), [])
 
   const shopNow = () => {
     tour.finish()
@@ -163,7 +153,7 @@ function HomeScene({
   }
 
   return (
-    <div ref={sceneRef} className={styles.scene} data-anim>
+    <div className={styles.scene} data-anim>
       <Barrio
         storeName={storeName}
         isOpen={isOpen}
@@ -178,6 +168,8 @@ function HomeScene({
         onShopNow={shopNow}
         onTour={canTour ? tour.run : null}
         onPhase={handlePhase}
+        stepper={canTour && tour.status === 'idle'}
+        onStageVisible={handleStageVisible}
       />
 
       <div className={styles.vereda}>
@@ -201,7 +193,7 @@ function HomeScene({
         <Cierre hasDelivery={hasDelivery} onShop={shopNow} />
       </div>
 
-      <MessageMeter phase={phase} visible={sceneVisible && tour.status === 'idle'} />
+      <MessageMeter phase={phase} visible={stageVisible && tour.status === 'idle'} />
       <TourControl
         status={tour.status}
         onPause={tour.pause}

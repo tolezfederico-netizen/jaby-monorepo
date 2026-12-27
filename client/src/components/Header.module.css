@@ -250,10 +250,6 @@
   flex-shrink: 0;
 }
 
-.actions > a:first-of-type {
-  display: none;
-}
-
 .contactMenuWrapper {
   position: relative;
 }
@@ -434,5 +430,52 @@
   .actionButton {
     padding: 0.35rem 1rem;
     font-size: 0.8125rem;
+  }
+}
+
+/* Menú de opciones: título, separador y "Compartir" como botón */
+.contactMenuLabel {
+  margin: 0;
+  padding: 0.35rem 0.7rem 0.15rem;
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contactMenuDivider {
+  height: 1px;
+  margin: 0.3rem 0.4rem;
+  background: var(--color-border);
+}
+
+button.contactMenuItem {
+  width: 100%;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Acceso al catálogo: el botón más a la derecha, destacado */
+.catalogButton {
+  color: var(--color-primary);
+  background: var(--color-button-text);
+  border-color: var(--color-button-text);
+}
+
+.catalogButton:hover {
+  color: var(--color-primary-hover);
+  background: var(--color-button-text);
+}
+
+@media (max-width: 767px) {
+  .catalogButton {
+    width: auto;
+    padding: 0 0.8rem;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
 import { useStoreConfig } from '../hooks/useStoreConfig'
@@ -43,6 +43,7 @@ function Header({
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const [isContactOpen, setIsContactOpen] = useState(false)
   const { data: storeConfig } = useStoreConfig()
+  const isCatalog = useLocation().pathname === '/productos'
 
   useEffect(() => {
     let frameId: number | null = null
@@ -121,8 +122,8 @@ function Header({
   }
 
   const shareCatalog = () => {
-    const url = window.location.href
-    const text = `Mirá el catálogo de ${storeName}: ${url}`
+    const url = `${window.location.origin}/`
+    const text = `Mirá la tienda de ${storeName}: ${url}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
@@ -232,117 +233,137 @@ function Header({
         </div>
 
         <div className={styles.actions}>
-          {hasContactOptions && (
-            <div className={styles.contactMenuWrapper} ref={contactRef}>
-              <button
-                type="button"
-                className={styles.actionButton}
-                aria-haspopup="menu"
-                aria-expanded={isContactOpen}
-                onClick={() => setIsContactOpen((open) => !open)}
-              >
-                <span className={styles.actionIcon} aria-hidden="true">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                  </svg>
-                </span>
-                <span className={styles.actionText}>Contactar</span>
+          {/* Contactar y compartir, juntos en un solo menú */}
+          <div className={styles.contactMenuWrapper} ref={contactRef}>
+            <button
+              type="button"
+              className={styles.actionButton}
+              aria-haspopup="menu"
+              aria-expanded={isContactOpen}
+              aria-label="Opciones"
+              onClick={() => setIsContactOpen((open) => !open)}
+            >
+              <span className={styles.actionIcon} aria-hidden="true">
                 <svg
-                  className={`${styles.contactChevron} ${isContactOpen ? styles.contactChevronOpen : ''}`}
-                  width="12"
-                  height="12"
-                  viewBox="0 0 12 12"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  aria-hidden="true"
                 >
-                  <polyline points="2.5 4.5 6 8 9.5 4.5" />
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-              </button>
-              {isContactOpen && (
-                <div className={styles.contactMenu} role="menu" aria-label="Opciones de contacto">
-                  {contactWhatsappUrl && (
-                    <a
-                      href={contactWhatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.contactMenuItem}
-                      role="menuitem"
-                      onClick={() => setIsContactOpen(false)}
-                    >
-                      <span className={styles.contactMenuIcon} aria-hidden="true">
-                        <WhatsAppIcon size={16} />
-                      </span>
-                      WhatsApp
-                    </a>
-                  )}
-                  {instagramUrl && (
-                    <a
-                      href={instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.contactMenuItem}
-                      role="menuitem"
-                      onClick={() => setIsContactOpen(false)}
-                    >
-                      <span className={styles.contactMenuIcon} aria-hidden="true">
-                        IG
-                      </span>
-                      Instagram
-                    </a>
-                  )}
-                  {mapsUrl && (
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.contactMenuItem}
-                      role="menuitem"
-                      onClick={() => setIsContactOpen(false)}
-                    >
-                      <span className={styles.contactMenuIcon} aria-hidden="true">
-                        MAP
-                      </span>
-                      Ver ubicación
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          <button type="button" className={styles.actionButton} onClick={shareCatalog}>
-            <span className={styles.actionIcon} aria-hidden="true">
+              </span>
+              <span className={styles.actionText}>Opciones</span>
               <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
+                className={`${styles.contactChevron} ${isContactOpen ? styles.contactChevronOpen : ''}`}
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                <polyline points="2.5 4.5 6 8 9.5 4.5" />
               </svg>
-            </span>
-            <span className={styles.actionText}>Compartir</span>
-          </button>
+            </button>
+            {isContactOpen && (
+              <div className={styles.contactMenu} role="menu" aria-label="Opciones">
+                {hasContactOptions && <p className={styles.contactMenuLabel}>Contactar</p>}
+                {contactWhatsappUrl && (
+                  <a
+                    href={contactWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.contactMenuItem}
+                    role="menuitem"
+                    onClick={() => setIsContactOpen(false)}
+                  >
+                    <span className={styles.contactMenuIcon} aria-hidden="true">
+                      <WhatsAppIcon size={16} />
+                    </span>
+                    WhatsApp
+                  </a>
+                )}
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.contactMenuItem}
+                    role="menuitem"
+                    onClick={() => setIsContactOpen(false)}
+                  >
+                    <span className={styles.contactMenuIcon} aria-hidden="true">
+                      IG
+                    </span>
+                    Instagram
+                  </a>
+                )}
+                {mapsUrl && (
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.contactMenuItem}
+                    role="menuitem"
+                    onClick={() => setIsContactOpen(false)}
+                  >
+                    <span className={styles.contactMenuIcon} aria-hidden="true">
+                      MAP
+                    </span>
+                    Ver ubicación
+                  </a>
+                )}
+                {hasContactOptions && <span className={styles.contactMenuDivider} />}
+                <button
+                  type="button"
+                  className={styles.contactMenuItem}
+                  role="menuitem"
+                  onClick={() => {
+                    setIsContactOpen(false)
+                    shareCatalog()
+                  }}
+                >
+                  <span className={styles.contactMenuIcon} aria-hidden="true">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                    </svg>
+                  </span>
+                  Compartir la tienda
+                </button>
+              </div>
+            )}
+          </div>
+          {/* Acceso directo: al catálogo desde la home, y de vuelta al inicio desde el catálogo */}
+          {isCatalog ? (
+            <Link to="/" className={`${styles.actionButton} ${styles.catalogButton}`}>
+              Inicio
+            </Link>
+          ) : (
+            <Link to="/productos" className={`${styles.actionButton} ${styles.catalogButton}`}>
+              Ver catálogo
+            </Link>
+          )}
         </div>
       </div>
     </header>

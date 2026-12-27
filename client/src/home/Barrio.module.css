@@ -582,7 +582,7 @@
   outline-offset: 2px;
 }
 
-.hint {
+.stepper {
   display: none;
 }
 
@@ -1396,21 +1396,38 @@
     transform: translateY(-50%) scale(calc(1 + var(--z) * 0.25));
   }
 
-  .hint {
+  /* Continuar / Bajar: avanza la cámara de parada en parada (en desktop no hay gesto de deslizar) */
+  .stepper {
     position: absolute;
+    z-index: 6;
     left: 50%;
-    bottom: 3%;
-    display: flex;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--barrio-texto-suave);
-    opacity: calc(1 - var(--z) * 3);
+    bottom: 4%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    color: var(--color-button-text);
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 0 8px 22px var(--barrio-sombra);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 800;
     transform: translateX(-50%);
   }
 
-  .hintArrow {
+  .stepper:hover {
+    background: var(--color-primary-hover);
+  }
+
+  .stepperArrow {
     animation: nudge 1.4s ease-in-out infinite;
+  }
+
+  .stepperDown {
+    animation-name: nudgeDown;
   }
 }
 
@@ -1605,5 +1622,11 @@
 @keyframes nudge {
   50% {
     transform: translateX(6px);
+  }
+}
+
+@keyframes nudgeDown {
+  50% {
+    transform: translateY(4px);
   }
 }

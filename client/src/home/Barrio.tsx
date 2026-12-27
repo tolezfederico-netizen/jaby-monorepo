@@ -31,6 +31,46 @@ export const PHASES = [
 
 export type Phase = (typeof PHASES)[number]['id']
 
+// Paradas del botón "Continuar" (--p donde cada escena queda armada y quieta), una por tramo
+const STOPS = [0, 0.2, 0.4, 0.58, 0.76, 1]
+
+// Scroll suave con duración propia (el nativo es demasiado rápido para ver la cámara moverse).
+// Se corta si la persona usa la rueda, toca la pantalla o el teclado, o con un toque nuevo.
+let cancelGlide: (() => void) | null = null
+// Destino del deslizamiento en curso: un toque rápido avanza desde ahí, no desde la mitad
+let glideTarget: number | null = null
+
+function glideTo(target: number) {
+  cancelGlide?.()
+  const start = window.scrollY
+  const distance = target - start
+  if (Math.abs(distance) < 2) return
+  const duration = Math.min(3000, Math.max(1800, Math.abs(distance) * 2))
+  const began = performance.now()
+  let frame = 0
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    cancelGlide = null
+    glideTarget = null
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('touchstart', stop)
+    window.removeEventListener('keydown', stop)
+  }
+  const step = (now: number) => {
+    const t = Math.min(1, (now - began) / duration)
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    window.scrollTo(0, start + distance * eased)
+    if (t < 1) frame = requestAnimationFrame(step)
+    else stop()
+  }
+  window.addEventListener('wheel', stop, { passive: true })
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('keydown', stop)
+  cancelGlide = stop
+  glideTarget = target
+  frame = requestAnimationFrame(step)
+}
+
 // ─── El globo de WhatsApp: ejemplo genérico del mensaje que arma el checkout ──
 
 interface SampleItem {
@@ -112,6 +152,10 @@ interface BarrioProps {
   onShopNow: () => void
   onTour: (() => void) | null
   onPhase: (phase: Phase) => void
+  // Muestra el botón Continuar / Bajar (no durante el recorrido guiado)
+  stepper: boolean
+  // Si la cuadra de costado está en pantalla (para el medidor)
+  onStageVisible: (visible: boolean) => void
 }
 
 const CASAS: Array<{ variant: 0 | 1 | 2; group: 'A' | 'B' | 'C' }> = [
@@ -139,6 +183,8 @@ function Barrio({
   onShopNow,
   onTour,
   onPhase,
+  stepper,
+  onStageVisible,
 }: BarrioProps) {
   const ref = useScene<HTMLElement>({ progress: 'exit', pause: true })
   const marksRef = useRef<HTMLDivElement>(null)
@@ -161,6 +207,33 @@ function Barrio({
     marks.forEach((mark) => observer.observe(mark))
     return () => observer.disconnect()
   }, [onPhase])
+
+  // La cuadra está en pantalla mientras ocupa la franja central; al bajar a la vereda, deja de estarlo
+  useEffect(() => {
+    const section = ref.current
+    if (!section) return
+    const observer = new IntersectionObserver(([entry]) => onStageVisible(entry.isIntersecting), {
+      rootMargin: '-40% 0px -40% 0px',
+    })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [ref, onStageVisible])
+
+  // Continuar: a la próxima parada de la cuadra. En la última, Bajar: a la vereda (scroll vertical)
+  const handleStep = () => {
+    const section = ref.current
+    if (!section) return
+    const top = section.getBoundingClientRect().top + window.scrollY
+    const travel = Math.max(1, section.offsetHeight - window.innerHeight)
+    const current = ((glideTarget ?? window.scrollY) - top) / travel
+    const next = STOPS.find((stop) => stop > current + 0.01)
+    if (phase === 'vuelta' || next === undefined) {
+      const headerHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 0
+      glideTo(top + section.offsetHeight - headerHeight)
+      return
+    }
+    glideTo(top + next * travel)
+  }
 
   // Con teclado: si el foco cae en otra parada, el scroll lleva la cámara hasta ahí
   const handleFocus = (event: React.FocusEvent<HTMLDivElement>) => {
@@ -265,9 +338,6 @@ function Barrio({
                   </div>
                 </div>
               </div>
-              <p className={styles.hint} aria-hidden="true">
-                Deslizá y seguí el mensaje <span className={styles.hintArrow}>→</span>
-              </p>
             </div>
 
             {/* 2 · Elegís desde tu casa: la cámara se acerca al celu */}
@@ -489,6 +559,18 @@ function Barrio({
             <GloboPedido items={items} total={total} />
           </div>
         </div>
+
+        {stepper && (
+          <button type="button" className={styles.stepper} onClick={handleStep}>
+            {phase === 'vuelta' ? 'Bajar' : 'Continuar'}
+            <span
+              className={`${styles.stepperArrow} ${phase === 'vuelta' ? styles.stepperDown : ''}`}
+              aria-hidden="true"
+            >
+              {phase === 'vuelta' ? '↓' : '→'}
+            </span>
+          </button>
+        )}
       </div>
     </section>
   )
