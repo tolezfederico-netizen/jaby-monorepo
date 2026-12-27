@@ -140,6 +140,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 27/12/2026 (5.2), aprobado con el plan de la tarea: la pausa vuelve un día, no a una hora; una franja que pasa la medianoche es del día en que abre; el horario de alcohol sigue siendo uno para todos los días; y las columnas de horario viejas se borran aparte.
 - 27/12/2026 (5.3): el usuario aprobó y aplicó la migración de stock. Los criterios los eligió Claude, casi todos de Grow, y se le informaron: se descuenta al reservar y no al confirmar; en 0 se muestra agotado sin tocar la marca "Agotado"; el aviso de stock bajo arranca en 3; la cantidad se puede leer sin sesión, porque la tienda la necesita; y una reserva falsa retiene unidades hasta que se cancela.
 - 27/12/2026 (5.4): el usuario aplicó las migraciones de marcas y precios. Los criterios los eligió Claude y se le informaron: "Coca Cola" y "coca-cola" son la misma marca; no hay opción "todo el catálogo"; el redondeo nunca va en contra del cambio; si un precio cambió desde la vista previa no se aplica nada; y "Deshacer" no toca lo que se editó después.
+- 27/12/2026 (5.5): el usuario aprobó hacer las cuatro funciones con borrado definitivo, y aplicó las dos migraciones (horarios viejos y eliminados). Los criterios los eligió Claude y se le informaron: un recuperado vuelve pausado; "Sin foto" y "Eliminados" aparecen solo si hay alguno; y en el celular, al editar, no está "Cancelar".
 - Pendientes de responder: D5 a D7, en el análisis.
 
 ## Trampas
@@ -158,6 +159,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto, donde no está la sesión del admin: si los ocupa otro chat con este mismo repo, usar esos). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
+- Con la sesión del admin en `localhost:5174` (servidor de otro chat), navegar ahí directo: `preview_start` abre otro puerto, sin sesión.
 - **Horario de pruebas desde el 24/12/2026, a pedido del usuario:** local y delivery de 00:00 a 00:00 todos los días, que la tienda y la base toman como abierto las 24 horas. El anterior era 06:00 a 04:00 (local) y 22:00 a 01:00 (delivery): se restaura en Configuración cuando el usuario lo pida, confirmando en la base. Local y delivery se guardan con botones separados.
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
