@@ -17,7 +17,7 @@
 .title {
   margin: 0;
   padding-left: 0.625rem;
-  border-left: 3px solid #e91e8c;
+  border-left: 3px solid var(--color-primary);
   color: #f0ebf8;
   font-size: 1.125rem;
   font-weight: 800;
@@ -50,8 +50,8 @@
   font-family: inherit;
 }
 .arrow:hover {
-  background-color: #e91e8c;
-  border-color: #e91e8c;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   color: #ffffff;
 }
 .track {
@@ -78,7 +78,7 @@
 }
 .slide:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 24px rgba(233, 30, 140, 0.25);
+  box-shadow: 0 8px 24px rgba(var(--color-primary-rgb), 0.25);
 }
 .thumbnail {
   width: 100%;
@@ -94,17 +94,17 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  background-color: #1a1a2e;
+  background-color: var(--color-brand-dark);
 }
 .placeholderIcon {
   width: 2rem;
   height: 2rem;
-  color: #e91e8c;
+  color: var(--color-primary);
 }
 .placeholderLabel {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #e91e8c;
+  color: var(--color-primary);
   letter-spacing: 0.05em;
 }
 .providerBadge {
@@ -135,7 +135,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background-color: rgba(233, 30, 140, 0.9);
+  background-color: rgba(var(--color-primary-rgb), 0.9);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -148,7 +148,7 @@
 }
 .slide:hover .playButton {
   transform: scale(1.1);
-  background-color: #e91e8c;
+  background-color: var(--color-primary);
 }
 .fallbackLink {
   display: flex;
@@ -157,7 +157,7 @@
   height: 100%;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #e91e8c;
+  color: var(--color-primary);
   text-decoration: none;
   padding: 1rem;
   text-align: center;
@@ -184,7 +184,7 @@
     transform 0.15s ease;
 }
 .dotActive {
-  background-color: #e91e8c;
+  background-color: var(--color-primary);
   transform: scale(1.3);
 }
 .modalOverlay {
@@ -227,7 +227,7 @@
   transition: background-color 0.15s ease;
 }
 .modalClose:hover {
-  background-color: #e91e8c;
+  background-color: var(--color-primary);
 }
 .modalIframe {
   width: 100%;

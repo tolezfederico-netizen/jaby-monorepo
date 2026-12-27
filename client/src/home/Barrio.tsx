@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import type { CategoryType, ProductType } from '@jaby/shared'
 import { formatPrice } from '@jaby/shared'
+import {
+  getHeroText,
+  getPayMoments,
+  getReturnSteps,
+  getReturnText,
+  type StoreOffer,
+} from './storeTexts'
 import { useScene } from './useScene'
 import { prefersReducedMotion } from './scrollEngine'
 import {
@@ -141,10 +149,14 @@ function Caption({
 interface BarrioProps {
   storeName: string
   isOpen: boolean
-  reopenTime: string | null
-  hasDelivery: boolean
+  /** "mañana a las 9 hs". Null = abierto, o no se sabe. */
+  reopensAt: string | null
+  offer: StoreOffer
   showPrices: boolean
-  products: ProductType[]
+  /** Los del ejemplo del mensaje. */
+  sampleProducts: ProductType[]
+  /** El botón de arrepentimiento, si corresponde: a simple vista desde que se entra. */
+  showWithdrawal: boolean
   categories: CategoryType[]
   banner: ReactNode
   featured: ReactNode
@@ -172,10 +184,11 @@ const CASAS: Array<{ variant: 0 | 1 | 2; group: 'A' | 'B' | 'C' }> = [
 function Barrio({
   storeName,
   isOpen,
-  reopenTime,
-  hasDelivery,
+  reopensAt,
+  offer,
   showPrices,
-  products,
+  sampleProducts,
+  showWithdrawal,
   categories,
   banner,
   featured,
@@ -247,8 +260,8 @@ function Barrio({
     window.scrollTo({ top: Math.max(0, top) })
   }
 
-  // Ejemplo del mensaje con productos reales (los primeros destacados)
-  const sample: SampleItem[] = products.slice(0, 2).map((product, index) => {
+  // Ejemplo del mensaje con productos reales
+  const sample: SampleItem[] = sampleProducts.map((product, index) => {
     const quantity = index === 0 ? 2 : 1
     return {
       quantity,
@@ -256,13 +269,11 @@ function Barrio({
       subtotal: showPrices && product.price != null ? product.price * quantity : null,
     }
   })
-  const items = sample.length ? sample : [{ quantity: 1, name: 'Tu antojo', subtotal: null }]
+  const items = sample.length ? sample : [{ quantity: 1, name: 'Tu producto', subtotal: null }]
   const total =
     showPrices && items.every((item) => item.subtotal != null)
       ? items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0)
       : null
-
-  const payText = hasDelivery ? 'al retirar o al recibir' : 'al retirar'
 
   return (
     <section
@@ -315,17 +326,14 @@ function Barrio({
                     <span className={styles.statusDot} />
                     {isOpen
                       ? 'Reservá desde tu casa'
-                      : reopenTime
-                        ? `Cerrado · volvemos a las ${reopenTime}`
+                      : reopensAt
+                        ? `Cerrado · volvemos ${reopensAt}`
                         : 'Cerrado por ahora'}
                   </p>
                   <h1 id="hero-title" className={styles.title}>
-                    Tus antojos del barrio, <span>a un mensaje</span>
+                    Tu local del barrio, <span>a un mensaje</span>
                   </h1>
-                  <p className={styles.lead}>
-                    Elegís acá, mandás la reserva por WhatsApp y pagás cuando la{' '}
-                    {hasDelivery ? 'retirás o te la llevan' : 'retirás'}. Sin pago online.
-                  </p>
+                  <p className={styles.lead}>{getHeroText(offer)}</p>
                   <div className={styles.actions}>
                     <button type="button" className={styles.primary} onClick={onShopNow}>
                       Ver productos
@@ -336,6 +344,11 @@ function Barrio({
                       </button>
                     )}
                   </div>
+                  {showWithdrawal && (
+                    <Link to="/arrepentimiento" className={styles.withdrawal}>
+                      Botón de arrepentimiento
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -379,6 +392,7 @@ function Barrio({
               </div>
               <Caption step={2} title="Mandás la reserva" className={styles.captionBottom}>
                 Al confirmar se abre WhatsApp con tu reserva ya escrita. La mandás y listo.
+                {offer.paysOnline && ' O la pagás en el momento con Mercado Pago.'}
               </Caption>
             </div>
 
@@ -399,7 +413,8 @@ function Barrio({
                 <Colectivo />
               </div>
               <Caption step={3} title="Viaja por la cuadra" className={styles.captionBottom}>
-                Tu mensaje llega directo al WhatsApp del local. Las dos tildes: entregado.
+                Llega directo al WhatsApp del local. Y a vos te queda un enlace para seguir tu
+                reserva.
               </Caption>
             </div>
 
@@ -409,7 +424,7 @@ function Barrio({
                 <div className={styles.shopSign}>
                   <span className={styles.shopName}>{storeName || 'El local'}</span>
                   <span className={styles.shopState}>
-                    {isOpen ? 'Abierto' : reopenTime ? `Abre ${reopenTime}` : 'Cerrado'}
+                    {isOpen ? 'Abierto' : reopensAt ? `Abre ${reopensAt}` : 'Cerrado'}
                   </span>
                 </div>
                 <div className={styles.shopFront}>
@@ -420,8 +435,8 @@ function Barrio({
                       <span className={styles.replyTicks}>✓✓</span>
                     </div>
                     <h2 className={styles.vidrieraTitle}>
-                      <span className={styles.vidrieraStep}>4</span> Llega al local: ¿qué se te
-                      antoja?
+                      <span className={styles.vidrieraStep}>4</span> Llega al local: ¿qué estás
+                      buscando?
                     </h2>
                     {categories.length > 0 ? (
                       <ul className={styles.signs}>
@@ -441,6 +456,10 @@ function Barrio({
                               onClick={() => onShop(category.id)}
                             >
                               {category.name}
+                              {(category.age_restriction === 'alcohol' ||
+                                category.age_restriction === 'adults') && (
+                                <span className={styles.signAge}>+18</span>
+                              )}
                             </button>
                           </li>
                         ))}
@@ -467,11 +486,17 @@ function Barrio({
               </div>
             </div>
 
-            {/* 6 · La vuelta: retirás (y si hay delivery, sale la moto) */}
+            {/* 6 · La vuelta: retirás (con delivery sale la moto; con pago online, la bolsa va paga) */}
             <div className={`${styles.loc} ${styles.locVuelta}`} data-loc="vuelta">
               <Caption step={5} title="La vuelta" className={styles.captionTop}>
-                Pasás por el local, retirás y pagás ahí.
-                {hasDelivery && ' O te lo llevamos y pagás al recibir.'}
+                {getReturnText(offer)}
+                <span className={styles.captionSteps}>
+                  {getReturnSteps(offer).map((label) => (
+                    <span key={label} className={styles.captionChip}>
+                      {label}
+                    </span>
+                  ))}
+                </span>
               </Caption>
               <div className={styles.counter} aria-hidden="true">
                 <span className={styles.counterName}>{storeName || 'El local'}</span>
@@ -534,6 +559,14 @@ function Barrio({
                         <text className={styles.bolsaText} x="75" y="66">
                           A tu nombre
                         </text>
+                        {offer.paysOnline && (
+                          <g className={styles.sello} transform="rotate(-10 104 40)">
+                            <rect x="82" y="30" width="44" height="17" rx="3" />
+                            <text x="104" y="42">
+                              PAGADA
+                            </text>
+                          </g>
+                        )}
                       </g>
                     </svg>
                   </div>
@@ -541,12 +574,12 @@ function Barrio({
                     <span className={styles.counterSign}>Retiro</span>
                   </div>
                 </div>
-                <span className={styles.payTag}>Pagás {payText}</span>
+                <span className={styles.payTag}>Pagás {getPayMoments(offer)}</span>
               </div>
               <div className={`${styles.lane} ${styles.laneWalk}`} aria-hidden="true">
                 <Caminante />
               </div>
-              {hasDelivery && (
+              {offer.hasDelivery && (
                 <div className={`${styles.lane} ${styles.laneMoto}`} aria-hidden="true">
                   <Moto />
                 </div>

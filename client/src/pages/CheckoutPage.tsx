@@ -1,20 +1,45 @@
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
-import { useCreateOrder } from '../hooks/useCreateOrder'
+import { useCategories } from '../hooks/useCategories'
+import { UnconfirmedOrderError, useCreateOrder } from '../hooks/useCreateOrder'
+import { useOrderTracking } from '../hooks/useOrderTracking'
+import { usePendingPayment } from '../hooks/usePendingPayment'
+import { useProductsRealtime } from '../hooks/useProducts'
 import Footer from '../components/Footer'
-import { formatPrice, MAX_ORDER_ITEMS, toWhatsAppNumber } from '@jaby/shared'
-import type { OrderModalityType } from '@jaby/shared'
-import { saveLastOrder } from '../lib/orderStorage'
-import { VeredaVacia, ReservaEnviada } from '../components/animations/Esperas'
+import PageHeader from '../components/PageHeader'
+import { VeredaVacia } from '../components/animations/Esperas'
+import {
+  formatPrice,
+  getMaxQuantity,
+  getOrderAmounts,
+  isSoldOut,
+  MAX_ORDER_ITEMS,
+  normalizePhone,
+  PHONE_HELP,
+} from '@jaby/shared'
+import type { OrderCreateType, OrderModalityType } from '@jaby/shared'
+import {
+  canPayAlcoholOnline,
+  canReserveAlcohol,
+  getAlcoholHours,
+  isAlcoholic,
+  needsAdult,
+} from '../lib/alcohol'
+import { getAttempt, type OrderAttempt } from '../lib/attemptKey'
+import { canStartPayment, isOnlinePaymentAvailable, setPendingPayment } from '../lib/onlinePayment'
+import { readLastOrder, saveLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
+import { getTrackingPath, type TrackingState } from '../lib/orderTracking'
+import {
+  buildReservationMessage,
+  getStoreWhatsAppUrl,
+  padOrderNumber,
+} from '../lib/reservationMessage'
+import { CATALOG_PATH } from '../lib/storefront'
 import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatHour(time: string | null | undefined): string {
-  return time ? time.slice(0, 5) : ''
-}
 
 function StoreIcon() {
   return (
@@ -59,79 +84,15 @@ function ScooterIcon() {
   )
 }
 
-function padOrderNumber(n: number): string {
-  return String(n).padStart(4, '0')
-}
-
-function buildWhatsAppMessage(
-  orderNumber: number,
-  modality: OrderModalityType,
-  customerName: string,
-  address: string,
-  notes: string,
-  items: Array<{ name: string; quantity: number; price: number | undefined; subtotal: number }>,
-  total: number,
-  deliveryCost: number,
-  showPrices: boolean
-): string {
-  const lines: string[] = []
-
-  lines.push(`Reserva #${padOrderNumber(orderNumber)}`)
-  lines.push(`Nombre: ${customerName}`)
-  lines.push(`Modalidad: ${modality === 'delivery' ? 'Delivery' : 'Retiro en local'}`)
-
-  if (modality === 'delivery' && address) {
-    lines.push(`Dirección: ${address}`)
-  }
-
-  if (notes) {
-    lines.push(`Notas: ${notes}`)
-  }
-
-  lines.push('─────────────────')
-
-  for (const item of items) {
-    if (showPrices && item.subtotal > 0) {
-      lines.push(`• ${item.quantity}x ${item.name} — ${formatPrice(item.subtotal)}`)
-    } else {
-      lines.push(`• ${item.quantity}x ${item.name}`)
-    }
-  }
-
-  lines.push('─────────────────')
-
-  if (showPrices) {
-    lines.push(`Total estimado: ${formatPrice(total)}`)
-    if (modality === 'delivery' && deliveryCost > 0) {
-      lines.push(`Costo de envío: ${formatPrice(deliveryCost)}`)
-    }
-  }
-
-  lines.push(`Pago: ${modality === 'delivery' ? 'al recibir' : 'al retirar en el local'}`)
-
-  return lines.join('\n')
-}
-
-// ─── Header ───────────────────────────────────────────────────────────────────
-
-function CheckoutHeader({ title }: { title: string }) {
-  const navigate = useNavigate()
-  return (
-    <div className={styles.pageHeader}>
-      <button className={styles.backLink} onClick={() => navigate('/productos')}>
-        <span aria-hidden="true">←</span> Volver
-      </button>
-      <h1 className={styles.title}>{title}</h1>
-      <img src="/logo.png" alt="Logo" className={styles.headerLogo} />
-    </div>
-  )
-}
-
 // ─── Cart Summary ─────────────────────────────────────────────────────────────
 
-function CartSummary() {
+/** `checkStock` es false mientras lo que falta puede ser de una reserva propia. */
+function CartSummary({ checkStock }: { checkStock: boolean }) {
   const { items, totalPrice, removeItem, updateQuantity } = useCart()
   const { showPrices } = useAppStatus()
+  const shortItems = checkStock
+    ? items.filter(({ product, quantity }) => quantity > getMaxQuantity(product))
+    : []
 
   return (
     <section className={styles.section}>
@@ -167,6 +128,8 @@ function CartSummary() {
               <button
                 className={styles.qtyBtn}
                 onClick={() => updateQuantity(product.id, quantity + 1)}
+                disabled={quantity >= getMaxQuantity(product)}
+                aria-label={`Agregar una unidad de ${product.name}`}
               >
                 +
               </button>
@@ -177,6 +140,32 @@ function CartSummary() {
           </li>
         ))}
       </ul>
+      {shortItems.length > 0 && (
+        <div className={styles.minimumNotice} role="status">
+          <p>
+            No alcanza el stock:{' '}
+            {shortItems
+              .map(({ product }) =>
+                isSoldOut(product)
+                  ? `${product.name} (agotado)`
+                  : `${product.name} (${product.stock === 1 ? 'queda 1' : `quedan ${product.stock}`})`
+              )
+              .join(', ')}
+            .
+          </p>
+          <button
+            type="button"
+            className={styles.noticeButton}
+            onClick={() =>
+              shortItems.forEach(({ product }) =>
+                updateQuantity(product.id, getMaxQuantity(product))
+              )
+            }
+          >
+            Ajustar la reserva a lo que queda
+          </button>
+        </div>
+      )}
       {showPrices && (
         <div className={styles.cartTotal}>
           <span>Total</span>
@@ -187,44 +176,109 @@ function CartSummary() {
   )
 }
 
+// ─── Pago pendiente ───────────────────────────────────────────────────────────
+
+/** La reserva de este dispositivo que todavía se puede pagar, con su número. */
+function usePayableOrder() {
+  const pending = usePendingPayment()
+  const { data: order, dataUpdatedAt } = useOrderTracking(
+    pending?.order_id,
+    pending?.public_token ?? null
+  )
+  if (!pending || !order || !canStartPayment(order, dataUpdatedAt)) return null
+  return { ...pending, order_number: order.order_number }
+}
+
+/** El carrito sigue lleno hasta que se paga: sin este aviso, se podría reservar dos veces. */
+function PendingPaymentNotice() {
+  const pending = usePayableOrder()
+  if (!pending) return null
+
+  return (
+    <div className={styles.pendingPayment} role="status">
+      <p>
+        Tu reserva #{padOrderNumber(pending.order_number)} espera el pago. Si no la pagás, se
+        cancela sola.
+      </p>
+      <Link
+        to={getTrackingPath(pending.order_id, pending.public_token)}
+        className={styles.pendingPaymentLink}
+      >
+        Seguir con el pago
+      </Link>
+    </div>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function CheckoutPage() {
+  useProductsRealtime()
   const navigate = useNavigate()
-  const { items, totalPrice, clearCart } = useCart()
-  const { isAppActive, isStoreOpen, isDeliveryAvailable, config, showPrices } = useAppStatus()
+  const { items, totalPrice, clearCart, removeItem } = useCart()
+  const {
+    isAppActive,
+    isStoreOpen,
+    isDeliveryAvailable,
+    reopensAt,
+    deliveryOpensAt,
+    config,
+    showPrices,
+  } = useAppStatus()
+  const { data: categories } = useCategories()
   const createOrder = useCreateOrder()
+  const attempt = useRef<OrderAttempt | null>(null)
+  const payableOrder = usePayableOrder()
+
+  // El stock que falta puede haberlo descontado una reserva propia: la que espera el pago, la que se
+  // está enviando o la que quedó sin respuesta. Pedir que ajuste el carrito haría reservar dos veces.
+  const checkStock =
+    !payableOrder &&
+    (createOrder.isIdle ||
+      (createOrder.isError && !(createOrder.error instanceof UnconfirmedOrderError)))
 
   const [modality, setModality] = useState<OrderModalityType>('pickup')
+  const [wantsOnlinePayment, setWantsOnlinePayment] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
+  const [phoneArea, setPhoneArea] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
   const [marketingConsent, setMarketingConsent] = useState(false)
   const [isAdult, setIsAdult] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Reserva ya registrada: se muestra el ticket con sello y después se abre WhatsApp
-  const [sentUrl, setSentUrl] = useState<string | null>(null)
-  const finishedRef = useRef(false)
-
-  const finishOrder = useCallback(
-    (waUrl: string) => {
-      if (finishedRef.current) return
-      finishedRef.current = true
-      clearCart()
-      navigate('/')
-      window.location.href = waUrl
-    },
-    [clearCart, navigate]
-  )
-
-  const handleSentContinue = useCallback(() => {
-    if (sentUrl) finishOrder(sentUrl)
-  }, [sentUrl, finishOrder])
 
   const deliveryCost = config?.delivery_cost ?? 0
   const whatsappNumber = config?.whatsapp_number ?? ''
   const canOrder = isAppActive && isStoreOpen
+  const hasDelivery = config?.delivery_enabled ?? false
+  const isDelivery = modality === 'delivery'
+
+  const mustBeAdult = needsAdult(items, categories)
+  const alcoholItems = items.filter(({ product }) => isAlcoholic(product, categories))
+  const alcoholHours = getAlcoholHours(config, modality)
+  const isAlcoholClosed = alcoholItems.length > 0 && !canReserveAlcohol(config, modality)
+  const alcoholClosedText = `Las bebidas alcohólicas se pueden reservar para ${isDelivery ? 'delivery' : 'retiro'} de ${alcoholHours?.open} a ${alcoholHours?.close}.`
+
+  const acceptsOnlinePayment = isOnlinePaymentAvailable(config, modality)
+  const canPayOnline =
+    acceptsOnlinePayment && (alcoholItems.length === 0 || canPayAlcoholOnline(config, modality))
+  const paysOnline = canPayOnline && wantsOnlinePayment
+
+  // Arranca con la modalidad de la última reserva. Una sola vez, al llegar la configuración: después
+  // manda lo que elija la persona, aunque el delivery cierre mientras completa los datos.
+  const [modalityRestored, setModalityRestored] = useState(false)
+  if (config && !modalityRestored) {
+    setModalityRestored(true)
+    if (isDeliveryAvailable && readLastOrder()?.modality === 'delivery') setModality('delivery')
+  }
+
+  const deliveryMinimum = config?.delivery_minimum_order ?? 0
+  const missingForDelivery = Math.max(0, deliveryMinimum - totalPrice)
+  // Con los precios ocultos no se dice cuánto falta: mostraría cuánto suma el carrito
+  const deliveryMinimumText = showPrices
+    ? `Te faltan ${formatPrice(missingForDelivery)} para el mínimo de delivery (${formatPrice(deliveryMinimum)}).`
+    : `El monto mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`
 
   // Redirect si el carrito está vacío
   if (items.length === 0) {
@@ -234,16 +288,16 @@ function CheckoutPage() {
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
-          backgroundColor: '#0D0D1A',
+          backgroundColor: 'var(--color-bg)',
         }}
       >
-        <CheckoutHeader title="Tu reserva" />
+        <PageHeader title="Tu reserva" backTo={CATALOG_PATH} />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
           <VeredaVacia
             title="Tu carrito está vacío"
             text="Agregá productos desde el catálogo para continuar."
           />
-          <button className={styles.backButton} onClick={() => navigate('/productos')}>
+          <button className={styles.backButton} onClick={() => navigate(CATALOG_PATH)}>
             Ver catálogo
           </button>
         </div>
@@ -259,13 +313,14 @@ function CheckoutPage() {
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
-          backgroundColor: '#0D0D1A',
+          backgroundColor: 'var(--color-bg)',
         }}
       >
-        <CheckoutHeader title="Tu reserva" />
+        <PageHeader title="Tu reserva" backTo={CATALOG_PATH} />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
           <p>El local no está tomando reservas en este momento.</p>
-          <button className={styles.backButton} onClick={() => navigate('/')}>
+          {reopensAt && <p>Volvemos {reopensAt}.</p>}
+          <button className={styles.backButton} onClick={() => navigate(CATALOG_PATH)}>
             Volver
           </button>
         </div>
@@ -276,7 +331,6 @@ function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (sentUrl) return
     setError(null)
 
     if (!customerName.trim()) {
@@ -291,9 +345,8 @@ function CheckoutPage() {
       setError('Ingresá la dirección con la altura (ej: Av. Corrientes 1234).')
       return
     }
-    const deliveryMinimum = config?.delivery_minimum_order ?? 0
-    if (modality === 'delivery' && deliveryMinimum > 0 && totalPrice < deliveryMinimum) {
-      setError(`El monto mínimo para delivery es de ${formatPrice(deliveryMinimum)}.`)
+    if (modality === 'delivery' && missingForDelivery > 0) {
+      setError(deliveryMinimumText)
       return
     }
     if (items.length > MAX_ORDER_ITEMS) {
@@ -301,15 +354,20 @@ function CheckoutPage() {
       return
     }
 
-    if (!isAdult) {
+    if (isAlcoholClosed) {
+      setError(`${alcoholClosedText} Sacalas de la reserva para seguir.`)
+      return
+    }
+
+    if (mustBeAdult && !isAdult) {
       setError('Para reservar tenés que confirmar que sos mayor de 18 años.')
       return
     }
 
-    const cleanPhone = customerPhone.replace(/\D/g, '')
+    const customerPhone = normalizePhone(`${phoneArea}${phoneNumber}`)
 
-    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-      setError('Ingresá un número de WhatsApp válido (sin espacios ni guiones).')
+    if (!customerPhone) {
+      setError(`Revisá tu WhatsApp. ${PHONE_HELP}`)
       return
     }
 
@@ -325,51 +383,32 @@ function CheckoutPage() {
     const finalDeliveryCost = modality === 'delivery' ? deliveryCost : 0
 
     try {
-      const result = await createOrder.mutateAsync({
+      const order: OrderCreateType = {
         modality,
         customer_name: customerName.trim(),
-        customer_phone: cleanPhone,
+        customer_phone: customerPhone,
         customer_address: modality === 'delivery' ? address.trim() : undefined,
         notes: notes.trim() || undefined,
         items: orderItems,
         total,
         delivery_cost: finalDeliveryCost > 0 ? finalDeliveryCost : undefined,
         marketing_consent: marketingConsent || undefined,
-      })
+        is_adult: (mustBeAdult && isAdult) || undefined,
+        payment_method: paysOnline ? 'mercadopago' : undefined,
+      }
+      attempt.current = getAttempt(attempt.current, order)
+      const result = await createOrder.mutateAsync({ ...order, attempt_key: attempt.current.key })
 
       // Se usan los precios verificados por el servidor; si la función no los devuelve
       // (versión anterior desplegada), se cae a los del carrito
       const verifiedDeliveryCost = result.delivery_cost ?? finalDeliveryCost
-      const verifiedItemsTotal = result.total != null ? result.total - verifiedDeliveryCost : total
-      const messageItems = result.items
-        ? result.items.map((i) => ({
-            name: i.product_name,
-            quantity: i.quantity,
-            price: undefined,
-            subtotal: i.subtotal,
-          }))
-        : items.map((i) => ({
-            name: i.product.name,
-            quantity: i.quantity,
-            price: i.product.price ?? undefined,
-            subtotal: (i.product.price ?? 0) * i.quantity,
-          }))
+      const verifiedTotal = result.total ?? total + verifiedDeliveryCost
+      const { subtotal: verifiedItemsTotal } = getOrderAmounts({
+        total: verifiedTotal,
+        delivery_cost: verifiedDeliveryCost,
+      })
 
-      const message = buildWhatsAppMessage(
-        result.order_number,
-        modality,
-        customerName.trim(),
-        address.trim(),
-        notes.trim(),
-        messageItems,
-        verifiedItemsTotal,
-        verifiedDeliveryCost,
-        showPrices
-      )
-
-      const waUrl = `https://wa.me/${toWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent(message)}`
-
-      saveLastOrder({
+      const snapshot: LastOrderSnapshot = {
         items: items.map((item) => ({
           product_id: item.product.id,
           name: item.product.name,
@@ -379,12 +418,41 @@ function CheckoutPage() {
         total: verifiedItemsTotal,
         modality,
         confirmedAt: new Date().toISOString(),
-      })
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        finishOrder(waUrl)
-      } else {
-        setSentUrl(waUrl)
       }
+      const { order_id, public_token } = result
+      const trackingPath = getTrackingPath(order_id, public_token)
+
+      if (paysOnline) {
+        // El carrito queda como está hasta que se acredite el pago (PendingPaymentSync). Mercado Pago
+        // se abre desde el seguimiento: al volver atrás, la reserva queda a la vista.
+        setPendingPayment({ ...snapshot, order_id, public_token })
+        const state: TrackingState = { openPayment: true }
+        navigate(trackingPath, { replace: true, state })
+        return
+      }
+
+      const message = buildReservationMessage({
+        orderNumber: result.order_number,
+        modality,
+        customerName: customerName.trim(),
+        address: address.trim(),
+        notes: notes.trim(),
+        items: result.items ?? orderItems,
+        total: verifiedTotal,
+        deliveryCost: verifiedDeliveryCost,
+        showPrices,
+      })
+
+      saveLastOrder({ ...snapshot, order_id, public_token })
+      clearCart()
+
+      // El seguimiento abre WhatsApp al llegar: si no se abre, la reserva queda a la vista. Los datos
+      // personales del mensaje viajan solo en el historial de esta pestaña, nunca en el enlace.
+      const state: TrackingState = {
+        whatsappUrl: getStoreWhatsAppUrl(whatsappNumber, message) ?? undefined,
+        openWhatsApp: true,
+      }
+      navigate(trackingPath, { replace: true, state })
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message)
@@ -397,17 +465,21 @@ function CheckoutPage() {
   return (
     <>
       <div className={styles.page}>
-        <CheckoutHeader title="Confirmar reserva" />
+        <PageHeader title="Confirmar reserva" backTo={CATALOG_PATH} />
 
         <div className={styles.desktopLayout}>
           <div className={styles.desktopLeft}>
-            <CartSummary />
+            <CartSummary checkStock={checkStock} />
           </div>
           <div className={styles.desktopRight}>
             <form onSubmit={handleSubmit} className={styles.form}>
+              <PendingPaymentNotice />
+
               {/* Modalidad */}
               <section className={styles.section}>
-                <h2 className={styles.sectionTitle}>¿Cómo querés recibirlo?</h2>
+                <h2 className={styles.sectionTitle}>
+                  {hasDelivery ? '¿Cómo querés recibirlo?' : 'Cómo la recibís'}
+                </h2>
                 <div className={styles.modalityOptions}>
                   <button
                     type="button"
@@ -419,32 +491,94 @@ function CheckoutPage() {
                       Retiro en local
                     </span>
                     <span className={styles.modalityBtnDesc}>
-                      Pasás a buscarla y pagás en el local
+                      {isOnlinePaymentAvailable(config, 'pickup')
+                        ? 'Pasás a buscarla por el local'
+                        : 'Pasás a buscarla y pagás en el local'}
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    className={`${styles.modalityBtn} ${modality === 'delivery' ? styles.modalityBtnActive : ''} ${!isDeliveryAvailable ? styles.modalityBtnDisabled : ''}`}
-                    onClick={() => isDeliveryAvailable && setModality('delivery')}
-                    disabled={!isDeliveryAvailable}
-                  >
-                    <span className={styles.modalityBtnTitle}>
-                      <ScooterIcon />
-                      Delivery
-                    </span>
-                    <span className={styles.modalityBtnDesc}>
-                      {!isDeliveryAvailable
-                        ? config?.delivery_enabled
-                          ? `Disponible desde las ${formatHour(config.delivery_hours_open)} hs`
-                          : 'No disponible'
-                        : deliveryCost > 0
-                          ? `Costo de envío: ${formatPrice(deliveryCost)}`
-                          : 'Sin costo de envío'}
-                    </span>
-                  </button>
+                  {hasDelivery && (
+                    <button
+                      type="button"
+                      className={`${styles.modalityBtn} ${modality === 'delivery' ? styles.modalityBtnActive : ''} ${!isDeliveryAvailable ? styles.modalityBtnDisabled : ''}`}
+                      onClick={() => isDeliveryAvailable && setModality('delivery')}
+                      disabled={!isDeliveryAvailable}
+                    >
+                      <span className={styles.modalityBtnTitle}>
+                        <ScooterIcon />
+                        Delivery
+                      </span>
+                      <span className={styles.modalityBtnDesc}>
+                        {!isDeliveryAvailable
+                          ? deliveryOpensAt
+                            ? `Abre ${deliveryOpensAt}`
+                            : 'No disponible'
+                          : deliveryCost > 0
+                            ? `Costo de envío: ${formatPrice(deliveryCost)}`
+                            : 'Sin costo de envío'}
+                      </span>
+                    </button>
+                  )}
                 </div>
+                {modality === 'delivery' && missingForDelivery > 0 && (
+                  <p className={styles.minimumNotice} role="status">
+                    {deliveryMinimumText}
+                  </p>
+                )}
+                {isAlcoholClosed && (
+                  <div className={styles.minimumNotice} role="status">
+                    <p>
+                      {alcoholClosedText} Para seguir ahora, sacá de la reserva:{' '}
+                      {alcoholItems.map(({ product }) => product.name).join(', ')}.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.noticeButton}
+                      onClick={() => alcoholItems.forEach(({ product }) => removeItem(product.id))}
+                      disabled={createOrder.isPending}
+                    >
+                      Sacarlas de la reserva
+                    </button>
+                  </div>
+                )}
+                {acceptsOnlinePayment && !canPayOnline && !isAlcoholClosed && (
+                  <p className={styles.minimumNotice} role="status">
+                    Está por terminar el horario de venta de bebidas alcohólicas: esta reserva se
+                    paga al {isDelivery ? 'recibirla' : 'retirarla'}.
+                  </p>
+                )}
               </section>
+
+              {/* Forma de pago: solo si el comercio cobra online */}
+              {canPayOnline && (
+                <section className={styles.section}>
+                  <h2 className={styles.sectionTitle}>¿Cómo querés pagar?</h2>
+                  <div className={styles.modalityOptions}>
+                    <button
+                      type="button"
+                      className={`${styles.modalityBtn} ${paysOnline ? '' : styles.modalityBtnActive}`}
+                      onClick={() => setWantsOnlinePayment(false)}
+                      aria-pressed={!paysOnline}
+                    >
+                      <span className={styles.modalityBtnTitle}>
+                        {isDelivery ? 'Pagar al recibir' : 'Pagar al retirar'}
+                      </span>
+                      <span className={styles.modalityBtnDesc}>
+                        {isDelivery ? 'Cuando te la llevamos' : 'En el local, cuando la buscás'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.modalityBtn} ${paysOnline ? styles.modalityBtnActive : ''}`}
+                      onClick={() => setWantsOnlinePayment(true)}
+                      aria-pressed={paysOnline}
+                    >
+                      <span className={styles.modalityBtnTitle}>Pagar online</span>
+                      <span className={styles.modalityBtnDesc}>Ahora, con Mercado Pago</span>
+                    </button>
+                  </div>
+                </section>
+              )}
 
               {/* Datos del cliente */}
               <section className={styles.section}>
@@ -465,18 +599,41 @@ function CheckoutPage() {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>WhatsApp *</label>
-                  <input
-                    type="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    className={styles.input}
-                    placeholder="11 2345-6789"
-                    required
-                    disabled={createOrder.isPending}
-                  />
-                  <span className={styles.fieldHint}>
-                    Te avisamos cuando tu reserva esté lista.
+                  <label className={styles.label} htmlFor="phone-area">
+                    WhatsApp *
+                  </label>
+                  {/* Sin maxLength: al pegar un número con espacios lo cortaría sin avisar */}
+                  <div className={styles.phoneRow}>
+                    <input
+                      id="phone-area"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-area-code"
+                      aria-label="Código de área, sin 0"
+                      aria-describedby="phone-hint"
+                      value={phoneArea}
+                      onChange={(e) => setPhoneArea(e.target.value.replace(/\D/g, ''))}
+                      className={styles.input}
+                      placeholder="11"
+                      required
+                      disabled={createOrder.isPending}
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-local"
+                      aria-label="Número, sin 15"
+                      aria-describedby="phone-hint"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                      className={styles.input}
+                      placeholder="23456789"
+                      required
+                      disabled={createOrder.isPending}
+                    />
+                  </div>
+                  <span id="phone-hint" className={styles.fieldHint}>
+                    {PHONE_HELP} Te avisamos cuando tu reserva esté lista.
                   </span>
                 </div>
 
@@ -503,7 +660,7 @@ function CheckoutPage() {
                     onChange={(e) => setNotes(e.target.value)}
                     className={styles.textarea}
                     maxLength={300}
-                    placeholder="Ej: tocar el timbre del fondo"
+                    placeholder={isDelivery ? 'Ej: tocar el timbre del fondo' : 'Ej: paso a las 19'}
                     rows={2}
                     disabled={createOrder.isPending}
                   />
@@ -529,15 +686,17 @@ function CheckoutPage() {
               )}
 
               <div className={styles.consentBlock}>
-                <label className={styles.consentLabel}>
-                  <input
-                    type="checkbox"
-                    checked={isAdult}
-                    onChange={(e) => setIsAdult(e.target.checked)}
-                    disabled={createOrder.isPending}
-                  />
-                  <span>Soy mayor de 18 años *</span>
-                </label>
+                {mustBeAdult && (
+                  <label className={styles.consentLabel}>
+                    <input
+                      type="checkbox"
+                      checked={isAdult}
+                      onChange={(e) => setIsAdult(e.target.checked)}
+                      disabled={createOrder.isPending}
+                    />
+                    <span>Soy mayor de 18 años *</span>
+                  </label>
+                )}
                 <label className={styles.consentLabel}>
                   <input
                     type="checkbox"
@@ -548,17 +707,19 @@ function CheckoutPage() {
                   <span>Quiero recibir novedades y promociones por WhatsApp (opcional)</span>
                 </label>
                 <p className={styles.consentText}>
-                  Usamos tus datos (nombre, teléfono y dirección) para gestionar tu reserva y
-                  contactarte por ella. Más información en nuestra{' '}
+                  Usamos tus datos (
+                  {hasDelivery ? 'nombre, teléfono y dirección' : 'nombre y teléfono'}) para
+                  gestionar tu reserva y contactarte por ella. Más información en nuestra{' '}
                   <Link to="/privacidad" className={styles.consentLink}>
                     Política de privacidad
                   </Link>
                   .
                 </p>
                 <p className={styles.consentText}>
-                  La reserva no te obliga a pagar: pagás{' '}
-                  {modality === 'delivery' ? 'al recibirla' : 'al retirarla en el local'}, y recién
-                  ahí se concreta la operación. Al enviarla aceptás los{' '}
+                  {paysOnline
+                    ? 'Tenés 15 minutos para pagar en Mercado Pago. Si no pagás, la reserva se cancela sola.'
+                    : `La reserva no te obliga a pagar: pagás ${isDelivery ? 'al recibirla' : 'al retirarla en el local'}, y recién ahí se concreta la operación.`}{' '}
+                  Al enviarla aceptás los{' '}
                   <Link to="/terminos" className={styles.consentLink}>
                     Términos y condiciones
                   </Link>
@@ -579,6 +740,8 @@ function CheckoutPage() {
               >
                 {createOrder.isPending ? (
                   'Enviando reserva...'
+                ) : paysOnline ? (
+                  'Reservar y pagar online'
                 ) : (
                   <>
                     <svg
@@ -600,9 +763,6 @@ function CheckoutPage() {
       </div>
 
       <Footer />
-      {sentUrl && (
-        <ReservaEnviada isDelivery={modality === 'delivery'} onContinue={handleSentContinue} />
-      )}
     </>
   )
 }

@@ -110,18 +110,14 @@ export function VeredaVacia({ title, text }: EmptyProps) {
   )
 }
 
-// ─── Reserva enviada: el globo con doble tilde azul llega al local y prende la luz ─
+// ─── Reserva registrada: el globo llega al local y prende la luz ──────────────
 
-const RESERVA_ENVIADA_MS = 1400
+const RESERVA_REGISTRADA_MS = 1400
 
-interface ReservaEnviadaProps {
-  isDelivery: boolean
-  onContinue: () => void
-}
-
-export function ReservaEnviada({ isDelivery, onContinue }: ReservaEnviadaProps) {
+/** La reserva ya está guardada; al terminar (o al tocar) se abre WhatsApp. */
+export function ReservaRegistrada({ onContinue }: { onContinue: () => void }) {
   useEffect(() => {
-    const timeout = window.setTimeout(onContinue, RESERVA_ENVIADA_MS)
+    const timeout = window.setTimeout(onContinue, RESERVA_REGISTRADA_MS)
     return () => window.clearTimeout(timeout)
   }, [onContinue])
 
@@ -133,14 +129,12 @@ export function ReservaEnviada({ isDelivery, onContinue }: ReservaEnviadaProps) 
             <span className={styles.sentWindow} />
           </span>
           <span className={styles.sentBubble}>
-            Reserva <span className={styles.sentTicks}>✓✓</span>
+            Reserva <span className={styles.sentTicks}>✓</span>
           </span>
           <span className={styles.sentGround} />
         </div>
-        <p className={styles.sentTitle}>¡Reserva enviada!</p>
-        <p className={styles.sentText}>
-          Pagás {isDelivery ? 'al recibir' : 'al retirar'}. Abriendo WhatsApp para mandarla…
-        </p>
+        <p className={styles.sentTitle}>¡Reserva registrada!</p>
+        <p className={styles.sentText}>Abriendo WhatsApp para que se la mandes al local…</p>
       </div>
     </div>,
     document.body

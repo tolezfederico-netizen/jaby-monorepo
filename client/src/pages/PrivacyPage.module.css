@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: 1.25rem 1rem 2.5rem;
   min-height: 100vh;
-  background: #0d0d1a;
+  background: var(--color-bg);
   color: rgba(240, 235, 248, 0.85);
   font-family: 'Nunito', sans-serif;
   line-height: 1.55;
@@ -40,7 +40,7 @@
   margin: 1.4rem 0 0.4rem;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #e91e8c;
+  color: var(--color-primary);
 }
 
 .page p,
@@ -58,7 +58,7 @@
 }
 
 .page a {
-  color: #e91e8c;
+  color: var(--color-primary);
 }
 
 .legal {
@@ -67,7 +67,7 @@
   font-size: 0.75rem;
   line-height: 1.5;
   color: rgba(240, 235, 248, 0.6);
-  border: 1px solid rgba(233, 30, 140, 0.25);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.25);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.03);
 }

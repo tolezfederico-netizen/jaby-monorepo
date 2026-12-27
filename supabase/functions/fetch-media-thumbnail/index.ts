@@ -51,7 +51,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return jsonResponse({ error: 'Metodo no permitido' }, 405)
 
-  // Solo usuarios logueados del admin: la funcion escribe en Storage con la service role
+  // Solo administradores: la funcion escribe en Storage con la service role
   const authHeader = req.headers.get('Authorization') ?? ''
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
@@ -61,6 +61,14 @@ serve(async (req) => {
   const { data: userData, error: userError } = await authClient.auth.getUser()
   if (userError || !userData?.user) {
     return jsonResponse({ error: 'No autorizado' }, 401)
+  }
+  const { data: isAdmin, error: adminError } = await authClient.rpc('is_admin')
+  if (adminError) {
+    console.error('[fetch-media-thumbnail] No se pudo verificar is_admin', { error: adminError })
+    return jsonResponse({ error: 'No se pudo verificar el acceso' }, 500)
+  }
+  if (isAdmin !== true) {
+    return jsonResponse({ error: 'No autorizado' }, 403)
   }
 
   try {

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import type { Question } from './storeTexts'
 import { useScene } from './useScene'
 import styles from './Vereda.module.css'
 
@@ -9,7 +11,9 @@ import styles from './Vereda.module.css'
 interface EsquinaProps {
   storeName: string
   isOpen: boolean
-  businessHours: string | null
+  /** Los de hoy. */
+  businessHours: string
+  /** Null = no hay delivery. */
   deliveryHours: string | null
   storeInfo: ReactNode
 }
@@ -34,8 +38,8 @@ export function Esquina({
         </div>
         <div className={styles.hoursSign} data-open={isOpen ? '' : undefined}>
           <span className={styles.hoursState}>{isOpen ? 'Abierto ahora' : 'Cerrado ahora'}</span>
-          {businessHours && <span className={styles.hoursRow}>Local: {businessHours} hs</span>}
-          {deliveryHours && <span className={styles.hoursRow}>Delivery: {deliveryHours} hs</span>}
+          <span className={styles.hoursRow}>Hoy: {businessHours}</span>
+          {deliveryHours && <span className={styles.hoursRow}>Delivery: {deliveryHours}</span>}
         </div>
         <span className={styles.pole} aria-hidden="true" />
       </div>
@@ -47,12 +51,7 @@ export function Esquina({
 
 // ─── 8 · Charla de vereda: las preguntas frecuentes como chat entre vecinos ───
 
-interface CharlaProps {
-  hasDelivery: boolean
-  showPrices: boolean
-}
-
-function ChatPair({ q, a }: { q: string; a: string }) {
+function ChatPair({ q, a, link }: Question) {
   const ref = useScene<HTMLDivElement>({ reveal: true })
   return (
     <div ref={ref} className={styles.pair}>
@@ -62,50 +61,18 @@ function ChatPair({ q, a }: { q: string; a: string }) {
       </dt>
       <dd className={styles.answer}>
         <span className={styles.who}>El local</span>
-        {a}
+        {a}{' '}
+        {link && (
+          <Link to={link.to} className={styles.answerLink}>
+            {link.label}
+          </Link>
+        )}
       </dd>
     </div>
   )
 }
 
-export function Charla({ hasDelivery, showPrices }: CharlaProps) {
-  const items = [
-    {
-      q: '¿Tengo que pagar online?',
-      a: `No. Reservás sin pagar y pagás cuando la retirás${hasDelivery ? ' o cuando te la entregan' : ''}. La reserva no te obliga a pagar.`,
-    },
-    {
-      q: '¿Necesito crear una cuenta?',
-      a: 'No. Solo te pedimos tu nombre y tu teléfono para confirmarte la reserva.',
-    },
-    {
-      q: '¿Cómo sé que mi reserva está lista?',
-      a: 'Al confirmar se abre WhatsApp con tu reserva ya escrita. El local te responde por ahí.',
-    },
-    {
-      q: '¿Hacen envíos?',
-      a: hasDelivery
-        ? 'Sí, dentro de las zonas de cobertura y en el horario de delivery. Los ves en “Horarios y ubicación”.'
-        : 'Por ahora solo se retira en el local.',
-    },
-    ...(showPrices
-      ? [
-          {
-            q: '¿El precio puede cambiar?',
-            a: 'El precio que vale es el que figura en el mensaje de la reserva, que se calcula al confirmarla, y se mantiene hasta que la retirás.',
-          },
-        ]
-      : []),
-    {
-      q: '¿Qué pasa si algo se agotó?',
-      a: 'Los productos agotados se marcan en el catálogo y no se pueden reservar.',
-    },
-    {
-      q: '¿Puedo repetir una reserva anterior?',
-      a: 'Sí. Si ya reservaste desde este dispositivo, vas a ver tu última reserva con un botón para repetirla.',
-    },
-  ]
-
+export function Charla({ questions }: { questions: Question[] }) {
   return (
     <section className={styles.charla} aria-labelledby="charla-title">
       <header className={styles.head}>
@@ -115,8 +82,8 @@ export function Charla({ hasDelivery, showPrices }: CharlaProps) {
         </h2>
       </header>
       <dl className={styles.chat}>
-        {items.map((item) => (
-          <ChatPair key={item.q} q={item.q} a={item.a} />
+        {questions.map((question) => (
+          <ChatPair key={question.q} {...question} />
         ))}
       </dl>
     </section>
@@ -126,11 +93,12 @@ export function Charla({ hasDelivery, showPrices }: CharlaProps) {
 // ─── 9 · Cierre: mandá tu reserva ──────────────────────────────────────────────
 
 interface CierreProps {
-  hasDelivery: boolean
+  /** "al retirar o al recibir". */
+  payMoments: string
   onShop: () => void
 }
 
-export function Cierre({ hasDelivery, onShop }: CierreProps) {
+export function Cierre({ payMoments, onShop }: CierreProps) {
   const ref = useScene<HTMLElement>({ reveal: true, pause: true })
 
   return (
@@ -152,8 +120,8 @@ export function Cierre({ hasDelivery, onShop }: CierreProps) {
         Mandá tu reserva
       </h2>
       <p className={styles.cierreText}>
-        Elegí lo que se te antoja, confirmá y el mensaje sale solo por WhatsApp. Pagás{' '}
-        {hasDelivery ? 'al retirar o al recibir' : 'al retirar'}.
+        Elegí lo que buscás y confirmá: el mensaje para WhatsApp ya sale escrito. Pagás {payMoments}
+        .
       </p>
       <button type="button" className={styles.cierreButton} onClick={onShop}>
         Armar mi reserva

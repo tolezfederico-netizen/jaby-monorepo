@@ -47,7 +47,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-primary);
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   border-radius: var(--radius-md);
 }
 
@@ -77,7 +77,7 @@
 }
 .input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
 }
 .error {
   margin: 0.5rem 0 0;

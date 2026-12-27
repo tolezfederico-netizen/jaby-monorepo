@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useToggleAppActive } from '../hooks/useStoreConfig'
-import { useStoreConfig } from '../hooks/useStoreConfig'
+import { useSetStoreStatus, useStoreConfig, type StoreStatusChange } from '../hooks/useStoreConfig'
+import { useNotificationsBroken } from '../hooks/useNotifications'
 import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
-import { formatPrice } from '@jaby/shared'
-import ConfirmModal from '../components/ConfirmModal'
+import { useLowStockCount } from '../hooks/useStock'
+import { formatMoment, formatPrice, getArgentinaNow, getPauseEnd } from '@jaby/shared'
+import { getStatusLabel } from '../lib/orderStatus'
+import { getOrderTodos, REVIEW_LABELS } from '../lib/orderTodo'
+import { usePaymentReviews } from '../hooks/usePayments'
+import { useWithdrawals } from '../hooks/useWithdrawals'
+import ResolvePaymentButton from '../components/ResolvePaymentButton'
+import { timeAgo } from '../lib/timeAgo'
+import PauseStoreModal from '../components/PauseStoreModal'
+import ReminderLink from '../components/ReminderLink'
 import {
   BagIcon,
   CashIcon,
@@ -34,6 +42,9 @@ function getTodayLabel(): string {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
+/** Reservas que se muestran en "Para hacer"; el resto se cuenta al pie. */
+const MAX_TODOS = 6
+
 const TIP_STORAGE_KEY = 'admin-hide-whatsapp-tip'
 
 function readTipHidden(): boolean {
@@ -43,13 +54,6 @@ function readTipHidden(): boolean {
     return false
   }
 }
-
-const STATUS_LABELS = {
-  pending: 'Pendiente',
-  confirmed: 'Confirmada',
-  in_progress: 'En curso',
-  completed: 'Completada',
-} as const
 
 function formatTime(iso: string | null | undefined): string {
   if (!iso) return '—'
@@ -79,19 +83,34 @@ function getLastSevenDays(orders: ReturnType<typeof useOrders>['data']) {
 function DashboardPage() {
   const navigate = useNavigate()
   const { data: config, isLoading: configLoading } = useStoreConfig()
-  const { data: orders, isLoading: ordersLoading } = useOrders()
+  const { data: orders, isLoading: ordersLoading, dataUpdatedAt } = useOrders()
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
-  const toggleApp = useToggleAppActive()
+  const { data: lowStockCount = 0 } = useLowStockCount(config?.low_stock_threshold)
+  const { data: notificationsBroken = false } = useNotificationsBroken()
+  const setStoreStatus = useSetStoreStatus()
 
-  const todayOrders = getTodayOrders(orders)
+  // Las canceladas se ven en "Últimas reservas", pero no suman en los números ni en el gráfico
+  const countableOrders = orders?.filter((order) => order.status !== 'cancelled')
+  const todayOrders = getTodayOrders(countableOrders)
   const latestOrders = [...(orders ?? [])]
     .sort((a, b) => new Date(b.created_at ?? '').getTime() - new Date(a.created_at ?? '').getTime())
     .slice(0, 3)
-  const weeklyOrders = getLastSevenDays(orders)
+  // Con la hora de la última lectura, la espera se actualiza sola cada minuto
+  const todos = getOrderTodos(orders ?? [], dataUpdatedAt)
+  // Los pagos para revisar van primero y se muestran todos: es plata
+  const reviews = usePaymentReviews()
+  const paymentReviews = reviews.data ?? []
+  // Los arrepentimientos tienen plazo legal para contestar: antes que todo, y también todos
+  const withdrawals = useWithdrawals()
+  const pendingWithdrawals = (withdrawals.data ?? []).filter((request) => !request.resolved_at)
+  const urgentCount = pendingWithdrawals.length + paymentReviews.length
+  const todoCount = urgentCount + todos.length
+  const shownTodos = todos.slice(0, Math.max(MAX_TODOS - urgentCount, 0))
+  const weeklyOrders = getLastSevenDays(countableOrders)
   const weeklyMax = Math.max(...weeklyOrders.map((day) => day.count), 1)
   const todayRevenue = todayOrders
     .filter((order) => ['confirmed', 'in_progress', 'completed'].includes(order.status))
-    .reduce((total, order) => total + order.total + (order.delivery_cost ?? 0), 0)
+    .reduce((total, order) => total + order.total, 0)
 
   const counts = {
     pending: todayOrders.filter((o) => o.status === 'pending').length,
@@ -111,11 +130,11 @@ function DashboardPage() {
       // Sin almacenamiento disponible: se oculta solo en esta sesión
     }
   }
-  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false)
+  const [showPauseModal, setShowPauseModal] = useState(false)
 
-  const handleToggleApp = () => {
-    if (toggleApp.isPending) return
-    toggleApp.mutate(undefined, {
+  const changeStoreStatus = (change: StoreStatusChange) => {
+    if (setStoreStatus.isPending) return
+    setStoreStatus.mutate(change, {
       onSuccess: () => setToggleError(null),
       onError: () => {
         setToggleError('Error al cambiar el estado de la aplicación. Intentá de nuevo.')
@@ -125,11 +144,15 @@ function DashboardPage() {
 
   const handleToggleRequest = () => {
     if (config?.is_app_active) {
-      setShowDeactivateConfirm(true)
+      setShowPauseModal(true)
       return
     }
-    handleToggleApp()
+    changeStoreStatus({ isActive: true, reopensOn: null })
   }
+
+  const isPaused = config?.is_app_active === false
+  const now = getArgentinaNow()
+  const pauseEnd = config ? getPauseEnd(config.business_schedule, config.reopens_on, now) : null
 
   return (
     <div className={styles.page}>
@@ -163,9 +186,9 @@ function DashboardPage() {
               config?.is_app_active ? styles.toggleButtonDeactivate : styles.toggleButtonActivate
             }`}
             onClick={handleToggleRequest}
-            disabled={configLoading || toggleApp.isPending}
+            disabled={configLoading || setStoreStatus.isPending}
           >
-            {toggleApp.isPending
+            {setStoreStatus.isPending
               ? 'Guardando...'
               : config?.is_app_active
                 ? 'Desactivar'
@@ -178,6 +201,19 @@ function DashboardPage() {
         <p className={styles.toggleError} role="alert">
           {toggleError}
         </p>
+      )}
+
+      {isPaused && (
+        <div className={styles.pauseNotice} role="status">
+          <span>
+            {pauseEnd === null
+              ? 'La tienda no toma reservas hasta que la actives.'
+              : `La tienda vuelve a tomar reservas ${formatMoment(pauseEnd, now)}.`}
+          </span>
+          <button type="button" onClick={() => setShowPauseModal(true)}>
+            {config.reopens_on ? 'Cambiar la fecha' : 'Poner fecha de vuelta'}
+          </button>
+        </div>
       )}
 
       {!tipHidden && (
@@ -197,6 +233,30 @@ function DashboardPage() {
         </div>
       )}
 
+      {notificationsBroken && (
+        <div className={styles.stockAlert} role="status">
+          <span className={styles.stockAlertIcon} aria-hidden="true">
+            !
+          </span>
+          <span>Este dispositivo dejó de recibir los avisos de reservas nuevas.</span>
+          <button onClick={() => navigate('/settings#avisos')}>Activar de nuevo</button>
+        </div>
+      )}
+
+      {lowStockCount > 0 && (
+        <div className={styles.stockAlert} role="status">
+          <span className={styles.stockAlertIcon} aria-hidden="true">
+            !
+          </span>
+          <span>
+            {lowStockCount === 1
+              ? 'Hay 1 producto con stock bajo.'
+              : `Hay ${lowStockCount} productos con stock bajo.`}
+          </span>
+          <button onClick={() => navigate('/products?filter=low_stock')}>Ver productos</button>
+        </div>
+      )}
+
       {longOutOfStockCount > 0 && (
         <div className={styles.stockAlert} role="status">
           <span className={styles.stockAlertIcon} aria-hidden="true">
@@ -210,6 +270,110 @@ function DashboardPage() {
           <button onClick={() => navigate('/products?filter=out_of_stock')}>Ver productos</button>
         </div>
       )}
+
+      <section className={`${styles.section} ${styles.dashboardCard}`}>
+        <h2 className={styles.sectionTitle}>
+          Para hacer
+          {todoCount > 0 && <span className={styles.sectionCount}>{todoCount}</span>}
+        </h2>
+        {ordersLoading || reviews.isLoading || withdrawals.isLoading ? (
+          <p className={styles.loadingText}>Cargando reservas...</p>
+        ) : !orders ? (
+          <p className={styles.loadingText} role="alert">
+            No se pudieron cargar las reservas. Revisá la conexión.
+          </p>
+        ) : todoCount === 0 && !reviews.isError && !withdrawals.isError ? (
+          <p className={styles.loadingText}>Estás al día: ninguna reserva te está esperando.</p>
+        ) : (
+          <div className={styles.recentOrders}>
+            {withdrawals.isError && (
+              <p className={styles.loadingText} role="alert">
+                No se pudieron revisar los arrepentimientos. Revisá la conexión.
+              </p>
+            )}
+            {reviews.isError && (
+              <p className={styles.loadingText} role="alert">
+                No se pudieron revisar los pagos online. Revisá la conexión.
+              </p>
+            )}
+            {pendingWithdrawals.map((request) => (
+              <div key={request.id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate('/arrepentimientos')}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      {request.code} · {request.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles.orderStatus_cancelled}`}>
+                        Arrepentimiento
+                      </span>{' '}
+                      {timeAgo(request.created_at, dataUpdatedAt)}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ))}
+            {paymentReviews.map((review) => (
+              <div key={review.payment_id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate(`/orders?orderId=${review.order.id}`)}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      #{String(review.order.order_number).padStart(4, '0')} ·{' '}
+                      {review.order.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles.orderStatus_cancelled}`}>
+                        {REVIEW_LABELS[review.reason]}
+                      </span>{' '}
+                      {timeAgo(review.created_at, dataUpdatedAt)}
+                    </span>
+                  </span>
+                  {review.amount != null && (
+                    <span className={styles.recentOrderMeta}>{formatPrice(review.amount)}</span>
+                  )}
+                </button>
+                <ResolvePaymentButton review={review} />
+              </div>
+            ))}
+            {shownTodos.map(({ order, status, label, since }) => (
+              <div key={order.id} className={styles.todoRow}>
+                <button
+                  type="button"
+                  className={styles.todoOpen}
+                  onClick={() => navigate(`/orders?orderId=${order.id}`)}
+                >
+                  <span className={styles.recentOrderMain}>
+                    <span className={styles.recentOrderName}>
+                      #{String(order.order_number).padStart(4, '0')} · {order.customer_name}
+                    </span>
+                    <span className={styles.recentOrderTime}>
+                      <span className={`${styles.orderStatus} ${styles[`orderStatus_${status}`]}`}>
+                        {label}
+                      </span>{' '}
+                      {timeAgo(since, dataUpdatedAt)}
+                    </span>
+                  </span>
+                  <span className={styles.recentOrderMeta}>{formatPrice(order.total)}</span>
+                </button>
+                <ReminderLink order={order} />
+              </div>
+            ))}
+            {todos.length > shownTodos.length && (
+              <button className={styles.ordersFooterLink} onClick={() => navigate('/orders')}>
+                Y {todos.length - shownTodos.length} más →
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Pedidos del día */}
       <section className={styles.section}>
@@ -315,11 +479,11 @@ function DashboardPage() {
                     <span className={styles.recentOrderTime}>{formatTime(order.created_at)}</span>
                   </span>
                   <span className={styles.recentOrderMeta}>
-                    <span>{formatPrice(order.total + (order.delivery_cost ?? 0))}</span>
+                    <span>{formatPrice(order.total)}</span>
                     <span
                       className={`${styles.orderStatus} ${styles[`orderStatus_${order.status}`]}`}
                     >
-                      {STATUS_LABELS[order.status]}
+                      {getStatusLabel(order.status, order.modality)}
                     </span>
                   </span>
                 </button>
@@ -381,17 +545,16 @@ function DashboardPage() {
         </div>
       </section>
 
-      {showDeactivateConfirm && (
-        <ConfirmModal
-          title="Desactivar tienda"
-          message="¿Seguro que querés desactivar la tienda? Los clientes no podrán hacer reservas mientras esté desactivada."
-          confirmLabel="Desactivar"
-          isDanger={true}
-          onConfirm={() => {
-            setShowDeactivateConfirm(false)
-            handleToggleApp()
+      {showPauseModal && config && (
+        <PauseStoreModal
+          schedule={config.business_schedule}
+          isPaused={isPaused}
+          reopensOn={config.reopens_on}
+          onConfirm={(reopensOn) => {
+            setShowPauseModal(false)
+            changeStoreStatus({ isActive: false, reopensOn })
           }}
-          onCancel={() => setShowDeactivateConfirm(false)}
+          onCancel={() => setShowPauseModal(false)}
         />
       )}
     </div>

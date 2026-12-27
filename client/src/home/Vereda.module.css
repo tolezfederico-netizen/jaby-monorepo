@@ -206,6 +206,12 @@
   transition-delay: 0.35s;
 }
 
+/* Enlace dentro de una respuesta */
+.answerLink {
+  color: inherit;
+  font-weight: 700;
+}
+
 /* ─── 9 · Cierre ───────────────────────────────────────────────────────────── */
 .cierre {
   display: flex;

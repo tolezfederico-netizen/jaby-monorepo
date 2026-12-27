@@ -6,8 +6,8 @@
 .filtersWrapper {
   margin: -2rem -2rem 1.5rem;
   padding: 0.875rem 2rem;
-  background-color: #fdf2f8;
-  border-bottom: 1px solid rgba(233, 30, 140, 0.25);
+  background-color: var(--color-primary-soft);
+  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.25);
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -36,7 +36,7 @@
 
 .searchBox:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .searchInput {
@@ -75,6 +75,56 @@
   display: none;
 }
 
+.filtersBottom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filtersBottom .categoryRow {
+  flex: 1;
+  min-width: 0;
+}
+
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.375rem;
+}
+
+.toolButton {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.toolButton:hover:not(:disabled) {
+  border-color: rgba(var(--color-primary-rgb), 0.45);
+}
+
+.toolButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toolActive {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.brandSelect {
+  max-width: 11rem;
+  text-overflow: ellipsis;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -94,7 +144,7 @@
 
 .chip:hover:not(.chipActive) {
   color: var(--color-text-primary);
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
 }
 
 .chipActive {
@@ -155,7 +205,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    box-shadow: 0 4px 14px rgba(233, 30, 140, 0.12);
+    box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.12);
   }
 }
 
@@ -191,7 +241,7 @@
 }
 
 .card:hover {
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
   box-shadow: var(--shadow-md);
 }
 
@@ -202,6 +252,65 @@
 
 .cardInactive {
   background: #f7f6fa;
+}
+
+.cardSelected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.cardCheck {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* Acciones sobre los elegidos: a mano mientras se recorre la lista */
+.selectionBar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 40rem;
+  padding: 0.625rem 0.75rem;
+  margin: 1rem auto 0;
+  background: var(--color-primary-soft);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(26, 16, 37, 0.18);
+}
+
+.selectionCount {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.selectionCount small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.selectionClose {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .cardImageWrap {
@@ -289,6 +398,16 @@
   text-overflow: ellipsis;
 }
 
+.cardDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+}
+
 .cardCategory {
   font-size: 0.75rem;
   color: var(--color-text-secondary);
@@ -332,6 +451,7 @@
 
 .cardFooter {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.375rem;
   padding: 0.375rem 0.75rem 0.625rem;
 }
@@ -365,6 +485,16 @@
 .iconBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.stockBtn {
+  flex: 1 0 100%;
+}
+
+.stockBtnLow {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
 }
 
 .iconBtnPause {
@@ -443,8 +573,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  background: #fdf2f8;
-  border-bottom: 1px solid rgba(233, 30, 140, 0.25);
+  background: var(--color-primary-soft);
+  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.25);
 }
 
 .dialogTitle {
@@ -468,7 +598,7 @@
 }
 
 .closeButton:hover {
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -523,14 +653,14 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-primary);
-  background: #fdf2f8;
-  border: 1px dashed rgba(233, 30, 140, 0.5);
+  background: var(--color-primary-soft);
+  border: 1px dashed rgba(var(--color-primary-rgb), 0.5);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .fileButton:hover {
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
 }
 
 .fileInput {
@@ -599,7 +729,7 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .toggleList {
@@ -818,6 +948,47 @@
     display: none;
   }
 
+  .filtersBottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .tools {
+    flex-wrap: wrap;
+  }
+
+  .tools > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* En su renglón: los cuatro juntos no entran */
+  .tools .brandSelect {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .selectionBar {
+    bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* El contador y la cruz arriba; las tres acciones abajo */
+  .selectionCount {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .selectionClose {
+    order: 1;
+  }
+
+  .selectionBar .toolButton {
+    order: 2;
+    flex: 1;
+    padding: 0 0.25rem;
+  }
+
   .statusGroup {
     order: 3;
     width: 100%;
@@ -913,6 +1084,11 @@
   .cancelButton,
   .saveButton {
     padding: 0 0.875rem;
+  }
+
+  /* Con "Duplicar" no entran los cuatro: para cancelar queda la cruz */
+  .duplicateButton ~ .cancelButton {
+    display: none;
   }
 
   @keyframes sheetIn {

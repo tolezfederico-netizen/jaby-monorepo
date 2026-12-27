@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { getDistanceSale } from '@jaby/shared'
 import { useAuth } from '../hooks/useAuth'
+import { useStoreConfig } from '../hooks/useStoreConfig'
+import { useWithdrawals } from '../hooks/useWithdrawals'
 import {
   CategoriesIcon,
   CustomersIcon,
@@ -8,7 +11,9 @@ import {
   MediaIcon,
   OrdersIcon,
   ProductsIcon,
+  ReportsIcon,
   SettingsIcon,
+  WithdrawalIcon,
 } from './icons'
 import styles from './AdminLayout.module.css'
 
@@ -19,6 +24,8 @@ const NAV_ITEMS = [
   { to: '/categories', label: 'Categorías', exact: false, Icon: CategoriesIcon },
   { to: '/contenido-multimedia', label: 'Contenido Multimedia', exact: false, Icon: MediaIcon },
   { to: '/customers', label: 'Clientes', exact: false, Icon: CustomersIcon },
+  { to: '/arrepentimientos', label: 'Arrepentimientos', exact: false, Icon: WithdrawalIcon },
+  { to: '/reportes', label: 'Reportes', exact: false, Icon: ReportsIcon },
   { to: '/settings', label: 'Configuración', exact: false, Icon: SettingsIcon },
 ] as const
 
@@ -26,6 +33,11 @@ function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const { data: config } = useStoreConfig()
+  const { data: withdrawals } = useWithdrawals()
+  // Solo para quien vende a distancia, o si ya llegó alguna
+  const showWithdrawals = getDistanceSale(config).applies || !!withdrawals?.length
+  const navItems = NAV_ITEMS.filter((item) => item.to !== '/arrepentimientos' || showWithdrawals)
 
   const handleSignOut = async () => {
     await signOut()
@@ -47,12 +59,12 @@ function AdminLayout() {
 
       <aside className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}>
         <div className={styles.brand}>
-          <span className={styles.brandName}>Antojos Ya</span>
+          <span className={styles.brandName}>{config?.store_name || 'Tienda'}</span>
           <span className={styles.brandLabel}>Admin</span>
         </div>
 
         <nav className={styles.nav}>
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

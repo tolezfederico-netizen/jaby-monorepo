@@ -14,9 +14,12 @@ export interface LastOrderSnapshot {
   total: number
   modality: OrderModalityType
   confirmedAt: string
+  // Para el enlace de seguimiento. Las guardadas antes de la tarea 2.5 no los tienen.
+  order_id?: string
+  public_token?: string
 }
 
-function isLastOrderSnapshot(value: unknown): value is LastOrderSnapshot {
+export function isLastOrderSnapshot(value: unknown): value is LastOrderSnapshot {
   if (!value || typeof value !== 'object') return false
 
   const snapshot = value as LastOrderSnapshot
@@ -33,7 +36,9 @@ function isLastOrderSnapshot(value: unknown): value is LastOrderSnapshot {
     ) &&
     typeof snapshot.total === 'number' &&
     (snapshot.modality === 'pickup' || snapshot.modality === 'delivery') &&
-    typeof snapshot.confirmedAt === 'string'
+    typeof snapshot.confirmedAt === 'string' &&
+    (snapshot.order_id === undefined || typeof snapshot.order_id === 'string') &&
+    (snapshot.public_token === undefined || typeof snapshot.public_token === 'string')
   )
 }
 

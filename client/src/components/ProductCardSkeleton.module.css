@@ -7,7 +7,7 @@
 .card {
   gap: 0.875rem;
   padding: 0.875rem;
-  background: #1e1a2e;
+  background: var(--color-card);
   border: 1px solid rgba(240, 235, 248, 0.08);
   border-radius: 14px;
 }

@@ -1,11 +1,13 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useProducts, useProductsRealtime } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
 import { useProductActions } from '../hooks/useProductActions'
+import { useProductStatus } from '../hooks/useProductStatus'
 import { useCart } from '../context/CartContext'
 import Footer from '../components/Footer'
+import MediaContentCarousel from '../components/MediaContentCarousel'
 import StickyCartBar from '../components/StickyCartBar'
 import Header from '../components/Header'
 import WhatsAppFloatButton from '../components/WhatsAppFloatButton'
@@ -16,36 +18,37 @@ import {
   CartToast,
   CatalogLoadingState,
   ClosedNotice,
+  FeaturedProducts,
+  OpenProductSheet,
   ProductCard,
   ProductSkeletonGrid,
   ScrollToTopBtn,
+  StoreInfoBanner,
+  WithdrawalLink,
 } from '../components/CatalogParts'
 import { MacetaCorazon, PerroOlfateando } from '../components/animations/Esperas'
+import { IS_CLASSIC } from '../lib/storefront'
+import { getMaxQuantity } from '@jaby/shared'
 import styles from './CatalogPage.module.css'
 
-// Filtro de favoritos en la URL (?categoria=favoritos)
+// Filtro de favoritos en la dirección (?categoria=favoritos)
 const FAVORITES_FILTER = 'favoritos'
 // Productos que se muestran de entrada y en cada "Ver más"
 const PAGE_SIZE = 24
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-// El catálogo completo (/productos). La categoría va en la URL para poder compartir el link
-// y volver atrás; ?producto=<id> (desde el buscador de la home) lleva a esa tarjeta.
+// El catálogo completo. La categoría va en la dirección, para compartir el enlace y volver atrás.
+// En la portada clásica es también el inicio: suma los destacados, la información y los videos,
+// que en la animada están en la escena.
 function CatalogPage() {
   useProductsRealtime()
-  const {
-    isAppActive,
-    isStoreOpen,
-    isDeliveryAvailable,
-    reopenTime,
-    showPrices,
-    config,
-    isLoading,
-  } = useAppStatus()
+  const { isAppActive, isStoreOpen, reopensAt, showPrices, config, isLoading } = useAppStatus()
   const { data: categories, isLoading: categoriesLoading } = useCategories()
   const { data: allProducts, isLoading: productsLoading } = useProducts()
-  const { addItem } = useCart()
+  const { newProductIds, getAvailableFrom } = useProductStatus()
+  const { addItem, items: cartItems } = useCart()
+  const productActions = useProductActions(showPrices)
   const {
     favoriteIds,
     toastProduct,
@@ -55,11 +58,10 @@ function CatalogPage() {
     handleProductAdded,
     handleToggleFavorite,
     handleShareProduct,
-  } = useProductActions(showPrices)
+  } = productActions
 
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedCategory = searchParams.get('categoria')
-  const targetProductId = searchParams.get('producto')
   const [search, setSearch] = useState('')
   // Cuántos se muestran, por filtro: al cambiar de categoría se vuelve a la primera tanda
   const [visible, setVisible] = useState({ category: selectedCategory, count: PAGE_SIZE })
@@ -89,33 +91,13 @@ function CatalogPage() {
     }, 60)
   }
 
-  // Un producto elegido en el buscador tiene que estar en la tanda visible de "Todos"
-  const revealProduct = useCallback(
-    (productId: string) => {
-      const index = (allProducts ?? []).findIndex((product) => product.id === productId)
-      const count = Math.max(PAGE_SIZE, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE)
-      setVisible({ category: null, count })
-    },
-    [allProducts]
-  )
-
+  // El producto elegido en el buscador tiene que estar en la tanda visible de "Todos"
   const handleProductSelect = (productId: string) => {
     if (selectedCategory) setSearchParams({})
-    revealProduct(productId)
+    const index = (allProducts ?? []).findIndex((product) => product.id === productId)
+    const count = Math.max(PAGE_SIZE, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE)
+    setVisible({ category: null, count })
   }
-
-  // Llegada desde la home con ?producto=<id>: mostrarlo, llevar hasta su tarjeta y limpiar la URL
-  useEffect(() => {
-    if (!targetProductId || !allProducts) return
-    revealProduct(targetProductId)
-    setSearchParams({}, { replace: true })
-    window.setTimeout(() => {
-      document.getElementById(`product-${targetProductId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      })
-    }, 50)
-  }, [targetProductId, allProducts, revealProduct, setSearchParams])
 
   const scrollCategories = (direction: 'left' | 'right') => {
     if (categoryScrollRef.current) {
@@ -134,7 +116,12 @@ function CatalogPage() {
   const shownProducts = products?.slice(0, visibleCount)
   const remainingCount = (products?.length ?? 0) - visibleCount
   const availableFavoriteProducts = (allProducts ?? []).filter(
-    (product) => favoriteIds.includes(product.id) && product.is_active && !product.is_out_of_stock
+    (product) =>
+      favoriteIds.includes(product.id) &&
+      product.is_active &&
+      (cartItems.find((item) => item.product.id === product.id)?.quantity ?? 0) <
+        getMaxQuantity(product) &&
+      !getAvailableFrom(product)
   )
 
   const handleAddAllFavorites = () => {
@@ -163,24 +150,25 @@ function CatalogPage() {
   return (
     <>
       <Header
-        storeName={config?.store_name ?? 'Antojos Ya'}
-        whatsappNumber={config?.whatsapp_number}
-        isDeliveryAvailable={isDeliveryAvailable}
-        deliveryHoursOpen={config?.delivery_hours_open}
-        deliveryHoursClose={config?.delivery_hours_close}
         products={allProducts ?? []}
-        showPrices={showPrices}
         search={search}
         onSearchChange={setSearch}
         onProductSelect={handleProductSelect}
       />
       <div className={styles.page}>
+        {/* Banner promocional (antes quedaba oculto detras del header fijo) */}
         <BannerStrip />
 
         {/* Aviso de cierre */}
-        {(!isAppActive || !isStoreOpen) && (
-          <ClosedNotice reopenTime={!isStoreOpen ? reopenTime : null} />
+        {!canOrder && <ClosedNotice reopensAt={reopensAt} />}
+
+        {IS_CLASSIC && (
+          <>
+            <FeaturedProducts {...productActions} />
+            <StoreInfoBanner />
+          </>
         )}
+        <WithdrawalLink />
 
         {/* Filtros */}
         <div className={styles.filters}>
@@ -274,6 +262,8 @@ function CatalogPage() {
                     product={p}
                     showPrice={showPrices}
                     canOrder={canOrder}
+                    isNew={newProductIds.has(p.id)}
+                    availableFrom={getAvailableFrom(p)}
                     cardId={`product-${p.id}`}
                     onAdded={handleProductAdded}
                     isFavorite={favoriteIds.includes(p.id)}
@@ -300,6 +290,11 @@ function CatalogPage() {
         <StickyCartBar />
       </div>
       {toastProduct && <CartToast message={toastProduct} secondary={toastSecondary} />}
+      <OpenProductSheet
+        handleProductAdded={handleProductAdded}
+        handleShareProduct={handleShareProduct}
+      />
+      {IS_CLASSIC && <MediaContentCarousel />}
       <Footer />
       <WhatsAppFloatButton
         whatsappNumber={config?.whatsapp_number}

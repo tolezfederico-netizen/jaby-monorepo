@@ -6,8 +6,8 @@ import {
   useDeleteCategory,
   useUpdateCategory,
 } from '../hooks/useCategories'
-import { useProducts } from '../hooks/useProducts'
-import type { CategoryType } from '@jaby/shared'
+import { useDeletedProducts, useProducts } from '../hooks/useProducts'
+import type { AgeRestrictionType, CategoryType } from '@jaby/shared'
 import ConfirmModal from '../components/ConfirmModal'
 import {
   CategoriesIcon,
@@ -19,9 +19,24 @@ import {
 } from '../components/icons'
 import styles from './CategoriesPage.module.css'
 
+const AGE_RESTRICTIONS: { value: AgeRestrictionType; label: string; hint: string }[] = [
+  { value: 'none', label: 'No', hint: 'La tienda no pide la edad para reservar estos productos.' },
+  {
+    value: 'alcohol',
+    label: 'Sí, bebidas alcohólicas',
+    hint: 'La tienda pide ser mayor de 18 y respeta el horario de alcohol de Configuración.',
+  },
+  {
+    value: 'adults',
+    label: 'Sí, otros (cigarrillos)',
+    hint: 'La tienda pide ser mayor de 18, sin límite de horario.',
+  },
+]
+
 function CategoriesPage() {
   const { data: categories, isLoading } = useCategories()
   const { data: products } = useProducts()
+  const { data: deletedProducts } = useDeletedProducts()
   const createCategory = useCreateCategory()
   const deleteCategory = useDeleteCategory()
   const updateCategory = useUpdateCategory()
@@ -29,6 +44,8 @@ function CategoriesPage() {
   const [isCreating, setIsCreating] = useState(false)
   const [selected, setSelected] = useState<CategoryType | null>(null)
   const [name, setName] = useState('')
+  // Null = sin definir
+  const [ageRestriction, setAgeRestriction] = useState<AgeRestrictionType | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [categoryToDelete, setCategoryToDelete] = useState<CategoryType | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -52,6 +69,7 @@ function CategoriesPage() {
   const openCreate = () => {
     setSelected(null)
     setName('')
+    setAgeRestriction(null)
     setFormError(null)
     setIsCreating(true)
   }
@@ -60,6 +78,7 @@ function CategoriesPage() {
     setIsCreating(false)
     setSelected(category)
     setName(category.name)
+    setAgeRestriction(category.age_restriction ?? null)
     setFormError(null)
   }
 
@@ -96,11 +115,15 @@ function CategoriesPage() {
       return
     }
 
+    const restriction = ageRestriction ? { age_restriction: ageRestriction } : {}
     try {
       if (isCreating) {
-        await createCategory.mutateAsync({ name: trimmed })
+        await createCategory.mutateAsync({ name: trimmed, ...restriction })
       } else if (selected) {
-        await updateCategory.mutateAsync({ id: selected.id, payload: { name: trimmed } })
+        await updateCategory.mutateAsync({
+          id: selected.id,
+          payload: { name: trimmed, ...restriction },
+        })
       }
       closeDialog()
     } catch {
@@ -113,6 +136,13 @@ function CategoriesPage() {
     if (total > 0) {
       showToast(
         `No se puede eliminar "${category.name}": tiene ${total} ${total === 1 ? 'producto' : 'productos'}. Movelos a otra categoría primero.`
+      )
+      return
+    }
+    // La base no deja borrar una categoría que todavía usan productos eliminados
+    if (deletedProducts?.some((p) => p.category_id === category.id)) {
+      showToast(
+        `No se puede eliminar "${category.name}": la usan productos eliminados. En Productos, Eliminados, borralos definitivamente.`
       )
       return
     }
@@ -131,6 +161,7 @@ function CategoriesPage() {
   }
 
   const total = categories?.length ?? 0
+  const undefinedCount = categories?.filter((c) => !c.age_restriction).length ?? 0
 
   return (
     <div className={styles.page}>
@@ -143,6 +174,18 @@ function CategoriesPage() {
           Nueva categoría
         </button>
       </div>
+
+      {undefinedCount > 0 && (
+        <p className={styles.notice} role="status">
+          <AlertIcon size={16} />
+          <span>
+            {undefinedCount === 1
+              ? 'Falta definir si 1 categoría es solo para mayores de 18.'
+              : `Falta definir si ${undefinedCount} categorías son solo para mayores de 18.`}{' '}
+            Mientras tanto, la tienda pide la edad para reservar sus productos.
+          </span>
+        </p>
+      )}
 
       {isLoading ? (
         <p className={styles.loadingText}>Cargando categorías...</p>
@@ -168,6 +211,17 @@ function CategoriesPage() {
                           paused > 0 ? ` · ${paused} ${paused === 1 ? 'pausado' : 'pausados'}` : ''
                         }`}
                   </span>
+                  {category.age_restriction !== 'none' && (
+                    <span
+                      className={`${styles.alcoholTag} ${category.age_restriction ? '' : styles.alcoholTagUndefined}`}
+                    >
+                      {!category.age_restriction
+                        ? '+18: sin definir'
+                        : category.age_restriction === 'alcohol'
+                          ? '+18 · Alcohol'
+                          : '+18'}
+                    </span>
+                  )}
                 </div>
                 <div className={styles.cardActions}>
                   <button
@@ -229,11 +283,35 @@ function CategoriesPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={styles.input}
-                  placeholder="Ej: Cervezas"
+                  placeholder="Ej: Bebidas"
                   disabled={isSaving}
                   autoFocus
                   required
                 />
+                <fieldset className={styles.choice} disabled={isSaving}>
+                  <legend className={styles.label}>¿Es solo para mayores de 18?</legend>
+                  <div className={styles.choiceOptions}>
+                    {AGE_RESTRICTIONS.map(({ value, label }) => (
+                      <label
+                        key={value}
+                        className={`${styles.choiceOption} ${ageRestriction === value ? styles.choiceOptionActive : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          name="age_restriction"
+                          checked={ageRestriction === value}
+                          onChange={() => setAgeRestriction(value)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  <p className={styles.choiceHint}>
+                    {AGE_RESTRICTIONS.find(({ value }) => value === ageRestriction)?.hint ??
+                      'Sin definir: la tienda pide ser mayor de 18 por las dudas.'}{' '}
+                    Si mezcla productos, conviene separarlos en dos categorías.
+                  </p>
+                </fieldset>
                 {formError && (
                   <p className={styles.formError} role="alert">
                     <AlertIcon size={16} />

@@ -49,7 +49,7 @@ export function useProductActions(showPrices: boolean) {
     const priceText =
       showPrices && product.price != null ? ` Precio: ${formatPrice(product.price)}.` : ''
     const text = `Mirá ${product.name}.${priceText}`
-    const url = `${window.location.origin}/productos`
+    const url = `${window.location.origin}/producto/${product.id}`
 
     if (navigator.share) {
       try {

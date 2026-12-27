@@ -1,49 +1,52 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { ProductType } from '@jaby/shared'
-import { formatPrice, toWhatsAppNumber } from '@jaby/shared'
-import { useStoreConfig } from '../hooks/useStoreConfig'
+import { formatPrice, searchProducts, toWhatsAppNumber } from '@jaby/shared'
+import { useAppStatus } from '../hooks/useAppStatus'
+import { useIsHome } from '../hooks/useProductSheet'
+import { CATALOG_PATH, IS_CLASSIC } from '../lib/storefront'
 import WhatsAppIcon from './WhatsAppIcon'
 import { PerroOlfateando } from './animations/Esperas'
 import styles from './Header.module.css'
 
 interface HeaderProps {
-  storeName: string
-  whatsappNumber?: string
-  isDeliveryAvailable: boolean
-  deliveryHoursOpen?: string | null
-  deliveryHoursClose?: string | null
   products: ProductType[]
-  showPrices: boolean
   search: string
   onSearchChange: (value: string) => void
   onProductSelect?: (productId: string) => void
 }
 
-function formatHour(time: string | null | undefined): string {
-  return time ? time.slice(0, 5) : ''
+/** Cómo está el delivery o, si el comercio no lo ofrece, el local. */
+function useOpenStatus() {
+  const status = useAppStatus()
+  if (status.config?.delivery_enabled) {
+    return {
+      isOpen: status.isDeliveryAvailable,
+      label: `Delivery ${status.isDeliveryAvailable ? 'abierto' : 'cerrado'}`,
+      closesAt: status.deliveryClosesAt,
+      opensAt: status.deliveryOpensAt,
+    }
+  }
+  const isOpen = status.isAppActive && status.isStoreOpen
+  return {
+    isOpen,
+    label: isOpen ? 'Abierto' : 'Cerrado',
+    closesAt: null,
+    opensAt: status.reopensAt,
+  }
 }
 
-function Header({
-  storeName,
-  whatsappNumber,
-  isDeliveryAvailable,
-  deliveryHoursOpen,
-  deliveryHoursClose,
-  products,
-  showPrices,
-  search,
-  onSearchChange,
-  onProductSelect,
-}: HeaderProps) {
+function Header({ products, search, onSearchChange, onProductSelect }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   const searchRef = useRef<HTMLDivElement>(null)
   const contactRef = useRef<HTMLDivElement>(null)
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const [isContactOpen, setIsContactOpen] = useState(false)
-  const { data: storeConfig } = useStoreConfig()
-  const isCatalog = useLocation().pathname === '/productos'
+  const { config: storeConfig, showPrices } = useAppStatus()
+  const storeName = storeConfig?.store_name ?? ''
+  const openStatus = useOpenStatus()
+  const isHome = useIsHome()
 
   useEffect(() => {
     let frameId: number | null = null
@@ -99,11 +102,8 @@ function Header({
     return () => document.removeEventListener('mousedown', handleDocumentClick)
   }, [])
 
-  const normalizedSearch = debouncedSearch.trim().toLocaleLowerCase()
-  const matchingProducts = normalizedSearch
-    ? products
-        .filter((product) => product.name.toLocaleLowerCase().includes(normalizedSearch))
-        .slice(0, 8)
+  const matchingProducts = debouncedSearch.trim()
+    ? searchProducts(products, debouncedSearch).slice(0, 8)
     : []
   const showSearchResults = isSearchFocused && search.trim().length > 0
 
@@ -127,7 +127,7 @@ function Header({
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
-  const contactWhatsappNumber = storeConfig?.whatsapp_number || whatsappNumber || ''
+  const contactWhatsappNumber = storeConfig?.whatsapp_number
   const contactWhatsappDigits = toWhatsAppNumber(contactWhatsappNumber)
   const contactWhatsappUrl = contactWhatsappDigits
     ? `https://wa.me/${contactWhatsappDigits}?text=${encodeURIComponent(`Hola! Quer\u00eda consultar sobre productos de ${storeName}`)}`
@@ -145,27 +145,22 @@ function Header({
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ''}`}>
       <div className={styles.headerInner}>
         <Link to="/" className={styles.storeInfo} aria-label={`${storeName}: ir al inicio`}>
-          <img src="/logo.png" alt="Logo Antojos Ya" className={styles.logo} />
+          {storeConfig?.logo_url && (
+            <img src={storeConfig.logo_url} alt="" className={styles.logo} />
+          )}
           <div className={styles.storeText}>
             <h1 className={styles.storeName}>{storeName}</h1>
             <div className={styles.status}>
               <span
-                className={`${styles.statusDot} ${isDeliveryAvailable ? styles.statusOpen : styles.statusClosed}`}
+                className={`${styles.statusDot} ${openStatus.isOpen ? styles.statusOpen : styles.statusClosed}`}
               />
               <span className={styles.statusText}>
-                {isDeliveryAvailable ? (
-                  <>
-                    <span className={styles.statusExtra}>Delivery </span>abierto · cierra{' '}
-                    <span className={styles.statusExtra}>a las </span>
-                    {formatHour(deliveryHoursClose)} hs
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.statusExtra}>Delivery </span>cerrado · abre{' '}
-                    <span className={styles.statusExtra}>a las </span>
-                    {formatHour(deliveryHoursOpen)} hs
-                  </>
-                )}
+                {openStatus.label}
+                {/* En el celular no entra: está en "Horarios y ubicación" */}
+                <span className={styles.statusExtra}>
+                  {openStatus.closesAt && ` · cierra ${openStatus.closesAt}`}
+                  {openStatus.opensAt && ` · abre ${openStatus.opensAt}`}
+                </span>
               </span>
             </div>
           </div>
@@ -355,13 +350,12 @@ function Header({
             )}
           </div>
           {/* Acceso directo: al catálogo desde la home, y de vuelta al inicio desde el catálogo */}
-          {isCatalog ? (
-            <Link to="/" className={`${styles.actionButton} ${styles.catalogButton}`}>
-              Inicio
-            </Link>
-          ) : (
-            <Link to="/productos" className={`${styles.actionButton} ${styles.catalogButton}`}>
-              Ver catálogo
+          {!IS_CLASSIC && (
+            <Link
+              to={isHome ? CATALOG_PATH : '/'}
+              className={`${styles.actionButton} ${styles.catalogButton}`}
+            >
+              {isHome ? 'Ver catálogo' : 'Inicio'}
             </Link>
           )}
         </div>

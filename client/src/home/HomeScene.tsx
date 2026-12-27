@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { CategoryType, ProductType } from '@jaby/shared'
+import {
+  getArgentinaNow,
+  getDistanceSale,
+  getTodayHours,
+  type CategoryType,
+  type ProductType,
+  type StoreConfigType,
+} from '@jaby/shared'
 import { useMediaContent } from '../hooks/useMediaContent'
 import MediaContentCarousel from '../components/MediaContentCarousel'
 import Barrio, { type Phase } from './Barrio'
 import { Charla, Cierre, Esquina } from './Vereda'
 import { applyLiteMode, prefersReducedMotion } from './scrollEngine'
 import { useGuidedTour, type TourStatus } from './useGuidedTour'
+import { getPayMoments, getQuestions, getStoreOffer } from './storeTexts'
 import styles from './HomeScene.module.css'
 
 interface HomeSceneProps {
-  storeName: string
+  config: StoreConfigType
   isOpen: boolean
-  reopenTime: string | null
-  hasDelivery: boolean
-  showPrices: boolean
-  businessHours: string | null
-  deliveryHours: string | null
-  products: ProductType[]
+  /** "mañana a las 9 hs". Null = abierto, o no se sabe. */
+  reopensAt: string | null
+  sampleProducts: ProductType[]
   categories: CategoryType[]
   banner: ReactNode
   featured: ReactNode
@@ -103,14 +108,10 @@ function TourControl({ status, onPause, onResume, onFinish }: TourControlProps) 
 // La home como escena: del barrio al mostrador. Primero la cuadra de costado (de la casa del
 // vecino al local) y después un tramo vertical corto. El catálogo está aparte, en /productos.
 function HomeScene({
-  storeName,
+  config,
   isOpen,
-  reopenTime,
-  hasDelivery,
-  showPrices,
-  businessHours,
-  deliveryHours,
-  products,
+  reopensAt,
+  sampleProducts,
   categories,
   banner,
   featured,
@@ -119,6 +120,8 @@ function HomeScene({
   getCatalogTop,
 }: HomeSceneProps) {
   const { data: media } = useMediaContent()
+  const offer = getStoreOffer(config)
+  const now = getArgentinaNow()
   const tour = useGuidedTour(getCatalogTop)
   const [stageVisible, setStageVisible] = useState(false)
   const [phase, setPhase] = useState<Phase>('casa')
@@ -155,12 +158,13 @@ function HomeScene({
   return (
     <div className={styles.scene} data-anim>
       <Barrio
-        storeName={storeName}
+        storeName={config.store_name}
         isOpen={isOpen}
-        reopenTime={reopenTime}
-        hasDelivery={hasDelivery}
-        showPrices={showPrices}
-        products={products}
+        reopensAt={reopensAt}
+        offer={offer}
+        showPrices={config.show_prices}
+        sampleProducts={sampleProducts}
+        showWithdrawal={getDistanceSale(config).applies}
         categories={categories}
         banner={banner}
         featured={featured}
@@ -174,14 +178,14 @@ function HomeScene({
 
       <div className={styles.vereda}>
         <Esquina
-          storeName={storeName}
+          storeName={config.store_name}
           isOpen={isOpen}
-          businessHours={businessHours}
-          deliveryHours={deliveryHours}
+          businessHours={getTodayHours(config.business_schedule, now)}
+          deliveryHours={offer.hasDelivery ? getTodayHours(config.delivery_schedule, now) : null}
           storeInfo={storeInfo}
         />
 
-        <Charla hasDelivery={hasDelivery} showPrices={showPrices} />
+        <Charla questions={getQuestions(config, categories)} />
 
         {/* El carrusel trae su propio título; solo aparece si hay videos activos */}
         {media && media.length > 0 && (
@@ -190,7 +194,7 @@ function HomeScene({
           </div>
         )}
 
-        <Cierre hasDelivery={hasDelivery} onShop={shopNow} />
+        <Cierre payMoments={getPayMoments(offer)} onShop={shopNow} />
       </div>
 
       <MessageMeter phase={phase} visible={stageVisible && tour.status === 'idle'} />

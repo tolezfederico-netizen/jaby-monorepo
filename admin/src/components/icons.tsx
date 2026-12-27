@@ -52,6 +52,15 @@ export function ProductsIcon(props: IconProps) {
   )
 }
 
+export function ReportsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 21h18" />
+      <path d="M7 21v-8M12 21V5M17 21v-11" />
+    </Icon>
+  )
+}
+
 export function CategoriesIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -87,6 +96,15 @@ export function SettingsIcon(props: IconProps) {
       <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
       <circle cx="15" cy="7" r="2" />
       <circle cx="9" cy="17" r="2" />
+    </Icon>
+  )
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 8-2.5 8h17S18 15 18 9" />
+      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
     </Icon>
   )
 }
@@ -299,6 +317,15 @@ export function ImageIcon(props: IconProps) {
       <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
       <circle cx="9" cy="10" r="1.5" />
       <path d="M4 17l5-4 4 3 3-2 4.5 3" />
+    </Icon>
+  )
+}
+
+export function WithdrawalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
     </Icon>
   )
 }

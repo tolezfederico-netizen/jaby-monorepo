@@ -45,7 +45,11 @@ function buildCustomersQuery({ search, sort, acceptedOnly }: CustomerFilters) {
     .trim()
     .replace(/[,()*%\\]/g, ' ')
     .trim()
-  if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`)
+  if (term) {
+    // El teléfono se guarda solo con dígitos: "11 2345-6789" o "+54 9 11..." también lo encuentran
+    const phone = /^[\d\s+-]+$/.test(term) ? term.replace(/\D/g, '').replace(/^0+/, '') : ''
+    query = query.or(`name.ilike.%${term}%,phone.ilike.%${phone || term}%`)
+  }
 
   if (sort === 'orders') {
     query = query
@@ -117,22 +121,29 @@ export async function fetchAllCustomers(acceptedOnly: boolean): Promise<Customer
   }
 }
 
+// Borra la ficha y los datos personales de sus reservas; devuelve cuántas reservas limpió.
+// Con reservas en curso la base lo rechaza.
 export function useDeleteCustomer() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase.from('customers').delete().eq('id', id).select()
+      const { data, error } = await supabase.rpc('anonymize_customer', { p_customer_id: id })
 
-      if (error) throw new Error(error.message)
-      if (!data || data.length === 0) {
+      if (error) {
+        // P0001: los mensajes de la función, escritos para mostrarse
         throw new Error(
-          'No se encontró el registro a eliminar, o no tenés permisos para eliminarlo'
+          error.code === 'P0001'
+            ? error.message
+            : 'No se pudo eliminar el cliente. Intentá de nuevo.'
         )
       }
+      return z.number().parse(data)
     },
-    onSuccess: () => {
+    // También si falla: puede que otra pantalla ya lo haya eliminado
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
   })
 }

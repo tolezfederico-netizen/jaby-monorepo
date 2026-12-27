@@ -355,6 +355,23 @@
   color: var(--barrio-texto-suave);
 }
 
+/* Los estados que después se ven en el seguimiento */
+.captionSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.captionChip {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--barrio-cartel-tinta);
+  background: var(--abierto);
+  border-radius: 999px;
+}
+
 /* ─── 1 · La casa del vecino ───────────────────────────────────────────────── */
 .casaArt {
   position: absolute;
@@ -544,6 +561,15 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.2rem;
+}
+
+/* Tiene que verse a simple vista (Disposición 954/2025) */
+.withdrawal {
+  align-self: center;
+  padding: 0.25rem 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .primary,
@@ -956,6 +982,14 @@
   color: var(--color-button-text);
 }
 
+.signAge {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.7rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+
 .reply {
   position: absolute;
   z-index: 2;
@@ -1110,6 +1144,20 @@
 .bolsaText {
   font-family: 'Nunito', sans-serif;
   font-size: 7px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--barrio-cartel-tinta);
+}
+
+/* Sello de la bolsa: la reserva ya se pagó online */
+.sello rect {
+  fill: var(--abierto);
+  stroke: var(--barrio-cartel-tinta);
+}
+
+.sello text {
+  font-family: 'Nunito', sans-serif;
+  font-size: 9px;
   font-weight: 800;
   text-anchor: middle;
   fill: var(--barrio-cartel-tinta);
@@ -1444,6 +1492,11 @@
 
   .lead {
     font-size: 0.85rem;
+  }
+
+  /* Más bajo: que el cartel de cómo se paga no quede detrás de la leyenda */
+  .counter {
+    height: 43%;
   }
 }
 

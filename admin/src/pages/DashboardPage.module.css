@@ -49,8 +49,8 @@
 }
 
 .sectionCount {
-  background-color: rgba(233, 30, 140, 0.15);
-  color: #e91e8c;
+  background-color: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.125rem 0.5rem;
@@ -142,6 +142,32 @@
   color: var(--color-error);
 }
 
+/* Tienda desactivada: hasta cuándo */
+.pauseNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: -0.75rem 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-lg);
+}
+
+.pauseNotice button {
+  padding: 0.25rem 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 /* Stats grid */
 .statsGrid {
   display: grid;
@@ -164,7 +190,7 @@
 }
 
 .statCard:focus-visible {
-  outline: 3px solid rgba(233, 30, 140, 0.35);
+  outline: 3px solid rgba(var(--color-primary-rgb), 0.35);
   outline-offset: 2px;
 }
 
@@ -247,7 +273,7 @@
 }
 
 .statRevenue .statIcon {
-  background-color: rgba(233, 30, 140, 0.1);
+  background-color: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -345,10 +371,46 @@
   background-color: #eff6ff;
   color: #1d4ed8;
 }
+.orderStatus_cancelled {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
 .orderStatus_completed {
   background-color: rgba(0, 0, 0, 0.06);
   color: var(--color-text-secondary);
 }
+
+/* Para hacer */
+.todoRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.todoRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.todoOpen {
+  flex: 1 1 15rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.todoOpen:hover .recentOrderName {
+  color: var(--color-primary);
+}
+
 .ordersFooterLink {
   align-self: flex-start;
   margin-top: 0.25rem;
@@ -433,8 +495,8 @@
 }
 
 .quickLink:hover {
-  border-color: rgba(233, 30, 140, 0.5);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.08);
+  border-color: rgba(var(--color-primary-rgb), 0.5);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.08);
 }
 
 .quickLinkTitle {
@@ -450,7 +512,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 

@@ -7,6 +7,7 @@ async function fetchCategories() {
     .from('categories')
     .select('*')
     .order('sort_order', { ascending: true })
+    .order('name')
 
   if (error) throw new Error(error.message)
 

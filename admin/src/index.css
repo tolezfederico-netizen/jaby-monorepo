@@ -4,8 +4,17 @@
   --color-surface: #ffffff;
   --color-border: rgba(0, 0, 0, 0.12);
 
+  /* Colores de marca: al instalar otro comercio se cambian acá (el -rgb va junto con su color) */
   --color-primary: #e91e8c;
+  --color-primary-rgb: 233, 30, 140;
   --color-primary-hover: #c4187a;
+  --color-primary-light: #ff8aca;
+  --color-primary-muted: #ffb1d8;
+  --color-primary-pale: #ffd7e9;
+  --color-primary-soft: #fdf2f8;
+  --color-brand-dark: #1a1a2e;
+  --color-brand-dark-rgb: 26, 26, 46;
+  --color-card: #1e1a2e;
   --color-button-text: #ffffff;
 
   --color-text-primary: #1a1025;
@@ -27,8 +36,8 @@
   --radius-md: 8px;
   --radius-lg: 12px;
 
-  --shadow-sm: 0 1px 2px rgba(233, 30, 140, 0.06);
-  --shadow-md: 0 4px 6px rgba(233, 30, 140, 0.1);
+  --shadow-sm: 0 1px 2px rgba(var(--color-primary-rgb), 0.06);
+  --shadow-md: 0 4px 6px rgba(var(--color-primary-rgb), 0.1);
 }
 
 /* Reset base */

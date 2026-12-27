@@ -1,0 +1,173 @@
+import {
+  getDistanceSale,
+  getStatusLabel,
+  isSoldOut,
+  type CategoryType,
+  type ProductType,
+  type StoreConfigType,
+} from '@jaby/shared'
+import { getAlcoholHours } from '../lib/alcohol'
+import { isOnlinePaymentAvailable } from '../lib/onlinePayment'
+
+// Lo que cuenta la portada animada, según lo que ofrece cada comercio: lo que no tiene (delivery,
+// pago online, productos para mayores) no se nombra. Las reglas de fondo están en docs/PAGO-ONLINE.md.
+
+export interface StoreOffer {
+  hasDelivery: boolean
+  /** Se puede pagar online al menos el retiro. */
+  paysOnline: boolean
+  paysDeliveryOnline: boolean
+}
+
+export function getStoreOffer(config: StoreConfigType | null | undefined): StoreOffer {
+  const hasDelivery = config?.delivery_enabled ?? false
+  return {
+    hasDelivery,
+    paysOnline: isOnlinePaymentAvailable(config, 'pickup'),
+    paysDeliveryOnline: hasDelivery && isOnlinePaymentAvailable(config, 'delivery'),
+  }
+}
+
+/** "al retirar", "al retirar o al recibir", "al retirar, al recibir u online". */
+export function getPayMoments({ hasDelivery, paysOnline }: StoreOffer): string {
+  if (!paysOnline) return hasDelivery ? 'al retirar o al recibir' : 'al retirar'
+  return hasDelivery ? 'al retirar, al recibir u online' : 'al retirar u online'
+}
+
+export function getHeroText(offer: StoreOffer): string {
+  return offer.paysOnline
+    ? `Elegís acá, reservás y pagás como prefieras: ${offer.hasDelivery ? 'al retirar, al recibir' : 'al retirar'} u online con Mercado Pago.`
+    : `Elegís acá, mandás la reserva por WhatsApp y pagás ${getPayMoments(offer)}.`
+}
+
+/** Corto: en el celular, abajo están la vidriera y el cartel de cómo se paga. */
+export function getReturnText({ hasDelivery }: StoreOffer): string {
+  return `Te avisan cuando está lista: la retirás en el local${hasDelivery ? ' o te la llevan' : ''}.`
+}
+
+/** Los pasos que se ven en el seguimiento, con los mismos nombres. */
+export function getReturnSteps({ hasDelivery }: StoreOffer): string[] {
+  return [
+    getStatusLabel('confirmed', 'pickup'),
+    getStatusLabel('in_progress', 'pickup'),
+    ...(hasDelivery ? [getStatusLabel('in_progress', 'delivery')] : []),
+  ]
+}
+
+/** Para el ejemplo del mensaje: con stock y, si se puede, sin nada para mayores de 18. */
+export function getSampleProducts(
+  products: ProductType[],
+  categories: CategoryType[]
+): ProductType[] {
+  const available = products.filter((product) => product.is_active && !isSoldOut(product))
+  const forEveryone = available.filter(
+    ({ category_id }) => categories.find(({ id }) => id === category_id)?.age_restriction === 'none'
+  )
+  return (forEveryone.length ? forEveryone : available).slice(0, 2)
+}
+
+export interface Question {
+  q: string
+  a: string
+  /** Página para seguir. */
+  link?: { to: string; label: string }
+}
+
+function getPaymentQuestion({ hasDelivery, paysOnline, paysDeliveryOnline }: StoreOffer): Question {
+  if (!paysOnline) {
+    return {
+      q: '¿Tengo que pagar online?',
+      a: `No. Reservás sin pagar y pagás cuando la retirás${hasDelivery ? ' o cuando te la entregan' : ''}. La reserva no te obliga a pagar.`,
+    }
+  }
+  return {
+    q: '¿Cómo pago?',
+    a: [
+      `Como prefieras: ${hasDelivery ? 'al retirar, al recibir' : 'al retirar'} u online con Mercado Pago.`,
+      hasDelivery && !paysDeliveryOnline ? 'El delivery se paga al recibirlo.' : '',
+      'Si elegís pagar online tenés 15 minutos para hacerlo: si no, la reserva se cancela sola.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }
+}
+
+function getAdultQuestion(
+  config: StoreConfigType,
+  categories: CategoryType[],
+  { hasDelivery }: StoreOffer
+): Question[] {
+  const restrictions = categories.map(({ age_restriction }) => age_restriction)
+  const hasAlcohol = restrictions.includes('alcohol')
+  if (!hasAlcohol && !restrictions.includes('adults')) return []
+
+  const hours = [
+    { label: 'para retirar', range: getAlcoholHours(config, 'pickup') },
+    { label: 'para delivery', range: hasDelivery ? getAlcoholHours(config, 'delivery') : null },
+  ]
+    .filter(({ range }) => range)
+    .map(({ label, range }) => `${label}, de ${range?.open} a ${range?.close}`)
+    .join('; ')
+
+  return [
+    {
+      q: '¿Qué pasa con los productos para mayores de 18?',
+      a: `Al reservarlos te pedimos que confirmes que sos mayor de edad.${
+        hasAlcohol && hours ? ` Las bebidas alcohólicas tienen horario: ${hours}.` : ''
+      }`,
+    },
+  ]
+}
+
+/** Las preguntas de la "charla de vereda". */
+export function getQuestions(config: StoreConfigType, categories: CategoryType[]): Question[] {
+  const offer = getStoreOffer(config)
+  const { hasDelivery } = offer
+  const sale = getDistanceSale(config)
+
+  return [
+    getPaymentQuestion(offer),
+    {
+      q: '¿Necesito crear una cuenta?',
+      a: `No. Solo te pedimos tu nombre y tu teléfono${hasDelivery ? ', y la dirección si es con delivery' : ''}.`,
+    },
+    {
+      q: '¿Cómo sé que mi reserva está lista?',
+      a: `Te avisamos por WhatsApp. Además, cada reserva tiene su página, donde ves si está confirmada${hasDelivery ? ', lista o en camino' : ' o lista'}.`,
+    },
+    ...(hasDelivery
+      ? [
+          {
+            q: '¿Hacen envíos?',
+            a: 'Sí, dentro de las zonas de cobertura y en el horario de delivery. Los ves en “Horarios y ubicación”.',
+          },
+        ]
+      : []),
+    ...(config.show_prices
+      ? [
+          {
+            q: '¿El precio puede cambiar?',
+            a: `El que vale es el de tu reserva al confirmarla, y se mantiene hasta que la ${hasDelivery ? 'retirás o la recibís' : 'retirás'}.`,
+          },
+        ]
+      : []),
+    {
+      q: '¿Qué pasa si algo se agotó?',
+      a: 'Está marcado en el catálogo y no se puede reservar. Si quedan pocas unidades, también lo ves.',
+    },
+    ...getAdultQuestion(config, categories, offer),
+    {
+      q: '¿Puedo repetir una reserva anterior?',
+      a: 'Sí. Si ya reservaste desde este dispositivo, en el catálogo vas a ver tu última reserva con un botón para repetirla.',
+    },
+    ...(sale.applies
+      ? [
+          {
+            q: '¿Y si me arrepiento?',
+            a: `${sale.scope}, tenés 10 días corridos desde que ${sale.receives} los productos.`,
+            link: { to: '/arrepentimiento', label: 'Botón de arrepentimiento' },
+          },
+        ]
+      : []),
+  ]
+}

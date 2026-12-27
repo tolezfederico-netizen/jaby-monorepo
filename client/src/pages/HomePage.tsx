@@ -8,52 +8,40 @@ import Footer from '../components/Footer'
 import StickyCartBar from '../components/StickyCartBar'
 import Header from '../components/Header'
 import WhatsAppFloatButton from '../components/WhatsAppFloatButton'
-import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import {
   BannerStrip,
   CartToast,
   CatalogLoadingState,
-  ProductCard,
+  FeaturedProducts,
+  OpenProductSheet,
   ScrollToTopBtn,
   StoreInfoBanner,
 } from '../components/CatalogParts'
 import HomeScene from '../home/HomeScene'
-import { formatHour } from '../lib/formatHour'
-import styles from './CatalogPage.module.css'
+import { getSampleProducts } from '../home/storeTexts'
+import { CATALOG_PATH } from '../lib/storefront'
+import CatalogPage from './CatalogPage'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-// La home (/): la escena del barrio que explica cómo se reserva, con los destacados.
+// La portada animada (/): la escena del barrio que explica cómo se reserva, con los destacados.
 // El catálogo completo vive aparte, en /productos.
 function HomePage() {
   useProductsRealtime()
   const navigate = useNavigate()
-  const {
-    isAppActive,
-    isStoreOpen,
-    isDeliveryAvailable,
-    reopenTime,
-    showPrices,
-    config,
-    isLoading,
-  } = useAppStatus()
+  const { isAppActive, isStoreOpen, reopensAt, showPrices, config, isLoading } = useAppStatus()
   const { data: categories } = useCategories()
   const { data: featured, isLoading: featuredLoading } = useFeaturedProducts()
   const { data: allProducts } = useProducts()
-  const {
-    favoriteIds,
-    toastProduct,
-    toastSecondary,
-    handleProductAdded,
-    handleToggleFavorite,
-    handleShareProduct,
-  } = useProductActions(showPrices)
+  const productActions = useProductActions(showPrices)
   const [search, setSearch] = useState('')
   const sceneEndRef = useRef<HTMLDivElement>(null)
 
   // Desde la escena: al catálogo, filtrado por la categoría elegida (null = todas)
   const goToCatalog = (categoryId: string | null) => {
-    navigate(categoryId ? `/productos?categoria=${encodeURIComponent(categoryId)}` : '/productos')
+    navigate(
+      categoryId ? `${CATALOG_PATH}?categoria=${encodeURIComponent(categoryId)}` : CATALOG_PATH
+    )
   }
 
   // El recorrido guiado termina con el final de la escena a la vista
@@ -65,102 +53,51 @@ function HomePage() {
     return Math.max(0, Math.min(maxScroll, target))
   }, [])
 
-  const canOrder = isAppActive && isStoreOpen
-
-  const featuredSection =
-    featuredLoading || (featured && featured.length > 0) ? (
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Destacados</h2>
-        {featuredLoading ? (
-          <div
-            className={styles.featuredGrid}
-            aria-label="Cargando productos destacados"
-            aria-busy="true"
-          >
-            {Array.from({ length: 3 }, (_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : (
-          <div className={styles.featuredGrid}>
-            {featured?.map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                showPrice={showPrices}
-                canOrder={canOrder}
-                featured
-                onAdded={handleProductAdded}
-                isFavorite={favoriteIds.includes(p.id)}
-                onToggleFavorite={handleToggleFavorite}
-                onShare={handleShareProduct}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-    ) : null
-
-  // Estantes del hero: primero los destacados, después el resto (sin repetir y con stock)
-  const shelfProducts = [...(featured ?? []), ...(allProducts ?? [])].filter(
-    (product, index, list) =>
-      product.is_active &&
-      !product.is_out_of_stock &&
-      list.findIndex((other) => other.id === product.id) === index
-  )
-
-  if (isLoading) {
-    return <CatalogLoadingState />
-  }
+  if (isLoading) return <CatalogLoadingState />
+  // Sin la configuración, la escena no sabe qué contar
+  if (!config) return <CatalogPage />
 
   return (
     <>
       <Header
-        storeName={config?.store_name ?? 'Antojos Ya'}
-        whatsappNumber={config?.whatsapp_number}
-        isDeliveryAvailable={isDeliveryAvailable}
-        deliveryHoursOpen={config?.delivery_hours_open}
-        deliveryHoursClose={config?.delivery_hours_close}
         products={allProducts ?? []}
-        showPrices={showPrices}
         search={search}
         onSearchChange={setSearch}
         onProductSelect={(productId) =>
-          navigate(`/productos?producto=${encodeURIComponent(productId)}`)
+          navigate(`/producto/${productId}`, { state: { sheetOver: 'home' } })
         }
       />
       <HomeScene
-        storeName={config?.store_name ?? ''}
-        isOpen={canOrder}
-        reopenTime={!isStoreOpen ? reopenTime : null}
-        hasDelivery={config?.delivery_enabled ?? false}
-        showPrices={showPrices}
-        businessHours={
-          config
-            ? `${formatHour(config.business_hours_open)} a ${formatHour(config.business_hours_close)}`
-            : null
-        }
-        deliveryHours={
-          config?.delivery_enabled
-            ? `${formatHour(config.delivery_hours_open)} a ${formatHour(config.delivery_hours_close)}`
-            : null
-        }
-        products={shelfProducts}
+        config={config}
+        isOpen={isAppActive && isStoreOpen}
+        reopensAt={reopensAt}
+        sampleProducts={getSampleProducts(
+          [...(featured ?? []), ...(allProducts ?? []).filter((product) => !product.is_featured)],
+          categories ?? []
+        )}
         categories={categories ?? []}
         banner={<BannerStrip />}
-        featured={featuredSection}
+        featured={
+          featuredLoading || featured?.length ? <FeaturedProducts {...productActions} /> : null
+        }
         storeInfo={<StoreInfoBanner />}
         onShop={goToCatalog}
         getCatalogTop={getSceneEnd}
       />
       <div ref={sceneEndRef} />
       <StickyCartBar />
-      {toastProduct && <CartToast message={toastProduct} secondary={toastSecondary} />}
-      <Footer />
-      <WhatsAppFloatButton
-        whatsappNumber={config?.whatsapp_number}
-        storeName={config?.store_name}
+      {productActions.toastProduct && (
+        <CartToast
+          message={productActions.toastProduct}
+          secondary={productActions.toastSecondary}
+        />
+      )}
+      <OpenProductSheet
+        handleProductAdded={productActions.handleProductAdded}
+        handleShareProduct={productActions.handleShareProduct}
       />
+      <Footer />
+      <WhatsAppFloatButton whatsappNumber={config.whatsapp_number} storeName={config.store_name} />
       <ScrollToTopBtn />
     </>
   )

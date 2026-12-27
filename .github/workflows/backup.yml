@@ -1,0 +1,101 @@
+name: Backup semanal de la base
+
+# Vuelca la base de Supabase, la cifra y la guarda:
+# - cada semana, como artefacto de Actions por 90 días;
+# - la primera semana de cada mes, además, como release `backup-AAAA-MM`
+#   (se conservan las 12 más recientes).
+# En un repo público solo corre con la variable PERMITIR_BACKUP_PUBLICO=si
+# (bases de prueba). Secrets y restauración: docs/BACKUPS.md.
+
+'on':
+  schedule:
+    # Lunes 06:00 UTC (03:00 en Argentina)
+    - cron: '0 6 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # para las releases mensuales
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      # Los artefactos y releases de un repo público los puede bajar cualquiera
+      - name: Frenar si el repositorio es público
+        if: ${{ !github.event.repository.private && vars.PERMITIR_BACKUP_PUBLICO != 'si' }}
+        run: |
+          echo "::error::El repositorio es público: no se guardan backups acá."
+          exit 1
+
+      - name: Revisar secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Faltan los secrets SUPABASE_DB_URL o BACKUP_PASSPHRASE."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Volcar la base
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p volcado
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f volcado/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f volcado/esquema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f volcado/datos.sql --use-copy --data-only
+          # Usuarios del admin (auth) y la lista de archivos de Storage
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f volcado/datos-auth-storage.sql --use-copy --data-only --schema auth,storage
+          ls -la volcado
+
+      - name: Comprimir y cifrar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          fecha=$(date -u +%Y-%m-%d)
+          echo "FECHA=$fecha" >> "$GITHUB_ENV"
+          tar -czf "backup-$fecha.tar.gz" volcado
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" -o "backup-$fecha.tar.gz.gpg" "backup-$fecha.tar.gz"
+          rm -rf volcado "backup-$fecha.tar.gz"
+
+      - name: Guardar la copia semanal (90 días)
+        uses: actions/upload-artifact@v7
+        with:
+          name: backup-${{ env.FECHA }}
+          path: backup-${{ env.FECHA }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Guardar la copia mensual (12 meses)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Solo en la primera semana del mes
+          if [ "$((10#$(date -u +%d)))" -gt 7 ]; then
+            echo "No es la primera semana del mes: sin copia mensual."
+            exit 0
+          fi
+          tag="backup-$(date -u +%Y-%m)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Ya existe $tag."
+          else
+            gh release create "$tag" "backup-$FECHA.tar.gz.gpg" \
+              --title "Backup mensual $(date -u +%Y-%m)" \
+              --notes "Copia cifrada de la base. Ver docs/BACKUPS.md para restaurarla." \
+              --target "$GITHUB_SHA"
+          fi
+          # Conservar solo las 12 más recientes
+          gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | grep '^backup-[0-9]\{4\}-[0-9]\{2\}$' | sort -r | tail -n +13 \
+            | while read -r viejo; do
+                echo "Borrando $viejo"
+                gh release delete "$viejo" --yes --cleanup-tag
+              done

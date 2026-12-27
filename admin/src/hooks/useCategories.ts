@@ -8,6 +8,7 @@ async function fetchAllCategories() {
     .from('categories')
     .select('*')
     .order('sort_order', { ascending: true })
+    .order('name')
 
   if (error) throw error
   return CategorySchema.array().parse(data)

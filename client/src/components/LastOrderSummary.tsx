@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { formatPrice, type ProductType } from '@jaby/shared'
+import { Link } from 'react-router-dom'
+import { formatPrice, getMaxQuantity, isSoldOut, type ProductType } from '@jaby/shared'
+import { useAppStatus } from '../hooks/useAppStatus'
+import { useCategories } from '../hooks/useCategories'
 import { useProducts } from '../hooks/useProducts'
 import { useCart } from '../context/CartContext'
+import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { readLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
+import { getTrackingPath } from '../lib/orderTracking'
 import styles from './LastOrderSummary.module.css'
 
 interface LastOrderSummaryProps {
@@ -15,7 +20,9 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [repeatError, setRepeatError] = useState<string | null>(null)
   const { data: products } = useProducts()
-  const { addItem } = useCart()
+  const { data: categories } = useCategories()
+  const { config, isDeliveryAvailable } = useAppStatus()
+  const { addItem, items: cartItems } = useCart()
 
   useEffect(() => {
     const handleStorage = () => setLastOrder(readLastOrder())
@@ -53,18 +60,26 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
       return
     }
 
+    const alcoholReopenTime = getAlcoholReopenTime(config, isDeliveryAvailable)
     const unavailable: string[] = []
     const availableItems: Array<{ product: ProductType; quantity: number }> = []
 
     for (const item of lastOrder.items) {
       const product = findCurrentProduct(item)
+      const inCart =
+        cartItems.find((cartItem) => cartItem.product.id === product?.id)?.quantity ?? 0
 
       if (!product) {
         unavailable.push(`${item.name} ya no está disponible`)
       } else if (!product.is_active) {
         unavailable.push(`${item.name} ya no está disponible`)
-      } else if (product.is_out_of_stock) {
+      } else if (isSoldOut(product)) {
         unavailable.push(`${item.name} está agotado`)
+      } else if (alcoholReopenTime && isAlcoholic(product, categories)) {
+        unavailable.push(`${item.name} se puede reservar desde las ${alcoholReopenTime}`)
+      } else if (product.stock != null && inCart + item.quantity > getMaxQuantity(product)) {
+        const left = product.stock === 1 ? 'queda 1 unidad' : `quedan ${product.stock} unidades`
+        unavailable.push(`De ${item.name} ${left}${inCart > 0 ? `, y ya tenés ${inCart}` : ''}`)
       } else {
         availableItems.push({ product, quantity: item.quantity })
       }
@@ -185,6 +200,14 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
               <button type="button" className={styles.repeatButton} onClick={repeatOrder}>
                 Repetir reserva
               </button>
+              {lastOrder.order_id && lastOrder.public_token && (
+                <Link
+                  to={getTrackingPath(lastOrder.order_id, lastOrder.public_token)}
+                  className={styles.trackingLink}
+                >
+                  Ver estado de la reserva
+                </Link>
+              )}
             </section>
           </div>,
           document.body
