@@ -133,7 +133,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_1126` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: las últimas reservas, #81 a #102, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 27 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Cloudflare Pages (tienda `antojosexpress.pages.dev`, admin `antojosexpress-admin.pages.dev`) y todavía en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
-- Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
+- Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada: al 27/12/2026, 84 commits atrás de `master`, con 8 archivos modificados sin commitear, y no carga contra la base actual porque lee las columnas de horario borradas en la 5.5) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
 
 ## Decisiones del usuario
@@ -158,7 +158,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 27/12/2026 (5.4): el usuario aplicó las migraciones de marcas y precios. Los criterios los eligió Claude y se le informaron: "Coca Cola" y "coca-cola" son la misma marca; no hay opción "todo el catálogo"; el redondeo nunca va en contra del cambio; si un precio cambió desde la vista previa no se aplica nada; y "Deshacer" no toca lo que se editó después.
 - 27/12/2026 (5.5): el usuario aprobó hacer las cuatro funciones con borrado definitivo, y aplicó las dos migraciones (horarios viejos y eliminados). Los criterios los eligió Claude y se le informaron: un recuperado vuelve pausado; "Sin foto" y "Eliminados" aparecen solo si hay alguno; y en el celular, al editar, no está "Cancelar".
 - 27/12/2026 (6.2, D6): sí a Cloudflare Pages, con el plan de la tarea. Vercel no se apaga hasta que lo decida.
-- Pendientes de responder: D5 y D7, en el análisis.
+- 27/12/2026 (6.5, D7): la versión animada pasa a ser la **principal**, porque es más atractiva. La clásica se conserva como alternativa.
+- Pendiente de responder: D5, en el análisis.
 
 ## Trampas
 

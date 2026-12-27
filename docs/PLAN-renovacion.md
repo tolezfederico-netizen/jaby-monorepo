@@ -256,7 +256,7 @@ Grow: `client/public/_worker.js`.
 **6.4** Checklist para instalar cada comercio (cuentas, base, administrador, dominio, pagos) y un manual corto, por tarea, para el dueño.
 Grow: `docs/instalacion-cliente.md`, `docs/manual-dueno/`.
 
-**6.5** Pasar `master` a `diseno/home-animada-5` y probar checkout y seguimiento. Conviene hacerlo al cerrar cada etapa, no todo junto al final. Al terminar, actualizar lo que la landing promete de Tienda Express: hoy dice que los precios se cambian de a uno y que no cobra online.
+**6.5** Decisión del usuario (27/12/2026): la versión animada pasa a ser la **principal** en `master`, sin perder la clásica. Lo que cuente sale de la configuración de cada comercio. Pasar `master` a `diseno/home-animada-5` y probar checkout y seguimiento. Conviene hacerlo al cerrar cada etapa, no todo junto al final. Al terminar, actualizar lo que la landing promete de Tienda Express: hoy dice que los precios se cambian de a uno y que no cobra online.
 
 ## Alcance
 
