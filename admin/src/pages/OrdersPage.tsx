@@ -24,7 +24,7 @@ import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { timeAgo } from '../lib/timeAgo'
 import ConfirmModal from '../components/ConfirmModal'
 import ReminderLink from '../components/ReminderLink'
-import { useProducts } from '../hooks/useProducts'
+import { useAllProducts } from '../hooks/useProducts'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -571,7 +571,7 @@ function OrdersPage() {
   const updateStatus = useUpdateOrderStatus()
   const deleteOrder = useDeleteOrder()
   const archiveOrder = useArchiveOrder()
-  const { data: products } = useProducts()
+  const { data: products } = useAllProducts()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const filterStatus = getFilterStatus(searchParams.get('status'))

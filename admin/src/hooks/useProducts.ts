@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { ProductSchema, ProductCreateSchema, ProductUpdateSchema, fetchAll } from '@jaby/shared'
-import type { ProductCreateType, ProductUpdateType } from '@jaby/shared'
+import type { ProductCreateType, ProductType, ProductUpdateType } from '@jaby/shared'
 import { compressImage } from '../lib/compressImage'
 
 const PRODUCTS_QUERY_KEY = ['admin', 'products']
@@ -13,6 +13,7 @@ async function fetchLongOutOfStockProductCount() {
     .select('id', { count: 'exact', head: true })
     // La base la pone al marcarlo agotado o al llegar a 0, y la borra al reponer
     .lt('out_of_stock_since', cutoff)
+    .is('deleted_at', null)
 
   if (error) throw new Error(error.message)
   return count ?? 0
@@ -26,12 +27,34 @@ async function fetchAllProducts() {
   return ProductSchema.array().parse(data)
 }
 
-export function useProducts() {
+const onlyListed = (products: ProductType[]) => products.filter((p) => !p.deleted_at)
+
+const onlyDeleted = (products: ProductType[]) =>
+  products.filter((p) => p.deleted_at).sort((a, b) => b.deleted_at!.localeCompare(a.deleted_at!))
+
+/** Las tres vistas salen de la misma lectura. */
+function useProductList(select?: (products: ProductType[]) => ProductType[]) {
   return useQuery({
     queryKey: PRODUCTS_QUERY_KEY,
     queryFn: fetchAllProducts,
     staleTime: 1000 * 60 * 1,
+    select,
   })
+}
+
+/** Sin los eliminados: es lo que se usa casi siempre. */
+export function useProducts() {
+  return useProductList(onlyListed)
+}
+
+/** Los eliminados, primero el último. */
+export function useDeletedProducts() {
+  return useProductList(onlyDeleted)
+}
+
+/** Con los eliminados: para mostrar la foto de algo ya reservado. */
+export function useAllProducts() {
+  return useProductList()
 }
 
 export function useLongOutOfStockProductCount() {
@@ -103,7 +126,51 @@ export function useSetProductsBrand() {
   })
 }
 
+/** Lo marca como eliminado: se puede recuperar. La base lo deja pausado y sin destacar. */
 export function useDeleteProduct() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase
+        .from('products')
+        // La fecha que queda es la de la base
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id)
+        .select('id')
+
+      if (error) throw new Error(error.message)
+      if (!data || data.length === 0) throw new Error('No se encontró el producto a eliminar')
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    },
+  })
+}
+
+/** Vuelve pausado. Con la marca en el cambio, la base la escribe como está hoy en los demás. */
+export function useRestoreProduct() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, brand }: ProductType) => {
+      const { data, error } = await supabase
+        .from('products')
+        .update({ deleted_at: null, brand: brand ?? null })
+        .eq('id', id)
+        .select('id')
+
+      if (error) throw new Error(error.message)
+      if (!data || data.length === 0) throw new Error('No se encontró el producto a recuperar')
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    },
+  })
+}
+
+/** Borrado definitivo. */
+export function useDestroyProduct() {
   const queryClient = useQueryClient()
 
   return useMutation({

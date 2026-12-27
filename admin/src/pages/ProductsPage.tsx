@@ -6,6 +6,9 @@ import {
   useCreateProduct,
   useUpdateProduct,
   useDeleteProduct,
+  useDeletedProducts,
+  useRestoreProduct,
+  useDestroyProduct,
   useUploadProductImage,
 } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
@@ -14,6 +17,7 @@ import { isLowStock, isSoldOut, searchProducts, type ProductType } from '@jaby/s
 import ConfirmModal from '../components/ConfirmModal'
 import StockModal from '../components/StockModal'
 import BrandModal from '../components/BrandModal'
+import CardPrice from '../components/CardPrice'
 import PriceModal from '../components/PriceModal'
 import { getBrands, MAX_BRAND_LENGTH, NO_BRAND } from '../lib/brands'
 import {
@@ -70,7 +74,14 @@ function productToForm(p: ProductType): ProductFormData {
   }
 }
 
-type StatusFilter = 'all' | 'active' | 'paused' | 'out_of_stock' | 'low_stock'
+type StatusFilter =
+  | 'all'
+  | 'active'
+  | 'paused'
+  | 'out_of_stock'
+  | 'low_stock'
+  | 'no_image'
+  | 'deleted'
 
 function getInitialFilter(param: string | null): StatusFilter {
   return param === 'out_of_stock' || param === 'low_stock' ? param : 'all'
@@ -88,6 +99,9 @@ function ProductsPage() {
   const createProduct = useCreateProduct()
   const updateProduct = useUpdateProduct()
   const deleteProduct = useDeleteProduct()
+  const { data: deletedProducts } = useDeletedProducts()
+  const restoreProduct = useRestoreProduct()
+  const destroyProduct = useDestroyProduct()
   const uploadImage = useUploadProductImage()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -96,6 +110,7 @@ function ProductsPage() {
   const [form, setForm] = useState<ProductFormData>(EMPTY_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const [productToDelete, setProductToDelete] = useState<ProductType | null>(null)
+  const [productToDestroy, setProductToDestroy] = useState<ProductType | null>(null)
   const [productToPause, setProductToPause] = useState<ProductType | null>(null)
   const [confirmPauseOnSave, setConfirmPauseOnSave] = useState(false)
   const [stockProductId, setStockProductId] = useState<string | null>(null)
@@ -324,14 +339,55 @@ function ProductsPage() {
 
   const handleDeleteConfirm = async () => {
     if (!productToDelete) return
+    const { id, name } = productToDelete
+    setProductToDelete(null)
     try {
-      await deleteProduct.mutateAsync(productToDelete.id)
-      if (selected?.id === productToDelete.id) closeDialog()
-      setProductToDelete(null)
+      await deleteProduct.mutateAsync(id)
+      if (selected?.id === id) closeDialog()
+      showToast(`"${name}" quedó en Eliminados.`)
     } catch {
       showToast('Error al eliminar el producto. Intentá de nuevo.')
-      setProductToDelete(null)
     }
+  }
+
+  const handleRestore = async (product: ProductType) => {
+    try {
+      await restoreProduct.mutateAsync(product)
+      showToast(`"${product.name}" volvió, pausado. Activalo cuando quieras publicarlo.`)
+    } catch {
+      showToast('No se pudo recuperar el producto. Intentá de nuevo.')
+    }
+  }
+
+  const handleDestroyConfirm = async () => {
+    if (!productToDestroy) return
+    const { id, name } = productToDestroy
+    setProductToDestroy(null)
+    try {
+      await destroyProduct.mutateAsync(id)
+      showToast(`"${name}" se borró definitivamente.`)
+    } catch {
+      showToast('Error al borrar el producto. Intentá de nuevo.')
+    }
+  }
+
+  const savePrice = async (product: ProductType, price: number) => {
+    try {
+      await updateProduct.mutateAsync({ id: product.id, payload: { price } })
+      showToast(`"${product.name}" quedó en ${formatPrice(price)}.`)
+      return true
+    } catch {
+      showToast('No se pudo guardar el precio. Intentá de nuevo.')
+      return false
+    }
+  }
+
+  // Abre el alta con los datos del formulario: el stock y el destacado no se copian
+  const duplicate = () => {
+    setForm((prev) => ({ ...prev, is_featured: false, is_out_of_stock: false }))
+    setFormError(null)
+    setSelected(null)
+    setIsCreating(true)
   }
 
   const isSaving = createProduct.isPending || updateProduct.isPending || uploadImage.isPending
@@ -342,7 +398,11 @@ function ProductsPage() {
   const needsRestock = (p: ProductType) =>
     p.is_active && !p.is_out_of_stock && isLowStock(p, lowStockThreshold)
   const stockProduct = all.find((p) => p.id === stockProductId)
+  const deleted = deletedProducts ?? []
+  const withoutImage = (p: ProductType) => !p.image_url
   const counts = {
+    no_image: all.filter(withoutImage).length,
+    deleted: deleted.length,
     all: all.length,
     active: all.filter((p) => p.is_active).length,
     paused: all.filter((p) => !p.is_active).length,
@@ -359,10 +419,20 @@ function ProductsPage() {
     ...(statusFilter === 'low_stock' || all.some((p) => p.stock != null)
       ? [{ key: 'low_stock' as const, label: 'Stock bajo' }]
       : []),
+    // Solo cuando hay alguno
+    ...(statusFilter === 'no_image' || counts.no_image > 0
+      ? [{ key: 'no_image' as const, label: 'Sin foto' }]
+      : []),
+    ...(statusFilter === 'deleted' || counts.deleted > 0
+      ? [{ key: 'deleted' as const, label: 'Eliminados' }]
+      : []),
   ]
+  const isDeletedView = statusFilter === 'deleted'
 
   const changeStatusFilter = (key: StatusFilter) => {
     setStatusFilter(key)
+    // A los eliminados no se les cambia nada de a varios
+    if (key === 'deleted') setSelectedIds(null)
     if (searchParams.get('filter')) setSearchParams({})
   }
 
@@ -370,12 +440,15 @@ function ProductsPage() {
   // Si era la última con esa marca, el filtro ya no existe
   const brandFilter = searchBrand === NO_BRAND || brands.includes(searchBrand) ? searchBrand : ''
 
-  const filteredProducts = searchProducts(all, searchName).filter((p) => {
+  const listed = isDeletedView ? deleted : all
+  const filteredProducts = searchProducts(listed, searchName).filter((p) => {
     const matchesBrand =
       brandFilter === '' || (brandFilter === NO_BRAND ? !p.brand : p.brand === brandFilter)
     const matchesCategory = searchCategoryId === '' || p.category_id === searchCategoryId
     const matchesStatus =
       statusFilter === 'all' ||
+      statusFilter === 'deleted' ||
+      (statusFilter === 'no_image' && withoutImage(p)) ||
       (statusFilter === 'active' && p.is_active) ||
       (statusFilter === 'paused' && !p.is_active) ||
       (statusFilter === 'out_of_stock' && isSoldOut(p)) ||
@@ -476,6 +549,7 @@ function ProductsPage() {
             )}
             <button
               type="button"
+              hidden={isDeletedView}
               className={`${styles.toolButton} ${selectedIds ? styles.toolActive : ''}`}
               aria-pressed={selectedIds !== null}
               onClick={() => setSelectedIds(selectedIds ? null : new Set())}
@@ -484,6 +558,7 @@ function ProductsPage() {
             </button>
             <button
               type="button"
+              hidden={isDeletedView}
               className={styles.toolButton}
               onClick={() => {
                 // Con productos elegidos, el cambio es para esos
@@ -500,8 +575,10 @@ function ProductsPage() {
       {/* Lista */}
       {isLoading ? (
         <p className={styles.loadingText}>Cargando productos...</p>
-      ) : !products?.length ? (
-        <p className={styles.emptyText}>No hay productos todavía.</p>
+      ) : !listed.length ? (
+        <p className={styles.emptyText}>
+          {isDeletedView ? 'No hay productos eliminados.' : 'No hay productos todavía.'}
+        </p>
       ) : filteredProducts.length === 0 ? (
         <p className={styles.emptyText}>No hay productos que coincidan con los filtros.</p>
       ) : (
@@ -512,7 +589,10 @@ function ProductsPage() {
               className={`${styles.card} ${!product.is_active ? styles.cardInactive : ''} ${
                 selectedIds?.has(product.id) ? styles.cardSelected : ''
               }`}
-              onClick={() => (selectedIds ? toggleSelected(product.id) : openEdit(product))}
+              onClick={() => {
+                if (selectedIds) toggleSelected(product.id)
+                else if (!isDeletedView) openEdit(product)
+              }}
             >
               <div className={styles.cardImageWrap}>
                 {product.image_url ? (
@@ -527,7 +607,7 @@ function ProductsPage() {
                     <ImageIcon size={32} />
                   </span>
                 )}
-                {selectedIds ? (
+                {isDeletedView ? null : selectedIds ? (
                   <input
                     type="checkbox"
                     className={styles.cardCheck}
@@ -549,7 +629,9 @@ function ProductsPage() {
                     <StarIcon size={16} filled={product.is_featured} />
                   </button>
                 )}
-                {!product.is_active && <span className={styles.pausedRibbon}>Pausado</span>}
+                {!product.is_active && !isDeletedView && (
+                  <span className={styles.pausedRibbon}>Pausado</span>
+                )}
               </div>
 
               <div className={styles.cardBody}>
@@ -566,15 +648,45 @@ function ProductsPage() {
                   {product.brand && ` · ${product.brand}`}
                 </span>
                 <div className={styles.cardTags}>
-                  <span className={styles.cardPrice}>
-                    {product.price != null ? formatPrice(product.price) : 'Sin precio'}
-                  </span>
+                  {selectedIds || isDeletedView ? (
+                    <span className={styles.cardPrice}>
+                      {product.price != null ? formatPrice(product.price) : 'Sin precio'}
+                    </span>
+                  ) : (
+                    <CardPrice
+                      price={product.price}
+                      label={product.price != null ? formatPrice(product.price) : 'Sin precio'}
+                      productName={product.name}
+                      onSave={(price) => savePrice(product, price)}
+                    />
+                  )}
                   {isSoldOut(product) && <span className={styles.tagOut}>Agotado</span>}
                   {product.is_featured && <span className={styles.tagFeatured}>Destacado</span>}
                 </div>
               </div>
 
-              {!selectedIds && (
+              {isDeletedView && (
+                <div className={styles.cardFooter}>
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.stockBtn} ${styles.iconBtnActivate}`}
+                    onClick={() => void handleRestore(product)}
+                    disabled={restoreProduct.isPending}
+                  >
+                    Recuperar
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.stockBtn} ${styles.iconBtnDelete}`}
+                    onClick={() => setProductToDestroy(product)}
+                    disabled={destroyProduct.isPending}
+                  >
+                    Borrar definitivamente
+                  </button>
+                </div>
+              )}
+
+              {!selectedIds && !isDeletedView && (
                 <div className={styles.cardFooter}>
                   <button
                     type="button"
@@ -883,6 +995,16 @@ function ProductsPage() {
                     <span className={styles.deleteLabel}>Eliminar</span>
                   </button>
                 )}
+                {!isCreating && selected && (
+                  <button
+                    type="button"
+                    className={`${styles.cancelButton} ${styles.duplicateButton}`}
+                    onClick={duplicate}
+                    disabled={isSaving}
+                  >
+                    Duplicar
+                  </button>
+                )}
                 <span className={styles.footerSpacer} />
                 <button
                   type="button"
@@ -965,11 +1087,22 @@ function ProductsPage() {
       {productToDelete && (
         <ConfirmModal
           title="Eliminar producto"
-          message={`¿Eliminar "${productToDelete.name}"? Esta acción no se puede deshacer.`}
+          message={`¿Eliminar "${productToDelete.name}"? Deja de verse en la tienda. Lo podés recuperar desde Eliminados.`}
           confirmLabel="Eliminar"
           isDanger={true}
           onConfirm={handleDeleteConfirm}
           onCancel={() => setProductToDelete(null)}
+        />
+      )}
+
+      {productToDestroy && (
+        <ConfirmModal
+          title="Borrar definitivamente"
+          message={`¿Borrar "${productToDestroy.name}" para siempre? Las reservas ya hechas se conservan. Esta acción no se puede deshacer.`}
+          confirmLabel="Borrar"
+          isDanger={true}
+          onConfirm={handleDestroyConfirm}
+          onCancel={() => setProductToDestroy(null)}
         />
       )}
     </div>

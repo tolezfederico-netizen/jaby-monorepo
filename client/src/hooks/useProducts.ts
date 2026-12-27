@@ -11,7 +11,12 @@ interface UseProductsOptions {
 
 async function fetchProducts(options: UseProductsOptions) {
   const data = await fetchAll((from, to) => {
-    let query = supabase.from('products').select('*').order('name').order('id')
+    let query = supabase
+      .from('products')
+      .select('*')
+      .is('deleted_at', null)
+      .order('name')
+      .order('id')
 
     if (options.categoryId) {
       query = query.eq('category_id', options.categoryId)

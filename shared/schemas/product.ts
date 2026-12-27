@@ -14,6 +14,8 @@ export const ProductSchema = z.object({
   out_of_stock_since: z.string().nullable().optional(),
   // Null = no se controla. Se cambia solo con adjust_stock y set_stock: por eso no está en el alta
   stock: z.number().int().nullable().optional(),
+  // Con fecha = eliminado: no se lista. La fecha la pone la base
+  deleted_at: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
   updated_at: z.string().nullable().optional(),
 })

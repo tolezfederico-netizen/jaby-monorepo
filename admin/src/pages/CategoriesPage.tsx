@@ -6,7 +6,7 @@ import {
   useDeleteCategory,
   useUpdateCategory,
 } from '../hooks/useCategories'
-import { useProducts } from '../hooks/useProducts'
+import { useDeletedProducts, useProducts } from '../hooks/useProducts'
 import type { AgeRestrictionType, CategoryType } from '@jaby/shared'
 import ConfirmModal from '../components/ConfirmModal'
 import {
@@ -36,6 +36,7 @@ const AGE_RESTRICTIONS: { value: AgeRestrictionType; label: string; hint: string
 function CategoriesPage() {
   const { data: categories, isLoading } = useCategories()
   const { data: products } = useProducts()
+  const { data: deletedProducts } = useDeletedProducts()
   const createCategory = useCreateCategory()
   const deleteCategory = useDeleteCategory()
   const updateCategory = useUpdateCategory()
@@ -135,6 +136,13 @@ function CategoriesPage() {
     if (total > 0) {
       showToast(
         `No se puede eliminar "${category.name}": tiene ${total} ${total === 1 ? 'producto' : 'productos'}. Movelos a otra categoría primero.`
+      )
+      return
+    }
+    // La base no deja borrar una categoría que todavía usan productos eliminados
+    if (deletedProducts?.some((p) => p.category_id === category.id)) {
+      showToast(
+        `No se puede eliminar "${category.name}": la usan productos eliminados. En Productos, Eliminados, borralos definitivamente.`
       )
       return
     }

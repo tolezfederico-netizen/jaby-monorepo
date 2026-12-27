@@ -1081,6 +1081,11 @@
     padding: 0 0.875rem;
   }
 
+  /* Con "Duplicar" no entran los cuatro: para cancelar queda la cruz */
+  .duplicateButton ~ .cancelButton {
+    display: none;
+  }
+
   @keyframes sheetIn {
     from {
       transform: translateY(24px);
