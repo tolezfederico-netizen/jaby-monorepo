@@ -6,11 +6,15 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 5 completas. 6.1 hecha.
+**27/12/2026:** etapas 0 a 5 completas. 6.1 y 6.2 hechas.
 
 ## Próximo paso
 
-La 6.2: pasar a Cloudflare Pages (Opus, alto).
+La 6.3: vista previa al compartir (Sonnet, medio).
+
+Tarea 6.2 hecha el 27/12/2026 (commit `f9ea529`, sin migración ni funciones): las dos apps se publican también en Cloudflare Pages, `antojosexpress.pages.dev` (tienda) y `antojosexpress-admin.pages.dev` (admin). Lo único que cambió en el repo son `client/public/_headers` y `admin/public/_headers` (política de contenido y headers de seguridad). No hay `_redirects`: sin `404.html`, Pages ya devuelve `index.html` en los enlaces directos. El usuario creó los proyectos (rama `master`, directorio raíz vacío, `npm run build:client` / `build:admin`, salida `client/dist` / `admin/dist`, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `NODE_VERSION=24`), cambió el secret `SITE_URL` y reactivó los avisos en su Android (quedó solo ese dispositivo). Claude probó en lo publicado: headers, enlaces directos, catálogo con sus imágenes, mapa, las pantallas del admin con sesión, la reserva #103 (confirmada y cancelada, el seguimiento se actualizó solo) y la actualización en vivo del catálogo (Blue Label pausado y reactivado). El usuario pagó la #104 con Mercado Pago de prueba: volvió a la tienda nueva y quedó pagada, en Pendiente. Los reproductores de TikTok e Instagram se probaron solo en local, con marcos cargados a mano: no hay contenido multimedia activo. Sin probar: que el carrito quede vacío al volver del pago y que se hayan cargado los watch paths.
+
+Vercel sigue prendido y publica con cada push. Apagarlo lo decide el usuario. La miniatura de respaldo de TikTok (`api/img`) responde 403, con o sin la política: sirven las que se suben a mano. En la consola de la tienda aparecen respuestas 406 de la base, que ya salían antes de Pages; no se investigaron.
 
 Tarea 6.1, 27/12/2026, solo frontend, sin migración ni funciones: nombre y logo desde `store_config`, subida del logo (`components/LogoField.tsx`, en WebP o PNG para no perder la transparencia), ejemplos neutros y colores de marca en variables. Claude la probó en local, en celular y escritorio, con las escrituras del logo simuladas. Después el usuario subió el logo desde el admin local y se vio en la tienda local. No se probó la pantalla de ingreso ni "Quitar". Se borraron los `logo.png` de las dos apps (el del admin era un logo anterior; está en el historial de git).
 
@@ -124,7 +128,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_1126` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: las últimas reservas, #81 a #102, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 27 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
-- Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
+- Publicado en Cloudflare Pages (tienda `antojosexpress.pages.dev`, admin `antojosexpress-admin.pages.dev`) y todavía en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
 
@@ -153,6 +157,9 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 ## Trampas
 
+- En este proyecto de Supabase las claves "legacy" (`anon` y `service_role`) están desactivadas: `VITE_SUPABASE_ANON_KEY` es la **publishable** (`sb_publishable_…`). Con la otra, la tienda abre y no carga nada (401).
+- En Cloudflare, el botón principal crea un Worker (pide "Deploy command" y falla en un monorepo). Pages está en el enlace chico al pie, o en `dash.cloudflare.com/<cuenta>/pages/new/provider/github`.
+- Un dominio externo nuevo (imagen, reproductor, fuente, API) hay que sumarlo al `_headers` de esa app: en local anda igual y en Pages lo bloquea el navegador.
 - Si `git push` se cuelga, suele haber una ventana "Select an account" de Git Credential Manager abierta en la PC: la cuenta la elige el usuario. En una copia nueva del repo hay que volver a fijarla con `git config credential.https://github.com.username <cuenta>`.
 - Para crear una reserva con pago online sin la tienda, llamar a `create-order` con la clave pública y `payment_method: 'mercadopago'`, y después a `mp-create-preference` con `order_id` y `token`.
 - El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` crea en `pending` o, con pago online, en `pending_payment`. Desde la 4.2, el admin no puede insertar.

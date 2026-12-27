@@ -36,7 +36,7 @@ Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y u
 ## Estructura (monorepo, npm workspaces)
 
 - `client/` tienda pública (React 18 + Vite 5 + TS). Tema **oscuro**. Puerto dev por defecto de Vite.
-- `admin/` panel de administración (mismo stack). Tema **claro**. Dev en puerto 5174. Deploy en Vercel (`admin/vercel.json`, rewrite SPA).
+- `admin/` panel de administración (mismo stack). Tema **claro**. Dev en puerto 5174. Deploy en Cloudflare Pages (y todavía en Vercel).
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
 - `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, `notify-new-order`, `mp-create-preference`, `mp-webhook`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
@@ -103,7 +103,7 @@ Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-t
 - Cambios chicos y enfocados; no refactorizar de paso. Antes de dar algo por hecho: `npm run build` (y lint si se tocó lógica).
 - Cambios visuales: revisar mobile y desktop (la tienda se usa sobre todo desde el celular).
 - Admin (patrón común a todas las pantallas): barra superior rosa pálida (`#fdf2f8`), chips blancos con activo rosa, cards, diálogos centrados con `createPortal` (bottom sheet en móvil), `ConfirmModal` para acciones destructivas/pausa, switches, toasts, íconos en `components/icons.tsx`. Móvil: `.mobileBar` fijo bajo la hamburguesa, barras no sticky, botones de guardar no flotantes. En CSS Modules, a igual especificidad gana la regla posterior: poner overrides al final o subir especificidad.
-- No commitear ni pushear sin que se pida. Repo: `tolezfederico-netizen/jaby-monorepo` (rama `master`); ambas apps se despliegan en Vercel (cada una con su `vercel.json`: el rewrite hace que un enlace directo, como el de seguimiento, no dé 404).
+- No commitear ni pushear sin que se pida. Repo: `tolezfederico-netizen/jaby-monorepo` (rama `master`); ambas apps se despliegan con cada push en Cloudflare Pages y, mientras no se apague, en Vercel (`vercel.json`). En Pages, los enlaces directos andan porque no hay `404.html`: no agregar uno. La política de contenido y los headers están en `public/_headers` de cada app: **un dominio externo nuevo hay que sumarlo ahí**.
 
 ## Pendientes
 
