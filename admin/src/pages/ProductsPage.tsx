@@ -850,7 +850,7 @@ function ProductsPage() {
                       value={form.name}
                       onChange={handleField}
                       className={styles.input}
-                      placeholder="Ej: Cerveza Quilmes 1L"
+                      placeholder="Ej: Yerba mate 1 kg"
                       disabled={isSaving}
                       required
                     />

@@ -9,7 +9,7 @@ import styles from './PrivacyPage.module.css'
 function PrivacyPage() {
   const navigate = useNavigate()
   const { data: config } = useStoreConfig()
-  const storeName = config?.store_name || 'Antojos Ya'
+  const storeName = config?.store_name || 'el comercio'
   const whatsapp = toWhatsAppNumber(config?.whatsapp_number)
   const contactUrl = whatsapp ? `https://wa.me/${whatsapp}` : null
   const paysOnline = isOnlinePaymentAvailable(config, 'pickup')

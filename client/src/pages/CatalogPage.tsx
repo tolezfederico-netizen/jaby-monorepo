@@ -727,7 +727,7 @@ function CatalogPage() {
   return (
     <>
       <Header
-        storeName={config?.store_name ?? 'Antojos Ya'}
+        storeName={config?.store_name ?? ''}
         whatsappNumber={config?.whatsapp_number}
         isDeliveryAvailable={isDeliveryAvailable}
         deliveryOpensAt={deliveryOpensAt}

@@ -4,6 +4,7 @@ import { useBanner, useUpdateBanner } from '../hooks/useBanner'
 import { useCategories } from '../hooks/useCategories'
 import ConfirmModal from '../components/ConfirmModal'
 import CoverageZoneModal from '../components/CoverageZoneModal'
+import LogoField from '../components/LogoField'
 import NotificationsSection from '../components/NotificationsSection'
 import ScheduleEditor from '../components/ScheduleEditor'
 import {
@@ -150,6 +151,8 @@ function StoreInfoSection() {
 
       <form onSubmit={handleSubmit} className={styles.form}>
         <div className={styles.formBody}>
+          <LogoField logoUrl={config?.logo_url ?? null} />
+
           <div className={styles.fieldRow}>
             <div className={styles.field}>
               <label className={styles.label}>Nombre del local</label>
@@ -796,7 +799,7 @@ function BannerSection() {
                   setText(e.target.value)
                   setSaved(false)
                 }}
-                placeholder="Ej: ¡2x1 en cervezas hasta las 12!"
+                placeholder="Ej: ¡2x1 solo por hoy!"
                 disabled={busy}
               />
               <span className={styles.hint}>

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useStoreConfig } from '../hooks/useStoreConfig'
 import { supabase } from '../lib/supabase'
 import styles from './LoginPage.module.css'
 
 function LoginPage() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const { data: config } = useStoreConfig()
   // Lo pone ProtectedRoute cuando la cuenta tiene sesión pero no es administradora
   const accessDenied = useLocation().state?.accessDenied === true
 
@@ -40,7 +42,7 @@ function LoginPage() {
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
-        <h1 className={styles.title}>Antojos Ya</h1>
+        <h1 className={styles.title}>{config?.store_name || 'Tienda'}</h1>
         <p className={styles.subtitle}>Panel de administración</p>
 
         <form onSubmit={handleSubmit} className={styles.form}>
@@ -54,7 +56,7 @@ function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={styles.input}
-              placeholder="admin@antojosya.com"
+              placeholder="admin@tutienda.com"
               autoComplete="email"
               required
               disabled={isLoading}

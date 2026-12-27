@@ -5,7 +5,7 @@
   right: 0;
   z-index: 200;
   width: 100%;
-  background: linear-gradient(160deg, #1a1a2e 0%, #e91e8c 100%);
+  background: linear-gradient(160deg, var(--color-brand-dark) 0%, var(--color-primary) 100%);
   transition:
     padding 0.25s ease,
     box-shadow 0.25s ease;
@@ -172,8 +172,8 @@
   max-height: 360px;
   padding: 0.4rem;
   overflow-y: auto;
-  background: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.45);
+  background: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: 14px;
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
 }
@@ -193,7 +193,7 @@
 }
 
 .resultCard:hover {
-  background: rgba(233, 30, 140, 0.15);
+  background: rgba(var(--color-primary-rgb), 0.15);
 }
 
 .resultImage,
@@ -233,7 +233,7 @@
 }
 
 .resultPrice {
-  color: #ff8aca;
+  color: var(--color-primary-light);
   font-size: 0.75rem;
 }
 .noResults {
@@ -276,8 +276,8 @@
   flex-direction: column;
   min-width: 11rem;
   padding: 0.35rem;
-  background: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.45);
+  background: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: 12px;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
 }
@@ -298,7 +298,7 @@
 .contactMenuItem:hover,
 .contactMenuItem:focus-visible {
   outline: none;
-  background: rgba(233, 30, 140, 0.16);
+  background: rgba(var(--color-primary-rgb), 0.16);
   color: #ffffff;
 }
 
@@ -307,7 +307,7 @@
   align-items: center;
   justify-content: center;
   width: 2rem;
-  color: #ff8aca;
+  color: var(--color-primary-light);
   font-size: 0.65rem;
   font-weight: 800;
   text-align: center;

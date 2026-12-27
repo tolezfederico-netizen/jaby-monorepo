@@ -59,7 +59,7 @@ function AdminLayout() {
 
       <aside className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}>
         <div className={styles.brand}>
-          <span className={styles.brandName}>Antojos Ya</span>
+          <span className={styles.brandName}>{config?.store_name || 'Tienda'}</span>
           <span className={styles.brandLabel}>Admin</span>
         </div>
 

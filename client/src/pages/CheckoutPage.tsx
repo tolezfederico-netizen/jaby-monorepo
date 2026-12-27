@@ -285,7 +285,7 @@ function CheckoutPage() {
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
-          backgroundColor: '#0D0D1A',
+          backgroundColor: 'var(--color-bg)',
         }}
       >
         <PageHeader title="Tu reserva" />
@@ -325,7 +325,7 @@ function CheckoutPage() {
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
-          backgroundColor: '#0D0D1A',
+          backgroundColor: 'var(--color-bg)',
         }}
       >
         <PageHeader title="Tu reserva" />

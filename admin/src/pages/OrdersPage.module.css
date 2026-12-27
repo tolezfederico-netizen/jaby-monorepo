@@ -48,8 +48,8 @@
      Fondo rosa muy pálido para despegarse de las cards sin oscurecer */
   margin: -2rem -2rem 0;
   padding: 0.875rem 2rem;
-  background-color: #fdf2f8;
-  border-bottom: 1px solid rgba(233, 30, 140, 0.25);
+  background-color: var(--color-primary-soft);
+  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.25);
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -116,7 +116,7 @@
 
 .filterBtn:hover:not(.filterBtnActive) {
   color: var(--color-text-primary);
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
 }
 
 .filterBtnActive {
@@ -259,15 +259,15 @@
 }
 
 .cardSelected {
-  background-color: rgba(233, 30, 140, 0.04);
+  background-color: rgba(var(--color-primary-rgb), 0.04);
 }
 
 .card.cardSelected {
-  background-color: #fdf0f7;
+  background-color: var(--color-primary-soft);
   border-top-color: var(--color-primary);
   border-right-color: var(--color-primary);
   border-bottom-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(233, 30, 140, 0.25);
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.25);
 }
 
 .cardUnattended {
@@ -340,7 +340,7 @@
   background-color: var(--color-surface);
 }
 .card.cardSelected {
-  background-color: #fdf0f7;
+  background-color: var(--color-primary-soft);
 }
 
 .cardHeader {
@@ -1044,7 +1044,7 @@
 .unitsChip {
   padding: 0.0625rem 0.5rem;
   border-radius: 999px;
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -1126,7 +1126,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    box-shadow: 0 4px 14px rgba(233, 30, 140, 0.12);
+    box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.12);
   }
 }
 

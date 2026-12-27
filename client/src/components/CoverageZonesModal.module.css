@@ -17,8 +17,8 @@
   max-width: 26rem;
   padding: 1.25rem;
   color: #f0ebf8;
-  background: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.45);
+  background: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: 18px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   animation: popIn 0.18s ease;
@@ -48,7 +48,7 @@
 
 .closeButton:hover {
   color: #ffffff;
-  background: rgba(233, 30, 140, 0.35);
+  background: rgba(var(--color-primary-rgb), 0.35);
 }
 
 .header {
@@ -65,8 +65,8 @@
   flex-shrink: 0;
   width: 2.5rem;
   height: 2.5rem;
-  color: #e91e8c;
-  background: rgba(233, 30, 140, 0.14);
+  color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.14);
   border-radius: 12px;
 }
 
@@ -91,8 +91,8 @@
 .zoneTag {
   padding: 0.4rem 0.8rem;
   color: #f0ebf8;
-  background: rgba(233, 30, 140, 0.12);
-  border: 1px solid rgba(233, 30, 140, 0.35);
+  background: rgba(var(--color-primary-rgb), 0.12);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.35);
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -118,7 +118,7 @@
   gap: 0.15rem;
   padding: 0.65rem 0.8rem;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(233, 30, 140, 0.15);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.15);
   border-radius: 12px;
 }
 
@@ -127,7 +127,7 @@
   font-size: 0.75rem;
 }
 .factValue {
-  color: #ff8aca;
+  color: var(--color-primary-light);
   font-size: 1rem;
 }
 

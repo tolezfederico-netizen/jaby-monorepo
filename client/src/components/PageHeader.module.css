@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  background: linear-gradient(160deg, #e91e8c 0%, #1a1a2e 100%);
+  background: linear-gradient(160deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
   border-bottom: none;
   position: fixed;
   top: 0;
@@ -45,7 +45,7 @@
     padding: 0.5rem 2rem;
     justify-content: flex-start;
     gap: 1.25rem;
-    background: linear-gradient(160deg, #1a1a2e 0%, #e91e8c 100%);
+    background: linear-gradient(160deg, var(--color-brand-dark) 0%, var(--color-primary) 100%);
     box-shadow: 0 5px 18px rgba(0, 0, 0, 0.28);
   }
 
@@ -85,7 +85,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 1rem;
-    background: linear-gradient(160deg, #1a1a2e 0%, #e91e8c 100%);
+    background: linear-gradient(160deg, var(--color-brand-dark) 0%, var(--color-primary) 100%);
     box-shadow: 0 5px 18px rgba(0, 0, 0, 0.28);
   }
 

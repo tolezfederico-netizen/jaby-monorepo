@@ -21,7 +21,7 @@ function Footer() {
       <div className={styles.footerInner}>
         <div className={styles.footerTop}>
           <div className={styles.brand}>
-            <p className={styles.brandName}>Antojos Ya</p>
+            <p className={styles.brandName}>{config?.store_name}</p>
             <p className={styles.creditText}>{'©'} 2026 · Creado por Garel</p>
           </div>
           <nav className={styles.links} aria-label="Información legal">

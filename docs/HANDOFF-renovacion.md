@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 5 completas.
+**27/12/2026:** etapas 0 a 5 completas. 6.1 hecha.
 
 ## Próximo paso
 
-La etapa 6: tarea 6.1, sacar el negocio del código (Sonnet, medio).
+La 6.2: pasar a Cloudflare Pages (Opus, alto).
+
+Tarea 6.1, 27/12/2026, solo frontend, sin migración ni funciones: nombre y logo desde `store_config`, subida del logo (`components/LogoField.tsx`, en WebP o PNG para no perder la transparencia), ejemplos neutros y colores de marca en variables. Claude la probó en local, en celular y escritorio, con las escrituras del logo simuladas. Después el usuario subió el logo desde el admin local y se vio en la tienda local. No se probó la pantalla de ingreso ni "Quitar". Se borraron los `logo.png` de las dos apps (el del admin era un logo anterior; está en el historial de git).
 
 Tarea 5.7 hecha el 27/12/2026 (commit `75d0c40`, migración `20270101000000_catalog_sheet.sql` aplicada, sin cambios de funciones): "Planilla" en Productos (`components/SheetModal.tsx`), la comparación en `lib/catalogSheet.ts` y el archivo en `lib/catalogSheetFile.ts`. Claude la probó en el admin local, en celular y escritorio, primero con el guardado simulado y después contra la base publicada: cambios en Lays y Manaos, un producto nuevo, la misma planilla dos veces, el rechazo cuando un precio cambia mientras se revisa y "Deshacer". Los productos quedaron como estaban; en el historial queda ese cambio, deshecho. Publicada: en el admin publicado se confirmó que está el código nuevo, sin repetir la prueba. `schema.sql` regenerado. El usuario la probó con Excel de verdad en el admin local: bajó la planilla, cambió el precio de Blue Label (de $35.000 a $45.000), la vista previa mostró solo ese cambio y lo aplicó.
 

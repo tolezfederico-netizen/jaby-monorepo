@@ -6,8 +6,8 @@
 .filtersWrapper {
   margin: -2rem -2rem 1.5rem;
   padding: 0.875rem 2rem;
-  background-color: #fdf2f8;
-  border-bottom: 1px solid rgba(233, 30, 140, 0.25);
+  background-color: var(--color-primary-soft);
+  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.25);
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -36,7 +36,7 @@
 
 .searchBox:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .searchInput {
@@ -107,7 +107,7 @@
 }
 
 .toolButton:hover:not(:disabled) {
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
 }
 
 .toolButton:disabled {
@@ -144,7 +144,7 @@
 
 .chip:hover:not(.chipActive) {
   color: var(--color-text-primary);
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
 }
 
 .chipActive {
@@ -205,7 +205,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    box-shadow: 0 4px 14px rgba(233, 30, 140, 0.12);
+    box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.12);
   }
 }
 
@@ -241,7 +241,7 @@
 }
 
 .card:hover {
-  border-color: rgba(233, 30, 140, 0.45);
+  border-color: rgba(var(--color-primary-rgb), 0.45);
   box-shadow: var(--shadow-md);
 }
 
@@ -280,8 +280,8 @@
   max-width: 40rem;
   padding: 0.625rem 0.75rem;
   margin: 1rem auto 0;
-  background: #fdf2f8;
-  border: 1px solid rgba(233, 30, 140, 0.35);
+  background: var(--color-primary-soft);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.35);
   border-radius: 14px;
   box-shadow: 0 8px 24px rgba(26, 16, 37, 0.18);
 }
@@ -573,8 +573,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  background: #fdf2f8;
-  border-bottom: 1px solid rgba(233, 30, 140, 0.25);
+  background: var(--color-primary-soft);
+  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.25);
 }
 
 .dialogTitle {
@@ -598,7 +598,7 @@
 }
 
 .closeButton:hover {
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -653,14 +653,14 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-primary);
-  background: #fdf2f8;
-  border: 1px dashed rgba(233, 30, 140, 0.5);
+  background: var(--color-primary-soft);
+  border: 1px dashed rgba(var(--color-primary-rgb), 0.5);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .fileButton:hover {
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
 }
 
 .fileInput {
@@ -729,7 +729,7 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .toggleList {

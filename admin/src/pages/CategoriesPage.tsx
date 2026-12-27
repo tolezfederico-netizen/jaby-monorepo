@@ -283,7 +283,7 @@ function CategoriesPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={styles.input}
-                  placeholder="Ej: Cervezas"
+                  placeholder="Ej: Bebidas"
                   disabled={isSaving}
                   autoFocus
                   required

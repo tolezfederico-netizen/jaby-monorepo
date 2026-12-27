@@ -1,10 +1,19 @@
 :root {
   --color-bg: #0d0d1a;
-  --color-surface: #1a1a2e;
+  --color-surface: var(--color-brand-dark);
   --color-border: rgba(233, 30, 140, 0.2);
 
+  /* Colores de marca: al instalar otro comercio se cambian acá (el -rgb va junto con su color) */
   --color-primary: #e91e8c;
+  --color-primary-rgb: 233, 30, 140;
   --color-primary-hover: #c4187a;
+  --color-primary-light: #ff8aca;
+  --color-primary-muted: #ffb1d8;
+  --color-primary-pale: #ffd7e9;
+  --color-primary-soft: #fdf2f8;
+  --color-brand-dark: #1a1a2e;
+  --color-brand-dark-rgb: 26, 26, 46;
+  --color-card: #1e1a2e;
   --color-button-text: #ffffff;
 
   --color-text-primary: #f0f0f0;
@@ -39,7 +48,7 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  background-color: #0d0d1a;
+  background-color: var(--color-bg);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;

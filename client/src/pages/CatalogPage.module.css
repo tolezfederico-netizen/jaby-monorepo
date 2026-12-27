@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: 1.25rem;
   font-family: 'Nunito', sans-serif;
-  background-color: #0d0d1a;
+  background-color: var(--color-bg);
 }
 
 .loadingScreen {
@@ -17,7 +17,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem 1rem;
-  background: #0d0d1a;
+  background: var(--color-bg);
 }
 
 .loadingContent {
@@ -66,7 +66,7 @@
 
 /* Banner */
 .banner {
-  background: linear-gradient(135deg, #e91e8c 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
   color: #ffffff;
   text-align: center;
   padding: 0.625rem 1rem;
@@ -79,7 +79,7 @@
 
 /* Store header */
 .storeHeader {
-  background: linear-gradient(160deg, #e91e8c 0%, #1a1a2e 100%);
+  background: linear-gradient(160deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -218,8 +218,8 @@
 .closedNotice {
   margin: 0 1rem;
   padding: 1rem;
-  background-color: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.3);
+  background-color: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.3);
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
@@ -250,8 +250,8 @@
   padding: 0.75rem 1rem;
   font-size: 0.9375rem;
   color: #f0ebf8;
-  background-color: #1e1a2e;
-  border: 1.5px solid rgba(233, 30, 140, 0.25);
+  background-color: var(--color-card);
+  border: 1.5px solid rgba(var(--color-primary-rgb), 0.25);
   border-radius: var(--radius-md);
   outline: none;
   font-family: inherit;
@@ -263,7 +263,7 @@
 }
 
 .searchInput:focus {
-  border-color: #e91e8c;
+  border-color: var(--color-primary);
 }
 
 .categoryFilters {
@@ -287,7 +287,7 @@
 }
 
 .categoryBtnActive {
-  background: linear-gradient(135deg, #e91e8c 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
   color: #ffffff;
   border-color: transparent;
 }
@@ -298,7 +298,7 @@
   font-weight: 500;
   color: rgba(240, 235, 248, 0.6);
   background-color: transparent;
-  border: 1.5px solid rgba(233, 30, 140, 0.3);
+  border: 1.5px solid rgba(var(--color-primary-rgb), 0.3);
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -341,7 +341,7 @@
   left: 0;
   z-index: 2;
   height: 4.5rem;
-  background: linear-gradient(to bottom, rgba(233, 30, 140, 0), #0d0d1a);
+  background: linear-gradient(to bottom, rgba(var(--color-primary-rgb), 0), var(--color-bg));
   pointer-events: none;
 }
 
@@ -349,7 +349,7 @@
   font-size: 1.125rem;
   font-weight: 800;
   color: #f0ebf8;
-  border-left: 3px solid #e91e8c;
+  border-left: 3px solid var(--color-primary);
   padding-left: 0.625rem;
 }
 
@@ -369,8 +369,8 @@
   flex-shrink: 0;
   padding: 0.45rem 0.75rem;
   color: #ffffff;
-  background: rgba(233, 30, 140, 0.14);
-  border: 1px solid rgba(233, 30, 140, 0.5);
+  background: rgba(var(--color-primary-rgb), 0.14);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.5);
   border-radius: 999px;
   cursor: pointer;
   font: inherit;
@@ -382,7 +382,7 @@
 }
 
 .addAllFavoritesButton:hover {
-  background: rgba(233, 30, 140, 0.28);
+  background: rgba(var(--color-primary-rgb), 0.28);
   transform: translateY(-1px);
 }
 
@@ -426,10 +426,10 @@
   display: flex;
   position: relative;
   gap: 0.875rem;
-  background-color: #1e1a2e;
+  background-color: var(--color-card);
   border-radius: 14px;
   padding: 0.875rem;
-  border: 1px solid rgba(233, 30, 140, 0.2);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.2);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
   transition: box-shadow 0.15s ease;
 }
@@ -457,13 +457,13 @@
 }
 
 .favoriteButton:hover {
-  color: #ff8aca;
+  color: var(--color-primary-light);
   background: rgba(13, 13, 26, 0.9);
   transform: scale(1.08);
 }
 
 .favoriteButtonActive {
-  color: #ff8aca;
+  color: var(--color-primary-light);
   background: rgba(13, 13, 26, 0.82);
 }
 
@@ -506,9 +506,9 @@
 }
 
 .featuredCard {
-  background-color: #e91e8c;
-  border: 1px solid rgba(233, 30, 140, 0.5);
-  box-shadow: 0 2px 16px rgba(233, 30, 140, 0.3);
+  background-color: var(--color-primary);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.5);
+  box-shadow: 0 2px 16px rgba(var(--color-primary-rgb), 0.3);
 }
 
 .featuredCard .productName {
@@ -525,22 +525,22 @@
 }
 
 .featuredCard .addButton {
-  background: #1e1a2e;
+  background: var(--color-card);
   color: #ffffff;
 }
 
 .featuredCard .addButton:hover {
-  background: #0d0d1a;
+  background: var(--color-bg);
 }
 
 .featuredCard .shareProductButton {
   color: rgba(255, 255, 255, 0.85);
-  background: #1e1a2e;
+  background: var(--color-card);
   border-color: rgba(255, 255, 255, 0.25);
 }
 
 .featuredCard .quantityStepper {
-  background: #1e1a2e;
+  background: var(--color-card);
 }
 .featuredCard .quantityButton:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
@@ -548,7 +548,7 @@
 
 .featuredCard .shareProductButton:hover {
   color: #ffffff;
-  background: #0d0d1a;
+  background: var(--color-bg);
   border-color: rgba(255, 255, 255, 0.45);
 }
 
@@ -558,7 +558,7 @@
 
 .featuredCard .favoriteButtonActive,
 .featuredCard .favoriteButton:hover {
-  color: #ffb1d8;
+  color: var(--color-primary-muted);
 }
 
 .productImageWrapper {
@@ -567,7 +567,7 @@
   flex-shrink: 0;
   border-radius: 10px;
   overflow: hidden;
-  background-color: #1a1a2e;
+  background-color: var(--color-brand-dark);
 }
 
 .productImage {
@@ -657,7 +657,7 @@
   min-height: 44px;
   overflow: hidden;
   color: #ffffff;
-  background: #e91e8c;
+  background: var(--color-primary);
   border-radius: 999px;
 }
 
@@ -704,7 +704,7 @@
   font-weight: 700;
   padding: 0.5rem 1.25rem;
   min-height: 44px;
-  background: #e91e8c;
+  background: var(--color-primary);
   color: #ffffff;
   border: none;
   border-radius: 999px;
@@ -742,7 +742,7 @@
 }
 
 .addButton:hover {
-  background: #c4187a;
+  background: var(--color-primary-hover);
 }
 
 .addButton:active {
@@ -770,12 +770,12 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1.25rem;
-  background: linear-gradient(135deg, #e91e8c 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
   color: #ffffff;
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(233, 30, 140, 0.4);
+  box-shadow: 0 4px 20px rgba(var(--color-primary-rgb), 0.4);
   font-family: inherit;
   transition:
     transform 0.1s ease,
@@ -828,8 +828,8 @@
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.7rem 0.9rem;
   color: #ffffff;
-  background: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.55);
+  background: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.55);
   border-radius: 999px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 0.8125rem;
@@ -844,7 +844,7 @@
   width: 1.25rem;
   height: 1.25rem;
   color: #ffffff;
-  background: #e91e8c;
+  background: var(--color-primary);
   border-radius: 50%;
   font-size: 0.75rem;
 }
@@ -945,8 +945,8 @@
 /* Store Info Banner */
 .storeInfoBanner {
   margin: 0 1rem;
-  background-color: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.25);
+  background-color: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.25);
   border-radius: 14px;
   padding: 1.25rem 1rem;
   font-family: 'Nunito', sans-serif;
@@ -976,7 +976,7 @@
   display: inline-flex;
   flex-shrink: 0;
   margin-top: 0.05rem;
-  color: #e91e8c;
+  color: var(--color-primary);
 }
 
 .storeInfoIcon svg {
@@ -1020,7 +1020,7 @@
 .coverageZonesButton {
   align-self: flex-start;
   padding: 0;
-  color: #ff8aca;
+  color: var(--color-primary-light);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1037,7 +1037,7 @@
 .coverageZonesButton {
   align-self: flex-start;
   padding: 0;
-  color: #ff8aca;
+  color: var(--color-primary-light);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1118,7 +1118,7 @@
   overflow: hidden;
   text-decoration: none;
   height: 150px;
-  border: 1px solid rgba(233, 30, 140, 0.25);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.25);
 }
 
 .storeInfoMap {
@@ -1133,8 +1133,8 @@
   position: absolute;
   top: 0.625rem;
   left: 0.625rem;
-  background-color: #1e1a2e;
-  border: 1px solid rgba(233, 30, 140, 0.4);
+  background-color: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.4);
   border-radius: 999px;
   padding: 0.3rem 0.75rem;
   font-size: 0.8125rem;
@@ -1208,9 +1208,9 @@
     grid-template-rows: 100px auto auto 1fr;
     border-radius: 16px;
     overflow: hidden;
-    border: 1px solid rgba(233, 30, 140, 0.6);
-    box-shadow: 0 4px 18px rgba(233, 30, 140, 0.18);
-    background-color: #1e1a2e !important;
+    border: 1px solid rgba(var(--color-primary-rgb), 0.6);
+    box-shadow: 0 4px 18px rgba(var(--color-primary-rgb), 0.18);
+    background-color: var(--color-card) !important;
     position: relative;
     padding: 0;
     gap: 0;
@@ -1253,7 +1253,7 @@
   .featuredCard .productPrice {
     font-size: 1rem;
     font-weight: 800;
-    color: #ff8aca !important;
+    color: var(--color-primary-light) !important;
   }
 
   .featuredCard .productFooter {
@@ -1262,16 +1262,16 @@
   }
 
   .featuredCard .addButton {
-    background-color: #e91e8c !important;
+    background-color: var(--color-primary) !important;
     color: #ffffff !important;
   }
 
   .featuredCard .addButton:hover {
-    background-color: #c4187a !important;
+    background-color: var(--color-primary-hover) !important;
   }
 
   .featuredCard .quantityStepper {
-    background: #e91e8c;
+    background: var(--color-primary);
   }
 
   .featuredSection::after {
@@ -1289,7 +1289,7 @@
     position: absolute;
     top: 0.625rem;
     left: 0.625rem;
-    background: linear-gradient(135deg, #e91e8c, #1a1a2e);
+    background: linear-gradient(135deg, var(--color-primary), var(--color-brand-dark));
     color: #fff;
     font-size: 0.6875rem;
     font-weight: 700;
@@ -1313,7 +1313,7 @@
     border: none;
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
     position: relative;
-    background-color: #1e1a2e;
+    background-color: var(--color-card);
     padding: 0;
     gap: 0;
   }
@@ -1420,8 +1420,8 @@
     /* A todo el ancho de la ventana, con el mismo margen lateral que el header */
     margin-inline: calc(50% - 50vw + var(--scrollbar-width, 0px) / 2);
     padding: 0.5rem max(2rem, calc((100vw - var(--scrollbar-width, 0px) - 1600px) / 2 + 2rem));
-    background-color: #0d0d1a;
-    border-bottom: 1px solid rgba(233, 30, 140, 0.18);
+    background-color: var(--color-bg);
+    border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.18);
   }
 
   .banner {
@@ -1454,7 +1454,7 @@
     height: 28px;
     flex-shrink: 0;
     background-color: transparent;
-    border: 1.5px solid rgba(233, 30, 140, 0.3);
+    border: 1.5px solid rgba(var(--color-primary-rgb), 0.3);
     border-radius: 50%;
     color: rgba(240, 235, 248, 0.6);
     font-size: 1.25rem;
@@ -1468,13 +1468,13 @@
   }
 
   .categoryScrollBtn:hover {
-    border-color: #e91e8c;
+    border-color: var(--color-primary);
     color: #f0ebf8;
-    background-color: rgba(233, 30, 140, 0.1);
+    background-color: rgba(var(--color-primary-rgb), 0.1);
   }
 
   .categoryScrollBtn:active {
-    background-color: rgba(233, 30, 140, 0.2);
+    background-color: rgba(var(--color-primary-rgb), 0.2);
   }
 
   /* Cart Desktop Button */
@@ -1484,7 +1484,7 @@
     gap: 0.5rem;
     padding: 0.45rem 1rem;
     border-radius: 999px;
-    border: 1.5px solid rgba(233, 30, 140, 0.3);
+    border: 1.5px solid rgba(var(--color-primary-rgb), 0.3);
     background-color: transparent;
     color: rgba(240, 235, 248, 0.4);
     cursor: not-allowed;
@@ -1497,11 +1497,11 @@
   }
 
   .cartDesktopBtnActive {
-    background: linear-gradient(135deg, #e91e8c 0%, #1a1a2e 100%);
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
     border-color: transparent;
     color: #ffffff;
     cursor: pointer;
-    box-shadow: 0 2px 12px rgba(233, 30, 140, 0.35);
+    box-shadow: 0 2px 12px rgba(var(--color-primary-rgb), 0.35);
   }
 
   .cartDesktopBtnActive:hover {
@@ -1658,8 +1658,8 @@
     top: 96px;
     z-index: 150;
     padding: 0.5rem 1rem;
-    background-color: #0d0d1a;
-    border-bottom: 1px solid rgba(233, 30, 140, 0.18);
+    background-color: var(--color-bg);
+    border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.18);
   }
 
   .scrollToTop {

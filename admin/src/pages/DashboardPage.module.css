@@ -49,8 +49,8 @@
 }
 
 .sectionCount {
-  background-color: rgba(233, 30, 140, 0.15);
-  color: #e91e8c;
+  background-color: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.125rem 0.5rem;
@@ -190,7 +190,7 @@
 }
 
 .statCard:focus-visible {
-  outline: 3px solid rgba(233, 30, 140, 0.35);
+  outline: 3px solid rgba(var(--color-primary-rgb), 0.35);
   outline-offset: 2px;
 }
 
@@ -273,7 +273,7 @@
 }
 
 .statRevenue .statIcon {
-  background-color: rgba(233, 30, 140, 0.1);
+  background-color: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -495,8 +495,8 @@
 }
 
 .quickLink:hover {
-  border-color: rgba(233, 30, 140, 0.5);
-  box-shadow: 0 0 0 3px rgba(233, 30, 140, 0.08);
+  border-color: rgba(var(--color-primary-rgb), 0.5);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.08);
 }
 
 .quickLinkTitle {
@@ -512,7 +512,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
-  background: rgba(233, 30, 140, 0.1);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-primary);
 }
 

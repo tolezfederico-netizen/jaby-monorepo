@@ -398,10 +398,7 @@ function CustomersPage() {
     setIsExporting(true)
     try {
       const rows = await fetchAllCustomers(acceptedOnly)
-      exportToExcel(
-        rows,
-        acceptedOnly ? 'clientes-aceptan-promociones.xlsx' : 'clientes-antojos-ya.xlsx'
-      )
+      exportToExcel(rows, acceptedOnly ? 'clientes-aceptan-promociones.xlsx' : 'clientes.xlsx')
     } catch {
       showToast('No se pudo exportar. Intentá de nuevo.', true)
     } finally {

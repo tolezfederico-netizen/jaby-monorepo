@@ -136,7 +136,9 @@ function Header({
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ''}`}>
       <div className={styles.headerInner}>
         <div className={styles.storeInfo}>
-          <img src="/logo.png" alt="Logo Antojos Ya" className={styles.logo} />
+          {storeConfig?.logo_url && (
+            <img src={storeConfig.logo_url} alt="" className={styles.logo} />
+          )}
           <div className={styles.storeText}>
             <h1 className={styles.storeName}>{storeName}</h1>
             <div className={styles.status}>
