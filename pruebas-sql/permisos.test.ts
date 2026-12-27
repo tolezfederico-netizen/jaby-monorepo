@@ -11,6 +11,8 @@ const AVISOS = ['notification_config', 'notification_devices', 'order_notificati
 const PAGOS = ['payment_events']
 // Se prueba en arrepentimiento.test.ts.
 const ARREPENTIMIENTOS = ['withdrawal_requests']
+// Se prueba en stock.test.ts.
+const STOCK = ['stock_movements']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -59,7 +61,15 @@ describe('esquema', () => {
     )
     expect(rows.filter((fila) => !fila.rls)).toEqual([])
     expect(rows.map((fila) => fila.tabla).sort()).toEqual(
-      [...PRIVADAS, ...PUBLICAS, ...CERRADAS, ...AVISOS, ...PAGOS, ...ARREPENTIMIENTOS].sort()
+      [
+        ...PRIVADAS,
+        ...PUBLICAS,
+        ...CERRADAS,
+        ...AVISOS,
+        ...PAGOS,
+        ...ARREPENTIMIENTOS,
+        ...STOCK,
+      ].sort()
     )
   })
 })

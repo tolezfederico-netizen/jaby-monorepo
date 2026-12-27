@@ -4,6 +4,9 @@ import { supabase } from '../lib/supabase'
 import { OrderCreateSchema } from '@jaby/shared'
 import type { OrderCreateType } from '@jaby/shared'
 
+/** Sin respuesta no se sabe si la reserva se creó: se puede reintentar por la clave de intento. */
+export class UnconfirmedOrderError extends Error {}
+
 interface CreateOrderResult {
   order_id: string
   public_token: string
@@ -20,12 +23,10 @@ async function createOrder(payload: OrderCreateType): Promise<CreateOrderResult>
   })
 
   if (error) {
-    // Sin respuesta no se sabe si la reserva se creó: se puede reintentar por la clave de intento
-    throw new Error(
-      await getFunctionErrorMessage(
-        error,
-        'No pudimos confirmar tu reserva. Revisá la conexión y tocá de nuevo: no se va a duplicar.'
-      )
+    const message = await getFunctionErrorMessage(error, '')
+    if (message) throw new Error(message)
+    throw new UnconfirmedOrderError(
+      'No pudimos confirmar tu reserva. Revisá la conexión y tocá de nuevo: no se va a duplicar.'
     )
   }
 
@@ -46,5 +47,9 @@ export function useCreateOrder() {
     },
     // El rechazo puede ser porque el local marcó una categoría con alcohol: así aparece la casilla
     onError: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+    // La reserva descuenta stock, y un rechazo puede ser porque ya no quedaba
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+    },
   })
 }

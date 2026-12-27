@@ -167,6 +167,11 @@
   background-color: rgba(233, 30, 140, 0.55);
 }
 
+.qtyBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .qtyValue {
   font-size: 0.875rem;
   font-weight: 600;

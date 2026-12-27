@@ -12,6 +12,7 @@ import {
   ClockIcon,
   CloseIcon,
   PlusIcon,
+  ProductsIcon,
   ScooterIcon,
   StoreIcon,
   AlertIcon,
@@ -1013,6 +1014,96 @@ function AlcoholSection() {
   )
 }
 
+// ─── Stock Section ────────────────────────────────────────────────────────────
+
+function StockSection() {
+  const { data: config, isLoading } = useStoreConfig()
+  const updateConfig = useUpdateStoreConfig()
+
+  const [threshold, setThreshold] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (config) setThreshold(String(config.low_stock_threshold))
+  }, [config])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSaved(false)
+    try {
+      await updateConfig.mutateAsync({ low_stock_threshold: Number(threshold) })
+      setSaved(true)
+    } catch {
+      setError('Error al guardar. Intentá de nuevo.')
+    }
+  }
+
+  if (isLoading) return null
+
+  return (
+    <section className={`${styles.section} ${styles.sectionWide}`}>
+      <header className={`${styles.sectionHeader} ${styles.headerCenter}`}>
+        <span className={styles.sectionIcon}>
+          <ProductsIcon size={20} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Stock bajo</h2>
+          <p className={styles.sectionDesc}>
+            Solo para los productos con stock cargado, en Productos.
+          </p>
+        </div>
+      </header>
+
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.formBody}>
+          <label className={styles.field}>
+            <span className={styles.label}>Avisar cuando queden</span>
+            <input
+              type="number"
+              min="1"
+              max="99"
+              step="1"
+              value={threshold}
+              onChange={(e) => {
+                setThreshold(e.target.value)
+                setSaved(false)
+              }}
+              className={styles.input}
+              required
+              disabled={updateConfig.isPending}
+            />
+            <span className={styles.hint}>
+              Con esa cantidad o menos, el inicio te avisa y la tienda muestra “Últimas unidades”.
+            </span>
+          </label>
+        </div>
+
+        <div className={`${styles.formFooter} ${styles.footerCenter}`}>
+          <div className={styles.status}>
+            {error && (
+              <span className={styles.errorText} role="alert">
+                <AlertIcon size={16} />
+                {error}
+              </span>
+            )}
+            {saved && (
+              <span className={styles.successText}>
+                <CheckCircleIcon size={16} />
+                Cambios guardados
+              </span>
+            )}
+          </div>
+          <button type="submit" className={styles.saveButton} disabled={updateConfig.isPending}>
+            {updateConfig.isPending ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SettingsPage() {
@@ -1021,6 +1112,7 @@ function SettingsPage() {
       <StoreInfoSection />
       <DeliverySection />
       <AlcoholSection />
+      <StockSection />
       <OwnerSection />
       <NotificationsSection />
       <BannerSection />

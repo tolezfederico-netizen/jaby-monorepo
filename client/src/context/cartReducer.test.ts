@@ -28,6 +28,27 @@ describe('cartReducer', () => {
     expect(updated.items[0].quantity).toBe(MAX_ITEM_QUANTITY)
   })
 
+  it('no pasa del stock que queda', () => {
+    const last = { ...a, stock: 2 }
+    const full = { items: [{ product: last, quantity: 2 }] }
+    expect(cartReducer(full, { type: 'ADD_ITEM', product: last })).toBe(full)
+    expect(cartReducer(empty, { type: 'ADD_ITEM', product: { ...a, stock: 0 } })).toBe(empty)
+
+    const over = { items: [{ product: last, quantity: 5 }] }
+    const lower = cartReducer(over, { type: 'UPDATE_QUANTITY', productId: 'a', quantity: 4 })
+    expect(lower.items[0].quantity).toBe(2)
+  })
+
+  it('al ajustar un producto agotado lo saca, pero al sincronizar conserva la cantidad', () => {
+    const state = { items: [{ product: a, quantity: 2 }] }
+    const soldOut = { ...a, stock: 0 }
+    const synced = cartReducer(state, { type: 'SYNC_PRODUCTS', products: [soldOut] })
+    expect(synced.items).toEqual([{ product: soldOut, quantity: 2 }])
+    expect(
+      cartReducer(synced, { type: 'UPDATE_QUANTITY', productId: 'a', quantity: 1 }).items
+    ).toEqual([])
+  })
+
   it('quita el producto al bajar a cero o al eliminarlo', () => {
     const state = {
       items: [

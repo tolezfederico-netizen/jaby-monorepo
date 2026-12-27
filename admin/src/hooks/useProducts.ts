@@ -11,7 +11,7 @@ async function fetchLongOutOfStockProductCount() {
   const { count, error } = await supabase
     .from('products')
     .select('id', { count: 'exact', head: true })
-    .eq('is_out_of_stock', true)
+    // La base la pone al marcarlo agotado o al llegar a 0, y la borra al reponer
     .lt('out_of_stock_since', cutoff)
 
   if (error) throw new Error(error.message)

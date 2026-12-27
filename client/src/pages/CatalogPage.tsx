@@ -19,7 +19,15 @@ import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favo
 import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { getNewProductIds } from '../lib/newProducts'
 import type { ProductType, WeeklyScheduleType } from '@jaby/shared'
-import { formatPrice, getDistanceSale, getScheduleLines, toWhatsAppNumber } from '@jaby/shared'
+import {
+  formatPrice,
+  getDistanceSale,
+  getLastUnitsLabel,
+  getMaxQuantity,
+  getScheduleLines,
+  isSoldOut,
+  toWhatsAppNumber,
+} from '@jaby/shared'
 import styles from './CatalogPage.module.css'
 
 // ─── Banner ───────────────────────────────────────────────────────────────────
@@ -77,10 +85,13 @@ function ProductCard({
 }: ProductCardProps) {
   const { addItem, items, updateQuantity } = useCart()
   const isAvailable = product.is_active
-  const isOutOfStock = product.is_out_of_stock
+  const { data: config } = useStoreConfig()
+  const isOutOfStock = isSoldOut(product)
+  const lastUnits = config ? getLastUnitsLabel(product, config.low_stock_threshold) : null
   const quantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0
   const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && canOrder)
-  const canIncreaseQuantity = canOrder && isAvailable && !isOutOfStock && !availableFrom
+  const canIncreaseQuantity =
+    canOrder && isAvailable && !availableFrom && quantity < getMaxQuantity(product)
 
   return (
     <div
@@ -130,6 +141,7 @@ function ProductCard({
           {product.name}
         </span>
         {product.description && <span className={styles.productDesc}>{product.description}</span>}
+        {isAvailable && lastUnits && <span className={styles.lastUnits}>{lastUnits}</span>}
         <div className={styles.productFooter}>
           {showPrice && product.price != null && (
             <span className={styles.productPrice}>{formatPrice(product.price)}</span>
@@ -576,7 +588,7 @@ function CatalogPage() {
   } = useAppStatus()
   const { data: categories, isLoading: categoriesLoading } = useCategories()
   const { data: featured, isLoading: featuredLoading } = useFeaturedProducts()
-  const { addItem } = useCart()
+  const { addItem, items: cartItems } = useCart()
 
   const FAVORITES_FILTER = 'favorites'
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -684,7 +696,8 @@ function CatalogPage() {
     (product) =>
       favoriteIds.includes(product.id) &&
       product.is_active &&
-      !product.is_out_of_stock &&
+      (cartItems.find((item) => item.product.id === product.id)?.quantity ?? 0) <
+        getMaxQuantity(product) &&
       !getAvailableFrom(product)
   )
 

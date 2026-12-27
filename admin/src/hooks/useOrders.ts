@@ -164,6 +164,8 @@ export function useUpdateOrderStatus() {
     // También si falla: lo más probable es que otra pantalla ya la haya cambiado
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
+      // Cancelar devuelve el stock
+      queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
     },
   })
 }

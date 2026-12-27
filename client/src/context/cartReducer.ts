@@ -1,4 +1,4 @@
-import { MAX_ITEM_QUANTITY, type ProductType } from '@jaby/shared'
+import { getMaxQuantity, type ProductType } from '@jaby/shared'
 
 export const CART_STORAGE_KEY = 'antojos-express-cart'
 
@@ -22,8 +22,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case 'ADD_ITEM': {
       const existing = state.items.find((i) => i.product.id === action.product.id)
+      if ((existing?.quantity ?? 0) >= getMaxQuantity(action.product)) return state
       if (existing) {
-        if (existing.quantity >= MAX_ITEM_QUANTITY) return state
         return {
           items: state.items.map((i) =>
             i.product.id === action.product.id ? { ...i, quantity: i.quantity + 1 } : i
@@ -35,21 +35,23 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
     case 'REMOVE_ITEM':
       return { items: state.items.filter((i) => i.product.id !== action.productId) }
     case 'UPDATE_QUANTITY':
-      if (action.quantity <= 0) {
-        return { items: state.items.filter((i) => i.product.id !== action.productId) }
-      }
+      // Hasta lo que queda en stock. Si no queda nada, el producto sale del carrito
       return {
-        items: state.items.map((i) =>
-          i.product.id === action.productId
-            ? { ...i, quantity: Math.min(action.quantity, MAX_ITEM_QUANTITY) }
-            : i
-        ),
+        items: state.items
+          .map((i) =>
+            i.product.id === action.productId
+              ? { ...i, quantity: Math.min(action.quantity, getMaxQuantity(i.product)) }
+              : i
+          )
+          .filter((i) => i.quantity > 0),
       }
     case 'CLEAR_CART':
       return { items: [] }
     case 'SYNC_PRODUCTS': {
       // El carrito guardado puede tener precios viejos: se reemplaza cada producto por su versión
       // actual del catálogo. Si ya no existe se deja como está y el servidor lo rechaza al confirmar.
+      // Las cantidades no se tocan aunque no alcance el stock: lo que falta puede estar en una reserva
+      // propia que espera el pago. El checkout lo avisa.
       const byId = new Map(action.products.map((product) => [product.id, product]))
       let changed = false
       const items = state.items.map((item) => {

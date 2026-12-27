@@ -4,6 +4,7 @@ import { useSetStoreStatus, useStoreConfig, type StoreStatusChange } from '../ho
 import { useNotificationsBroken } from '../hooks/useNotifications'
 import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
+import { useLowStockCount } from '../hooks/useStock'
 import { formatMoment, formatPrice, getArgentinaNow, getPauseEnd } from '@jaby/shared'
 import { getStatusLabel } from '../lib/orderStatus'
 import { getOrderTodos, REVIEW_LABELS } from '../lib/orderTodo'
@@ -84,6 +85,7 @@ function DashboardPage() {
   const { data: config, isLoading: configLoading } = useStoreConfig()
   const { data: orders, isLoading: ordersLoading, dataUpdatedAt } = useOrders()
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
+  const { data: lowStockCount = 0 } = useLowStockCount(config?.low_stock_threshold)
   const { data: notificationsBroken = false } = useNotificationsBroken()
   const setStoreStatus = useSetStoreStatus()
 
@@ -238,6 +240,20 @@ function DashboardPage() {
           </span>
           <span>Este dispositivo dejó de recibir los avisos de reservas nuevas.</span>
           <button onClick={() => navigate('/settings#avisos')}>Activar de nuevo</button>
+        </div>
+      )}
+
+      {lowStockCount > 0 && (
+        <div className={styles.stockAlert} role="status">
+          <span className={styles.stockAlertIcon} aria-hidden="true">
+            !
+          </span>
+          <span>
+            {lowStockCount === 1
+              ? 'Hay 1 producto con stock bajo.'
+              : `Hay ${lowStockCount} productos con stock bajo.`}
+          </span>
+          <button onClick={() => navigate('/products?filter=low_stock')}>Ver productos</button>
         </div>
       )}
 

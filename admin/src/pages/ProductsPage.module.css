@@ -342,6 +342,7 @@
 
 .cardFooter {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.375rem;
   padding: 0.375rem 0.75rem 0.625rem;
 }
@@ -375,6 +376,16 @@
 .iconBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.stockBtn {
+  flex: 1 0 100%;
+}
+
+.stockBtnLow {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
 }
 
 .iconBtnPause {

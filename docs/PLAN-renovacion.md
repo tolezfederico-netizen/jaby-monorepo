@@ -191,7 +191,7 @@ Cada tarea es independiente.
 | --- | --------------------------------------------------------- | ------ | -------- | ------------------ |
 | 5.1 | "+18" solo cuando corresponde                             | Opus   | alto     | Hecha (27/12/2026) |
 | 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Hecha (27/12/2026) |
-| 5.3 | Stock numérico opcional                                   | Opus   | alto     | Pendiente          |
+| 5.3 | Stock numérico opcional                                   | Opus   | alto     | Hecha (27/12/2026) |
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Pendiente          |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente          |
 | 5.6 | Reportes                                                  | Opus   | alto     | Pendiente          |
@@ -208,7 +208,9 @@ Horario por día, con días cerrados y dos franjas, para el local y para el deli
 Cuidado: **los horarios de Grow no aceptan pasar la medianoche** y acá sí hace falta (20:00 a 02:00). La regla está en `useAppStatus` y en el servidor: cambiar las dos juntas. Conservar los horarios actuales al migrar.
 Grow: `horarios_validos`, `EditorHorarios.tsx`, `reabrir_tienda_pausada`.
 
-**5.3** `stock` vacío = no se controla y sigue valiendo "Agotado". Se descuenta al reservar y vuelve al cancelar o vencer. Ajuste rápido, "Vendí en mostrador", "Últimas N unidades" y aviso de stock bajo.
+**5.3** Hecha el 27/12/2026. La regla quedó en `shared/utils/stock.ts` y en `create_order`; el stock se cambia solo con `adjust_stock` y `set_stock`.
+
+`stock` vacío = no se controla y sigue valiendo "Agotado". Se descuenta al reservar y vuelve al cancelar o vencer. Ajuste rápido, "Vendí en mostrador", "Últimas N unidades" y aviso de stock bajo.
 Grow: `2026-12-10-stock-numerico.sql`, `2026-12-10-proteger-stock.sql`, `docs/HANDOFF-grow-stock.md`.
 
 **5.4** En dos entregas:

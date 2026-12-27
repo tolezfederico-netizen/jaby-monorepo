@@ -25,6 +25,8 @@ export const StoreConfigSchema = z.object({
   alcohol_pickup_close: z.string().nullable().optional(),
   alcohol_delivery_open: z.string().nullable().optional(),
   alcohol_delivery_close: z.string().nullable().optional(),
+  // Con este stock o menos: "Últimas N unidades" en la tienda y aviso en el admin
+  low_stock_threshold: z.number().int().default(3),
   // Los prende quien instala, por SQL: no van en la pantalla de Configuración
   mercadopago_enabled: z.boolean().default(false),
   mercadopago_delivery_enabled: z.boolean().default(false),

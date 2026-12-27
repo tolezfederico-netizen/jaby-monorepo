@@ -3,14 +3,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
 import { useCategories } from '../hooks/useCategories'
-import { useCreateOrder } from '../hooks/useCreateOrder'
+import { UnconfirmedOrderError, useCreateOrder } from '../hooks/useCreateOrder'
 import { useOrderTracking } from '../hooks/useOrderTracking'
 import { usePendingPayment } from '../hooks/usePendingPayment'
+import { useProductsRealtime } from '../hooks/useProducts'
 import Footer from '../components/Footer'
 import PageHeader from '../components/PageHeader'
 import {
   formatPrice,
+  getMaxQuantity,
   getOrderAmounts,
+  isSoldOut,
   MAX_ORDER_ITEMS,
   normalizePhone,
   PHONE_HELP,
@@ -81,9 +84,13 @@ function ScooterIcon() {
 
 // ─── Cart Summary ─────────────────────────────────────────────────────────────
 
-function CartSummary() {
+/** `checkStock` es false mientras lo que falta puede ser de una reserva propia. */
+function CartSummary({ checkStock }: { checkStock: boolean }) {
   const { items, totalPrice, removeItem, updateQuantity } = useCart()
   const { showPrices } = useAppStatus()
+  const shortItems = checkStock
+    ? items.filter(({ product, quantity }) => quantity > getMaxQuantity(product))
+    : []
 
   return (
     <section className={styles.section}>
@@ -119,6 +126,8 @@ function CartSummary() {
               <button
                 className={styles.qtyBtn}
                 onClick={() => updateQuantity(product.id, quantity + 1)}
+                disabled={quantity >= getMaxQuantity(product)}
+                aria-label={`Agregar una unidad de ${product.name}`}
               >
                 +
               </button>
@@ -129,6 +138,32 @@ function CartSummary() {
           </li>
         ))}
       </ul>
+      {shortItems.length > 0 && (
+        <div className={styles.minimumNotice} role="status">
+          <p>
+            No alcanza el stock:{' '}
+            {shortItems
+              .map(({ product }) =>
+                isSoldOut(product)
+                  ? `${product.name} (agotado)`
+                  : `${product.name} (${product.stock === 1 ? 'queda 1' : `quedan ${product.stock}`})`
+              )
+              .join(', ')}
+            .
+          </p>
+          <button
+            type="button"
+            className={styles.noticeButton}
+            onClick={() =>
+              shortItems.forEach(({ product }) =>
+                updateQuantity(product.id, getMaxQuantity(product))
+              )
+            }
+          >
+            Ajustar la reserva a lo que queda
+          </button>
+        </div>
+      )}
       {showPrices && (
         <div className={styles.cartTotal}>
           <span>Total</span>
@@ -141,20 +176,27 @@ function CartSummary() {
 
 // ─── Pago pendiente ───────────────────────────────────────────────────────────
 
-/** El carrito sigue lleno hasta que se paga: sin este aviso, se podría reservar dos veces. */
-function PendingPaymentNotice() {
+/** La reserva de este dispositivo que todavía se puede pagar, con su número. */
+function usePayableOrder() {
   const pending = usePendingPayment()
   const { data: order, dataUpdatedAt } = useOrderTracking(
     pending?.order_id,
     pending?.public_token ?? null
   )
   if (!pending || !order || !canStartPayment(order, dataUpdatedAt)) return null
+  return { ...pending, order_number: order.order_number }
+}
+
+/** El carrito sigue lleno hasta que se paga: sin este aviso, se podría reservar dos veces. */
+function PendingPaymentNotice() {
+  const pending = usePayableOrder()
+  if (!pending) return null
 
   return (
     <div className={styles.pendingPayment} role="status">
       <p>
-        Tu reserva #{padOrderNumber(order.order_number)} espera el pago. Si no la pagás, se cancela
-        sola.
+        Tu reserva #{padOrderNumber(pending.order_number)} espera el pago. Si no la pagás, se
+        cancela sola.
       </p>
       <Link
         to={getTrackingPath(pending.order_id, pending.public_token)}
@@ -169,6 +211,7 @@ function PendingPaymentNotice() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function CheckoutPage() {
+  useProductsRealtime()
   const navigate = useNavigate()
   const { items, totalPrice, clearCart, removeItem } = useCart()
   const {
@@ -183,6 +226,14 @@ function CheckoutPage() {
   const { data: categories } = useCategories()
   const createOrder = useCreateOrder()
   const attempt = useRef<OrderAttempt | null>(null)
+  const payableOrder = usePayableOrder()
+
+  // El stock que falta puede haberlo descontado una reserva propia: la que espera el pago, la que se
+  // está enviando o la que quedó sin respuesta. Pedir que ajuste el carrito haría reservar dos veces.
+  const checkStock =
+    !payableOrder &&
+    (createOrder.isIdle ||
+      (createOrder.isError && !(createOrder.error instanceof UnconfirmedOrderError)))
 
   const [modality, setModality] = useState<OrderModalityType>('pickup')
   const [wantsOnlinePayment, setWantsOnlinePayment] = useState(false)
@@ -430,7 +481,7 @@ function CheckoutPage() {
 
         <div className={styles.desktopLayout}>
           <div className={styles.desktopLeft}>
-            <CartSummary />
+            <CartSummary checkStock={checkStock} />
           </div>
           <div className={styles.desktopRight}>
             <form onSubmit={handleSubmit} className={styles.form}>

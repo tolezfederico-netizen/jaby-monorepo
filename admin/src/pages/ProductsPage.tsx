@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -9,8 +9,10 @@ import {
   useUploadProductImage,
 } from '../hooks/useProducts'
 import { useCategories } from '../hooks/useCategories'
-import { searchProducts, type ProductType } from '@jaby/shared'
+import { useStoreConfig } from '../hooks/useStoreConfig'
+import { isLowStock, isSoldOut, searchProducts, type ProductType } from '@jaby/shared'
 import ConfirmModal from '../components/ConfirmModal'
+import StockModal from '../components/StockModal'
 import {
   PauseIcon,
   PlayIcon,
@@ -62,7 +64,11 @@ function productToForm(p: ProductType): ProductFormData {
   }
 }
 
-type StatusFilter = 'all' | 'active' | 'paused' | 'out_of_stock'
+type StatusFilter = 'all' | 'active' | 'paused' | 'out_of_stock' | 'low_stock'
+
+function getInitialFilter(param: string | null): StatusFilter {
+  return param === 'out_of_stock' || param === 'low_stock' ? param : 'all'
+}
 
 const formatPrice = (price: number | null | undefined): string =>
   price == null ? '' : `$${price.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
@@ -72,6 +78,7 @@ function ProductsPage() {
 
   const { data: products, isLoading } = useProducts()
   const { data: categories } = useCategories()
+  const { data: config } = useStoreConfig()
   const createProduct = useCreateProduct()
   const updateProduct = useUpdateProduct()
   const deleteProduct = useDeleteProduct()
@@ -85,10 +92,11 @@ function ProductsPage() {
   const [productToDelete, setProductToDelete] = useState<ProductType | null>(null)
   const [productToPause, setProductToPause] = useState<ProductType | null>(null)
   const [confirmPauseOnSave, setConfirmPauseOnSave] = useState(false)
+  const [stockProductId, setStockProductId] = useState<string | null>(null)
   const [searchName, setSearchName] = useState('')
   const [searchCategoryId, setSearchCategoryId] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    searchParams.get('filter') === 'out_of_stock' ? 'out_of_stock' : 'all'
+    getInitialFilter(searchParams.get('filter'))
   )
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -102,6 +110,8 @@ function ProductsPage() {
   }
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  const closeStock = useCallback(() => setStockProductId(null), [])
 
   const openCreate = () => {
     setSelected(null)
@@ -303,11 +313,17 @@ function ProductsPage() {
   const isSaving = createProduct.isPending || updateProduct.isPending || uploadImage.isPending
 
   const all = products ?? []
+  const lowStockThreshold = config?.low_stock_threshold ?? 0
+  // Misma regla que useLowStockCount, que arma el aviso del inicio
+  const needsRestock = (p: ProductType) =>
+    p.is_active && !p.is_out_of_stock && isLowStock(p, lowStockThreshold)
+  const stockProduct = all.find((p) => p.id === stockProductId)
   const counts = {
     all: all.length,
     active: all.filter((p) => p.is_active).length,
     paused: all.filter((p) => !p.is_active).length,
-    out_of_stock: all.filter((p) => p.is_out_of_stock).length,
+    out_of_stock: all.filter(isSoldOut).length,
+    low_stock: all.filter(needsRestock).length,
   }
 
   const statusOptions: { key: StatusFilter; label: string }[] = [
@@ -315,6 +331,10 @@ function ProductsPage() {
     { key: 'active', label: 'Activos' },
     { key: 'paused', label: 'Pausados' },
     { key: 'out_of_stock', label: 'Agotados' },
+    // Solo para quien controla el stock de algún producto
+    ...(statusFilter === 'low_stock' || all.some((p) => p.stock != null)
+      ? [{ key: 'low_stock' as const, label: 'Stock bajo' }]
+      : []),
   ]
 
   const changeStatusFilter = (key: StatusFilter) => {
@@ -328,7 +348,8 @@ function ProductsPage() {
       statusFilter === 'all' ||
       (statusFilter === 'active' && p.is_active) ||
       (statusFilter === 'paused' && !p.is_active) ||
-      (statusFilter === 'out_of_stock' && p.is_out_of_stock)
+      (statusFilter === 'out_of_stock' && isSoldOut(p)) ||
+      (statusFilter === 'low_stock' && needsRestock(p))
     return matchesCategory && matchesStatus
   })
 
@@ -447,12 +468,24 @@ function ProductsPage() {
                   <span className={styles.cardPrice}>
                     {product.price != null ? formatPrice(product.price) : 'Sin precio'}
                   </span>
-                  {product.is_out_of_stock && <span className={styles.tagOut}>Agotado</span>}
+                  {isSoldOut(product) && <span className={styles.tagOut}>Agotado</span>}
                   {product.is_featured && <span className={styles.tagFeatured}>Destacado</span>}
                 </div>
               </div>
 
               <div className={styles.cardFooter}>
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.stockBtn} ${
+                    needsRestock(product) ? styles.stockBtnLow : ''
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setStockProductId(product.id)
+                  }}
+                >
+                  {product.stock != null ? `Stock: ${product.stock}` : 'Controlar stock'}
+                </button>
                 <button
                   className={`${styles.iconBtn} ${
                     product.is_active ? styles.iconBtnPause : styles.iconBtnActivate
@@ -635,7 +668,10 @@ function ProductsPage() {
                     <label className={styles.toggleRow}>
                       <span>
                         <strong>Agotado</strong>
-                        <small>Se muestra en la tienda pero no se puede pedir.</small>
+                        <small>
+                          Se muestra en la tienda pero no se puede reservar. Si controlás el stock,
+                          en 0 se agota solo.
+                        </small>
                       </span>
                       <input
                         name="is_out_of_stock"
@@ -698,6 +734,10 @@ function ProductsPage() {
         <div className={styles.toast} role="status">
           {toast}
         </div>
+      )}
+
+      {stockProduct && (
+        <StockModal product={stockProduct} threshold={lowStockThreshold} onClose={closeStock} />
       )}
 
       {productToPause && (
