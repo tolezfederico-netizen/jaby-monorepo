@@ -52,6 +52,15 @@ export function ProductsIcon(props: IconProps) {
   )
 }
 
+export function ReportsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 21h18" />
+      <path d="M7 21v-8M12 21V5M17 21v-11" />
+    </Icon>
+  )
+}
+
 export function CategoriesIcon(props: IconProps) {
   return (
     <Icon {...props}>

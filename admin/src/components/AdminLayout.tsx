@@ -11,6 +11,7 @@ import {
   MediaIcon,
   OrdersIcon,
   ProductsIcon,
+  ReportsIcon,
   SettingsIcon,
   WithdrawalIcon,
 } from './icons'
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { to: '/contenido-multimedia', label: 'Contenido Multimedia', exact: false, Icon: MediaIcon },
   { to: '/customers', label: 'Clientes', exact: false, Icon: CustomersIcon },
   { to: '/arrepentimientos', label: 'Arrepentimientos', exact: false, Icon: WithdrawalIcon },
+  { to: '/reportes', label: 'Reportes', exact: false, Icon: ReportsIcon },
   { to: '/settings', label: 'Configuración', exact: false, Icon: SettingsIcon },
 ] as const
 

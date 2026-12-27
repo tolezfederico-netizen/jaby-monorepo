@@ -41,10 +41,10 @@ describe('estados de una reserva', () => {
     }
   )
 
-  it('solo se cancela lo abierto y solo se elimina lo terminado', () => {
+  it('solo se cancela lo abierto y solo se elimina lo cancelado', () => {
     const { options } = OrderStatusSchema
     expect(options.filter(canCancel)).toEqual(['pending', 'confirmed', 'in_progress'])
-    expect(options.filter(canDelete)).toEqual(['completed', 'cancelled'])
+    expect(options.filter(canDelete)).toEqual(['cancelled'])
   })
 
   it('todos los estados tienen nombre, también sin modalidad', () => {

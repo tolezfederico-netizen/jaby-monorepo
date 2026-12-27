@@ -1277,3 +1277,8 @@
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
+/* Una completada no tiene acciones abajo */
+.panelFooter:empty {
+  display: none;
+}

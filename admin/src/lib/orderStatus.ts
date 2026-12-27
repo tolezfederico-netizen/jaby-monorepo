@@ -36,7 +36,10 @@ export function canCancel(status: OrderStatusType): boolean {
   return status === 'pending' || status === 'confirmed' || status === 'in_progress'
 }
 
-/** Solo se elimina lo terminado: una reserva abierta primero se cancela. */
+/**
+ * Solo se elimina lo cancelado: una abierta primero se cancela, y una completada se archiva, porque
+ * al eliminarla desaparecería de los reportes.
+ */
 export function canDelete(status: OrderStatusType): boolean {
-  return status === 'completed' || status === 'cancelled'
+  return status === 'cancelled'
 }

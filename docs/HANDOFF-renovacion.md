@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 4 y tareas 5.1 a 5.5 completas.
+**27/12/2026:** etapas 0 a 4 y tareas 5.1 a 5.5 completas; la 5.6 está aplicada y probada; falta commitearla y publicarla.
 
 ## Próximo paso
 
-La tarea 5.6, reportes (Opus, alto). Los movimientos de stock ya están en `stock_movements`.
+Cerrar la 5.6, reportes: commit, push y regenerar `schema.sql` (sin la migración `20261231000000_reports.sql`). Sigue la 5.7.
+
+Tarea 5.6 hecha el 27/12/2026 (migración aplicada por el usuario, sin cambios de funciones), sin commitear: pantalla Reportes (`/reportes`) sobre `sales_report` y `unsold_products`, y "Eliminar" solo en las reservas canceladas (aprobado por el usuario; la base no lo impide). Claude la probó en el admin local, en celular y escritorio, con las respuestas de las dos funciones simuladas; el SQL, en `pruebas-sql/reportes.test.ts`. Con la migración aplicada, la probó contra la base publicada: los números de Reportes coinciden con una consulta directa y el detalle de la #82 ofrece solo "Archivar".
 
 Opcional, si el usuario lo aprueba: ver la vuelta automática en la base publicada. Desactivar la tienda desde el Dashboard, poner `reopens_on` en la fecha de hoy por SQL (el admin deja elegir recién desde mañana) y confirmar que en un minuto se activa sola.
 

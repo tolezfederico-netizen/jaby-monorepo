@@ -194,7 +194,7 @@ Cada tarea es independiente.
 | 5.3 | Stock numérico opcional                                   | Opus   | alto     | Hecha (27/12/2026) |
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Hecha (27/12/2026) |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Hecha (27/12/2026) |
-| 5.6 | Reportes                                                  | Opus   | alto     | Pendiente          |
+| 5.6 | Reportes                                                  | Opus   | alto     | Falta publicar     |
 | 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
 
 **5.1** Hecha el 27/12/2026. Cambió respecto de lo que sigue: la marca tiene tres valores (ninguna, alcohol, otros +18 como cigarrillos) y la leyenda queda en el pie si la tienda vende alcohol.
