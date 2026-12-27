@@ -190,7 +190,7 @@ Cada tarea es independiente.
 | #   | Tarea                                                     | Modelo | Esfuerzo | Estado             |
 | --- | --------------------------------------------------------- | ------ | -------- | ------------------ |
 | 5.1 | "+18" solo cuando corresponde                             | Opus   | alto     | Hecha (27/12/2026) |
-| 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Programada         |
+| 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Hecha (27/12/2026) |
 | 5.3 | Stock numérico opcional                                   | Opus   | alto     | Pendiente          |
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Pendiente          |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente          |
@@ -202,7 +202,9 @@ Cada tarea es independiente.
 Marca "Bebidas alcohólicas" en la categoría. La casilla y la leyenda aparecen solo si hay alguna en el carrito, y lo valida también el servidor. Franja horaria de venta de alcohol opcional, que carga el dueño: cambia según la jurisdicción y hay que confirmarla. Lo leído en la 4.1 (CONSULTA-LEGAL.md): la entrega a domicilio puede tener su propio horario, en la provincia de Buenos Aires cambia entre verano e invierno, y en CABA los kioscos no pueden vender alcohol.
 Cuidado: la migración no puede adivinar qué categorías son. Hasta que el dueño las marque, se sigue pidiendo siempre.
 
-**5.2** Horario por día, con días cerrados y dos franjas, para el local y para el delivery.
+**5.2** Hecha el 27/12/2026. La regla quedó en `shared/utils/schedule.ts` y en `is_open_at`.
+
+Horario por día, con días cerrados y dos franjas, para el local y para el delivery.
 Cuidado: **los horarios de Grow no aceptan pasar la medianoche** y acá sí hace falta (20:00 a 02:00). La regla está en `useAppStatus` y en el servidor: cambiar las dos juntas. Conservar los horarios actuales al migrar.
 Grow: `horarios_validos`, `EditorHorarios.tsx`, `reabrir_tienda_pausada`.
 

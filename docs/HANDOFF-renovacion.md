@@ -6,18 +6,18 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 4 y tarea 5.1 completas. Migraciones aplicadas y `supabase/schema.sql` al día.
+**27/12/2026:** etapas 0 a 4 y tareas 5.1 y 5.2 completas. Migraciones aplicadas; falta regenerar `supabase/schema.sql`.
 
 ## Próximo paso
 
-Terminar de aplicar la 5.2, programada el 27/12/2026 y sin commitear. En este orden:
+La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.3 (Opus, alto).
 
-1. El usuario corre `supabase db push` con `20261227010000_schedules.sql`. Hasta entonces, la tienda y el admin locales no cargan la configuración, porque leen columnas que todavía no están.
-2. Commit y push enseguida. Entre un paso y el otro, no cambiar horarios desde el admin publicado: guardaría en las columnas viejas.
-3. Regenerar `supabase/schema.sql` y probar contra la base publicada.
-4. Otra migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`, un tiempo después de publicar: una pestaña vieja de la tienda las necesita.
+Antes, dos restos de la 5.2:
 
-Cómo funciona: los horarios por día están en Configuración (`components/ScheduleEditor.tsx`) y la pausa, en "Desactivar" del Dashboard (`components/PauseStoreModal.tsx`). El horario de alcohol sigue igual, uno para todos los días. Si a las 0 h del día de vuelta todavía corre el turno de la noche anterior, la tienda espera a que termine. Claude la probó en local, en celular y escritorio, con la configuración y los guardados simulados.
+1. Regenerar `supabase/schema.sql` (el usuario corre `scripts/volcar-base.ps1`; Claude copia `schema-actual.sql`) y poner `20261227010000` en `ULTIMA_EN_SCHEMA`.
+2. Desde el 28/12/2026, una migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`: ya no se usan, pero una pestaña vieja de la tienda las necesita.
+
+Tarea 5.2 hecha el 27/12/2026 (commit `bf09a6f`, migración `20261227010000_schedules.sql` aplicada, sin cambios de funciones). Los horarios por día se cargan en Configuración (`components/ScheduleEditor.tsx`) y la pausa, en "Desactivar" del Dashboard (`components/PauseStoreModal.tsx`). El horario de alcohol sigue igual, uno para todos los días. Si a las 0 h del día de vuelta todavía corre el turno de la noche anterior, la tienda espera a que termine. En el celular, el encabezado de la tienda ya no dice la hora del delivery: no entraba. Claude la probó en local con datos simulados, en celular y escritorio, y después contra la base publicada, con el admin local y la tienda publicada: domingo cerrado para el local y para el delivery, y pausa hasta el día siguiente, vistos en vivo en la tienda y rechazados por `create-order`; después, la reserva #101 (delivery), cancelada sin avisar por WhatsApp. Horarios y tienda quedaron como estaban. **La vuelta automática no se vio en la base publicada:** la tarea corre cada minuto sin error y no reabre antes de tiempo, pero el día de vuelta en sí está probado solo en `pruebas-sql/horarios.test.ts`.
 
 Tarea 5.1 hecha el 27/12/2026 (commit `9dd4269`, migración `20261227000000_alcohol.sql` aplicada y `create-order` desplegada). `categories.age_restriction` (ninguna, alcohol, otros +18; null = sin definir, pide la edad igual), horario de alcohol para retiro y delivery en Configuración, y `create_order` valida las dos cosas. Los cigarrillos no estaban en el plan: con una marca solo de alcohol iban a dejar de pedir la edad. La hora que cuenta es la de la reserva; con pago online, también la de 15 minutos después. El dueño cambia a mano el horario de verano. Claude la probó en local, en celular y escritorio, con datos simulados, y después en la tienda publicada: la #99 (sin alcohol) no pidió la edad; el servidor rechazó cerveza sin la declaración y fuera de hora, en retiro y delivery; la #100 (cerveza) entró. También favoritos y "Repetir reserva" fuera de hora. Las dos reservas quedaron canceladas sin avisar por WhatsApp, y el horario de alcohol quedó vacío. Las 7 categorías quedaron marcadas. El rechazo del pago online cerca del cierre está probado solo en los tests y con datos simulados.
 
@@ -110,7 +110,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_0857` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: las últimas reservas, #81 a #100, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 19 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Base al 23/12/2026: las últimas reservas, #81 a #101, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 20 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
