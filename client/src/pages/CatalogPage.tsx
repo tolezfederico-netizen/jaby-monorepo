@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import { useProducts, useFeaturedProducts, useProductsRealtime } from '../hooks/useProducts'
@@ -13,6 +13,7 @@ import StickyCartBar from '../components/StickyCartBar'
 import Header from '../components/Header'
 import WhatsAppFloatButton from '../components/WhatsAppFloatButton'
 import ProductCardSkeleton from '../components/ProductCardSkeleton'
+import ProductSheet from '../components/ProductSheet'
 import LastOrderSummary from '../components/LastOrderSummary'
 import WhatsAppIcon from '../components/WhatsAppIcon'
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favoritesStorage'
@@ -53,6 +54,109 @@ function ClosedNotice({ reopensAt }: { reopensAt: string | null }) {
   )
 }
 
+// ─── Product Actions ──────────────────────────────────────────────────────────
+
+type ProductActionsProps = Pick<
+  ProductCardProps,
+  'product' | 'canOrder' | 'availableFrom' | 'onAdded' | 'onShare'
+>
+
+/** Compartir y agregar al carrito: van en la tarjeta y en la ficha. */
+function ProductActions({
+  product,
+  canOrder,
+  availableFrom,
+  onAdded,
+  onShare,
+}: ProductActionsProps) {
+  const { addItem, items, updateQuantity } = useCart()
+  const isAvailable = product.is_active
+  const isOutOfStock = isSoldOut(product)
+  const quantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0
+  const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && canOrder)
+  const canIncreaseQuantity =
+    canOrder && isAvailable && !availableFrom && quantity < getMaxQuantity(product)
+
+  return !isAvailable && !isOutOfStock ? (
+    <span className={styles.unavailableTag}>No disponible</span>
+  ) : availableFrom && canOrder && !isOutOfStock && quantity === 0 ? (
+    <span className={styles.unavailableTag}>Desde las {availableFrom}</span>
+  ) : canShowActions ? (
+    <div className={styles.productActions}>
+      <button
+        type="button"
+        className={styles.shareProductButton}
+        onClick={(event) => {
+          event.stopPropagation()
+          onShare(product)
+        }}
+        aria-label={`Compartir ${product.name}`}
+      >
+        <WhatsAppIcon size={16} />
+      </button>
+      {quantity > 0 ? (
+        <div
+          className={styles.quantityStepper}
+          aria-label={`Cantidad de ${product.name}: ${quantity}`}
+        >
+          <button
+            type="button"
+            className={styles.quantityButton}
+            onClick={() => updateQuantity(product.id, quantity - 1)}
+            aria-label={`Quitar una unidad de ${product.name}`}
+          >
+            −
+          </button>
+          <span className={styles.quantityValue} aria-live="polite">
+            {quantity}
+          </span>
+          <button
+            type="button"
+            className={`${styles.quantityButton} ${!canIncreaseQuantity ? styles.quantityButtonDisabled : ''}`}
+            onClick={() => {
+              if (canIncreaseQuantity) updateQuantity(product.id, quantity + 1)
+            }}
+            disabled={!canIncreaseQuantity}
+            aria-label={
+              isOutOfStock ? `${product.name} agotado` : `Agregar una unidad de ${product.name}`
+            }
+          >
+            +
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={`${styles.addButton} ${!canIncreaseQuantity ? styles.addButtonDisabled : ''}`}
+          disabled={!canIncreaseQuantity}
+          onClick={() => {
+            if (!canIncreaseQuantity) return
+            addItem(product)
+            onAdded?.(product.name)
+          }}
+          aria-label={isOutOfStock ? `${product.name} agotado` : `Agregar ${product.name}`}
+        >
+          <span className={styles.addButtonLabelMobile}>Agregar</span>
+          <svg
+            className={styles.addButtonLabelDesktop}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      )}
+    </div>
+  ) : null
+}
+
 // ─── Product Card ─────────────────────────────────────────────────────────────
 
 interface ProductCardProps {
@@ -83,15 +187,12 @@ function ProductCard({
   onToggleFavorite,
   onShare,
 }: ProductCardProps) {
-  const { addItem, items, updateQuantity } = useCart()
   const isAvailable = product.is_active
   const { data: config } = useStoreConfig()
   const isOutOfStock = isSoldOut(product)
   const lastUnits = config ? getLastUnitsLabel(product, config.low_stock_threshold) : null
-  const quantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0
-  const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && canOrder)
-  const canIncreaseQuantity =
-    canOrder && isAvailable && !availableFrom && quantity < getMaxQuantity(product)
+  // La ficha se abre sobre el catálogo: el estado avisa que al cerrar alcanza con volver
+  const sheetLink = { to: `/producto/${product.id}`, state: { fromCatalog: true } }
 
   return (
     <div
@@ -126,19 +227,21 @@ function ProductCard({
       </button>
       {isOutOfStock && <span className={styles.stockBadge}>Agotado</span>}
       {product.image_url && (
-        <div className={styles.productImageWrapper}>
-          <img
-            src={product.image_url}
-            alt={product.name}
-            className={styles.productImage}
-            loading="lazy"
-          />
-        </div>
+        <Link
+          {...sheetLink}
+          className={styles.productImageWrapper}
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <img src={product.image_url} alt="" className={styles.productImage} loading="lazy" />
+        </Link>
       )}
       <div className={styles.productInfo}>
         <span className={styles.productName}>
           {isNew && <span className={styles.newBadge}>Nuevo</span>}
-          {product.name}
+          <Link {...sheetLink} className={styles.productLink}>
+            {product.name}
+          </Link>
         </span>
         {product.description && <span className={styles.productDesc}>{product.description}</span>}
         {isAvailable && lastUnits && <span className={styles.lastUnits}>{lastUnits}</span>}
@@ -146,86 +249,13 @@ function ProductCard({
           {showPrice && product.price != null && (
             <span className={styles.productPrice}>{formatPrice(product.price)}</span>
           )}
-          {!isAvailable && !isOutOfStock ? (
-            <span className={styles.unavailableTag}>No disponible</span>
-          ) : availableFrom && canOrder && !isOutOfStock && quantity === 0 ? (
-            <span className={styles.unavailableTag}>Desde las {availableFrom}</span>
-          ) : canShowActions ? (
-            <div className={styles.productActions}>
-              <button
-                type="button"
-                className={styles.shareProductButton}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onShare(product)
-                }}
-                aria-label={`Compartir ${product.name}`}
-              >
-                <WhatsAppIcon size={16} />
-              </button>
-              {quantity > 0 ? (
-                <div
-                  className={styles.quantityStepper}
-                  aria-label={`Cantidad de ${product.name}: ${quantity}`}
-                >
-                  <button
-                    type="button"
-                    className={styles.quantityButton}
-                    onClick={() => updateQuantity(product.id, quantity - 1)}
-                    aria-label={`Quitar una unidad de ${product.name}`}
-                  >
-                    −
-                  </button>
-                  <span className={styles.quantityValue} aria-live="polite">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    className={`${styles.quantityButton} ${!canIncreaseQuantity ? styles.quantityButtonDisabled : ''}`}
-                    onClick={() => {
-                      if (canIncreaseQuantity) updateQuantity(product.id, quantity + 1)
-                    }}
-                    disabled={!canIncreaseQuantity}
-                    aria-label={
-                      isOutOfStock
-                        ? `${product.name} agotado`
-                        : `Agregar una unidad de ${product.name}`
-                    }
-                  >
-                    +
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={`${styles.addButton} ${!canIncreaseQuantity ? styles.addButtonDisabled : ''}`}
-                  disabled={!canIncreaseQuantity}
-                  onClick={() => {
-                    if (!canIncreaseQuantity) return
-                    addItem(product)
-                    onAdded?.(product.name)
-                  }}
-                  aria-label={isOutOfStock ? `${product.name} agotado` : `Agregar ${product.name}`}
-                >
-                  <span className={styles.addButtonLabelMobile}>Agregar</span>
-                  <svg
-                    className={styles.addButtonLabelDesktop}
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          ) : null}
+          <ProductActions
+            product={product}
+            canOrder={canOrder}
+            availableFrom={availableFrom}
+            onAdded={onAdded}
+            onShare={onShare}
+          />
         </div>
       </div>
     </div>
@@ -644,7 +674,7 @@ function CatalogPage() {
     const priceText =
       showPrices && product.price != null ? ` Precio: ${formatPrice(product.price)}.` : ''
     const text = `Mirá ${product.name}.${priceText}`
-    const url = window.location.origin
+    const url = `${window.location.origin}/producto/${product.id}`
 
     if (navigator.share) {
       try {
@@ -719,6 +749,17 @@ function CatalogPage() {
   }
 
   const canOrder = isAppActive && isStoreOpen
+
+  const navigate = useNavigate()
+  const location = useLocation()
+  const sheetId = useMatch('/producto/:id')?.params.id
+  const sheetProduct = allProducts?.find((product) => product.id === sheetId) ?? null
+  const fromCatalog = Boolean((location.state as { fromCatalog?: boolean } | null)?.fromCatalog)
+  // Quien entró por el enlace no tiene a dónde volver: se queda en el catálogo
+  const closeSheet = useCallback(() => {
+    if (fromCatalog) navigate(-1)
+    else navigate('/', { replace: true })
+  }, [fromCatalog, navigate])
 
   if (isLoading) {
     return <CatalogLoadingState />
@@ -893,6 +934,28 @@ function CatalogPage() {
             {toastSecondary && <span className={styles.cartToastSecondary}>{toastSecondary}</span>}
           </span>
         </div>
+      )}
+      {sheetId && !productsLoading && (
+        <ProductSheet
+          product={sheetProduct}
+          showPrice={showPrices}
+          lastUnits={
+            sheetProduct?.is_active && config
+              ? getLastUnitsLabel(sheetProduct, config.low_stock_threshold)
+              : null
+          }
+          onClose={closeSheet}
+        >
+          {sheetProduct && (
+            <ProductActions
+              product={sheetProduct}
+              canOrder={canOrder}
+              availableFrom={getAvailableFrom(sheetProduct)}
+              onAdded={handleProductAdded}
+              onShare={handleShareProduct}
+            />
+          )}
+        </ProductSheet>
       )}
       <MediaContentCarousel />
       <Footer />
