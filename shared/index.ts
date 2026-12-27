@@ -10,6 +10,21 @@ export { fetchAll } from './utils/fetchAll'
 export { formatCuit, normalizeCuit } from './utils/cuit'
 export { getDistanceSale } from './utils/distanceSale'
 export {
+  formatClosing,
+  formatDay,
+  formatMoment,
+  getArgentinaNow,
+  getNextClosing,
+  getNextOpening,
+  getPauseEnd,
+  getReopenDateLimits,
+  getScheduleError,
+  getScheduleLines,
+  isOpenAt,
+  MAX_RANGES_PER_DAY,
+  WEEKDAYS,
+} from './utils/schedule'
+export {
   getMediaContent,
   createMediaContent,
   updateMediaContent,

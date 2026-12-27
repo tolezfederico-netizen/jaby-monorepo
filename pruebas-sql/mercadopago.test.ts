@@ -8,7 +8,7 @@ import {
   type PayableOrder,
 } from '../supabase/functions/mp-create-preference/preference'
 import { isValidSignature } from '../supabase/functions/mp-webhook/signature'
-import { como, crearBase } from './base'
+import { como, crearBase, SIEMPRE_ABIERTO } from './base'
 
 const RESERVA: PayableOrder = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -115,12 +115,12 @@ describe('con una reserva de la base', () => {
         ('00000000-0000-0000-0000-0000000000d1', 'Alfajor', 899.99, '00000000-0000-0000-0000-0000000000c1'),
         ('00000000-0000-0000-0000-0000000000d2', 'Agua', 0.1, '00000000-0000-0000-0000-0000000000c1');
       insert into store_config (
-        store_name, address, whatsapp_number, is_app_active, business_hours_open, business_hours_close,
-        delivery_enabled, delivery_hours_open, delivery_hours_close, delivery_cost,
+        store_name, address, whatsapp_number, is_app_active, business_schedule,
+        delivery_enabled, delivery_schedule, delivery_cost,
         delivery_minimum_order, show_prices, mercadopago_enabled, mercadopago_delivery_enabled
       ) values (
-        'Local', 'Calle 1', '5491100000000', true, '00:00', '00:00',
-        true, '00:00', '00:00', 1250.5, 0, true, true, true
+        'Local', 'Calle 1', '5491100000000', true, '${SIEMPRE_ABIERTO}',
+        true, '${SIEMPRE_ABIERTO}', 1250.5, 0, true, true, true
       );
     `)
   }, 60_000)

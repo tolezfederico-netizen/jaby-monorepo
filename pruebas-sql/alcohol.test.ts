@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { cargarUsuarios, como, crearBase, type Rol } from './base'
+import { cargarUsuarios, como, crearBase, SIEMPRE_ABIERTO, type Rol } from './base'
 
 const CERVEZA = '00000000-0000-0000-0000-0000000000d1'
 const GALLETITAS = '00000000-0000-0000-0000-0000000000d2'
@@ -33,11 +33,10 @@ beforeAll(async () => {
       ('${SIN_DEFINIR}', 'Otro', 500, '00000000-0000-0000-0000-0000000000c3'),
       ('${CIGARRILLOS}', 'Cigarrillos', 500, '00000000-0000-0000-0000-0000000000c4');
     insert into store_config (
-      store_name, address, whatsapp_number, business_hours_open, business_hours_close,
-      delivery_enabled, delivery_hours_open, delivery_hours_close,
+      store_name, address, whatsapp_number, business_schedule, delivery_enabled, delivery_schedule,
       mercadopago_enabled, mercadopago_delivery_enabled
     ) values (
-      'Local', 'Calle 1', '5491100000000', '00:00', '00:00', true, '00:00', '00:00', true, true
+      'Local', 'Calle 1', '5491100000000', '${SIEMPRE_ABIERTO}', true, '${SIEMPRE_ABIERTO}', true, true
     );
   `)
 }, 60_000)

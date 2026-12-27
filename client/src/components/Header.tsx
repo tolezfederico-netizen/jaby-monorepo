@@ -9,8 +9,9 @@ interface HeaderProps {
   storeName: string
   whatsappNumber?: string
   isDeliveryAvailable: boolean
-  deliveryHoursOpen?: string | null
-  deliveryHoursClose?: string | null
+  /** "mañana a las 9 hs". Null = no se sabe. */
+  deliveryOpensAt: string | null
+  deliveryClosesAt: string | null
   products: ProductType[]
   showPrices: boolean
   search: string
@@ -18,16 +19,12 @@ interface HeaderProps {
   onProductSelect?: (productId: string) => void
 }
 
-function formatHour(time: string | null | undefined): string {
-  return time ? time.slice(0, 5) : ''
-}
-
 function Header({
   storeName,
   whatsappNumber,
   isDeliveryAvailable,
-  deliveryHoursOpen,
-  deliveryHoursClose,
+  deliveryOpensAt,
+  deliveryClosesAt,
   products,
   showPrices,
   search,
@@ -147,19 +144,12 @@ function Header({
                 className={`${styles.statusDot} ${isDeliveryAvailable ? styles.statusOpen : styles.statusClosed}`}
               />
               <span className={styles.statusText}>
-                {isDeliveryAvailable ? (
-                  <>
-                    <span className={styles.statusExtra}>Delivery </span>abierto · cierra{' '}
-                    <span className={styles.statusExtra}>a las </span>
-                    {formatHour(deliveryHoursClose)} hs
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.statusExtra}>Delivery </span>cerrado · abre{' '}
-                    <span className={styles.statusExtra}>a las </span>
-                    {formatHour(deliveryHoursOpen)} hs
-                  </>
-                )}
+                Delivery {isDeliveryAvailable ? 'abierto' : 'cerrado'}
+                {/* En el celular no entra: está en "Horarios y ubicación" */}
+                <span className={styles.statusExtra}>
+                  {deliveryClosesAt && ` · cierra ${deliveryClosesAt}`}
+                  {deliveryOpensAt && ` · abre ${deliveryOpensAt}`}
+                </span>
               </span>
             </div>
           </div>

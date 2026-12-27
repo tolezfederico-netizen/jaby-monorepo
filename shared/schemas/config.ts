@@ -1,20 +1,22 @@
 import { z } from 'zod'
+import { WeeklyScheduleSchema } from './schedule'
 
 export const StoreConfigSchema = z.object({
   id: z.string().uuid(),
   store_name: z.string(),
   address: z.string(),
   whatsapp_number: z.string(),
-  business_hours_open: z.string(),
-  business_hours_close: z.string(),
+  business_schedule: WeeklyScheduleSchema,
   show_prices: z.boolean(),
   instagram_url: z.string().nullable().optional(),
   tiktok_username: z.string().nullable().optional(),
   logo_url: z.string().nullable().optional(),
   is_app_active: z.boolean(),
+  // Día (AAAA-MM-DD) en que la tienda desactivada vuelve sola. Vacío = se activa a mano
+  reopens_on: z.string().nullable(),
   delivery_enabled: z.boolean(),
-  delivery_hours_open: z.string(),
-  delivery_hours_close: z.string(),
+  // Para reservar con delivery, el local también tiene que estar abierto
+  delivery_schedule: WeeklyScheduleSchema,
   delivery_cost: z.number(),
   delivery_minimum_order: z.number(),
   delivery_coverage_zones: z.array(z.string()),

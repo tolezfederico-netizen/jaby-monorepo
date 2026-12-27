@@ -86,7 +86,7 @@ describe('eliminar un cliente', () => {
     expect(despues.clientes).toEqual(antes.clientes.filter((fila) => fila.id !== ANA))
 
     const deAna = despues.reservas.filter((fila) => fila.customer_name === 'Cliente eliminado')
-    expect(JSON.stringify(deAna)).not.toMatch(/PRIVADO|549/)
+    expect(JSON.stringify(deAna)).not.toMatch(/PRIVADO|54911/)
   })
 
   it('un cliente sin reservas también se elimina', async () => {

@@ -1,5 +1,6 @@
-// Los horarios del local están en hora argentina, aunque el dispositivo tenga otra zona horaria.
-// Misma lógica que is_within_hours en la base (tarea 2.3).
+// Para el horario de venta de alcohol, igual todos los días. Los del local y el delivery, que cambian
+// según el día, están en shared/utils/schedule.ts. Misma lógica que is_within_hours en la base, en hora
+// argentina aunque el dispositivo tenga otra zona horaria.
 function getArgentinaMinutes(): number {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'America/Argentina/Buenos_Aires',

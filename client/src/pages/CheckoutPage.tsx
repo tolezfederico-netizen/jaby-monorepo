@@ -36,10 +36,6 @@ import styles from './CheckoutPage.module.css'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatHour(time: string | null | undefined): string {
-  return time ? time.slice(0, 5) : ''
-}
-
 function StoreIcon() {
   return (
     <svg
@@ -175,7 +171,15 @@ function PendingPaymentNotice() {
 function CheckoutPage() {
   const navigate = useNavigate()
   const { items, totalPrice, clearCart, removeItem } = useCart()
-  const { isAppActive, isStoreOpen, isDeliveryAvailable, config, showPrices } = useAppStatus()
+  const {
+    isAppActive,
+    isStoreOpen,
+    isDeliveryAvailable,
+    reopensAt,
+    deliveryOpensAt,
+    config,
+    showPrices,
+  } = useAppStatus()
   const { data: categories } = useCategories()
   const createOrder = useCreateOrder()
   const attempt = useRef<OrderAttempt | null>(null)
@@ -276,6 +280,7 @@ function CheckoutPage() {
         <PageHeader title="Tu reserva" />
         <div className={styles.emptyCart} style={{ flex: 1 }}>
           <p>El local no está tomando reservas en este momento.</p>
+          {reopensAt && <p>Volvemos {reopensAt}.</p>}
           <button className={styles.backButton} onClick={() => navigate('/')}>
             Volver
           </button>
@@ -463,8 +468,8 @@ function CheckoutPage() {
                     </span>
                     <span className={styles.modalityBtnDesc}>
                       {!isDeliveryAvailable
-                        ? config?.delivery_enabled
-                          ? `Disponible desde las ${formatHour(config.delivery_hours_open)} hs`
+                        ? deliveryOpensAt
+                          ? `Abre ${deliveryOpensAt}`
                           : 'No disponible'
                         : deliveryCost > 0
                           ? `Costo de envío: ${formatPrice(deliveryCost)}`

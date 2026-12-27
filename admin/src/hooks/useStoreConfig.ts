@@ -63,17 +63,23 @@ export function useUpdateStoreConfig() {
   })
 }
 
-export function useToggleAppActive() {
+export interface StoreStatusChange {
+  isActive: boolean
+  /** Día (AAAA-MM-DD) en que vuelve sola. Solo si queda desactivada. */
+  reopensOn: string | null
+}
+
+export function useSetStoreStatus() {
   const queryClient = useQueryClient()
   const { data: config } = useStoreConfig()
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ isActive, reopensOn }: StoreStatusChange) => {
       if (!config) throw new Error('Configuración no disponible')
 
       const { data, error } = await supabase
         .from('store_config')
-        .update({ is_app_active: !config.is_app_active })
+        .update({ is_app_active: isActive, reopens_on: isActive ? null : reopensOn })
         .eq('id', config.id)
         .select()
         .single()

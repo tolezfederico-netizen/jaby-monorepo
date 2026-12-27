@@ -10,7 +10,14 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Próximo paso
 
-La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.2 (Opus, alto).
+Terminar de aplicar la 5.2, programada el 27/12/2026 y sin commitear. En este orden:
+
+1. El usuario corre `supabase db push` con `20261227010000_schedules.sql`. Hasta entonces, la tienda y el admin locales no cargan la configuración, porque leen columnas que todavía no están.
+2. Commit y push enseguida. Entre un paso y el otro, no cambiar horarios desde el admin publicado: guardaría en las columnas viejas.
+3. Regenerar `supabase/schema.sql` y probar contra la base publicada.
+4. Otra migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`, un tiempo después de publicar: una pestaña vieja de la tienda las necesita.
+
+Cómo funciona: los horarios por día están en Configuración (`components/ScheduleEditor.tsx`) y la pausa, en "Desactivar" del Dashboard (`components/PauseStoreModal.tsx`). El horario de alcohol sigue igual, uno para todos los días. Si a las 0 h del día de vuelta todavía corre el turno de la noche anterior, la tienda espera a que termine. Claude la probó en local, en celular y escritorio, con la configuración y los guardados simulados.
 
 Tarea 5.1 hecha el 27/12/2026 (commit `9dd4269`, migración `20261227000000_alcohol.sql` aplicada y `create-order` desplegada). `categories.age_restriction` (ninguna, alcohol, otros +18; null = sin definir, pide la edad igual), horario de alcohol para retiro y delivery en Configuración, y `create_order` valida las dos cosas. Los cigarrillos no estaban en el plan: con una marca solo de alcohol iban a dejar de pedir la edad. La hora que cuenta es la de la reserva; con pago online, también la de 15 minutos después. El dueño cambia a mano el horario de verano. Claude la probó en local, en celular y escritorio, con datos simulados, y después en la tienda publicada: la #99 (sin alcohol) no pidió la edad; el servidor rechazó cerveza sin la declaración y fuera de hora, en retiro y delivery; la #100 (cerveza) entró. También favoritos y "Repetir reserva" fuera de hora. Las dos reservas quedaron canceladas sin avisar por WhatsApp, y el horario de alcohol quedó vacío. Las 7 categorías quedaron marcadas. El rechazo del pago online cerca del cierre está probado solo en los tests y con datos simulados.
 
@@ -137,7 +144,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
-- **Horario de pruebas desde el 24/12/2026, a pedido del usuario:** local y delivery de 00:00 a 00:00, que la tienda y la base toman como abierto las 24 horas. El anterior era 06:00 a 04:00 (local) y 22:00 a 01:00 (delivery): se restaura en Configuración cuando el usuario lo pida, confirmando en la base. Local y delivery se guardan con botones separados.
+- **Horario de pruebas desde el 24/12/2026, a pedido del usuario:** local y delivery de 00:00 a 00:00 todos los días, que la tienda y la base toman como abierto las 24 horas. El anterior era 06:00 a 04:00 (local) y 22:00 a 01:00 (delivery): se restaura en Configuración cuando el usuario lo pida, confirmando en la base. Local y delivery se guardan con botones separados.
 
 - El MCP de Supabase de los chats de Grow apunta a la base de Grow. Antes de cualquier consulta, confirmar que el proyecto es `zeuavbkhpvgxlgkcvwwy`.
 - No aplicar migraciones con `apply_migration`: registra su propia versión y vuelve a desincronizar el historial de `supabase db push`.

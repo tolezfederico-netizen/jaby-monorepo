@@ -27,6 +27,9 @@ export async function cargarUsuarios(db: PGlite) {
   await db.query('insert into public.admins (user_id) values ($1)', [USUARIOS.admin])
 }
 
+/** Para business_schedule y delivery_schedule: todos los días, las 24 horas. */
+export const SIEMPRE_ABIERTO = JSON.stringify(Array(7).fill([{ open: '00:00', close: '00:00' }]))
+
 const migraciones = Object.entries(
   import.meta.glob<string>('../supabase/migrations/*.sql', {
     query: '?raw',

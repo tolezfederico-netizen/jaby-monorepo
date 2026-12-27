@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useToggleAppActive } from '../hooks/useStoreConfig'
-import { useStoreConfig } from '../hooks/useStoreConfig'
+import { useSetStoreStatus, useStoreConfig, type StoreStatusChange } from '../hooks/useStoreConfig'
 import { useNotificationsBroken } from '../hooks/useNotifications'
 import { useOrders } from '../hooks/useOrders'
 import { useLongOutOfStockProductCount } from '../hooks/useProducts'
-import { formatPrice } from '@jaby/shared'
+import { formatMoment, formatPrice, getArgentinaNow, getPauseEnd } from '@jaby/shared'
 import { getStatusLabel } from '../lib/orderStatus'
 import { getOrderTodos, REVIEW_LABELS } from '../lib/orderTodo'
 import { usePaymentReviews } from '../hooks/usePayments'
 import { useWithdrawals } from '../hooks/useWithdrawals'
 import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { timeAgo } from '../lib/timeAgo'
-import ConfirmModal from '../components/ConfirmModal'
+import PauseStoreModal from '../components/PauseStoreModal'
 import ReminderLink from '../components/ReminderLink'
 import {
   BagIcon,
@@ -86,7 +85,7 @@ function DashboardPage() {
   const { data: orders, isLoading: ordersLoading, dataUpdatedAt } = useOrders()
   const { data: longOutOfStockCount = 0 } = useLongOutOfStockProductCount()
   const { data: notificationsBroken = false } = useNotificationsBroken()
-  const toggleApp = useToggleAppActive()
+  const setStoreStatus = useSetStoreStatus()
 
   // Las canceladas se ven en "Últimas reservas", pero no suman en los números ni en el gráfico
   const countableOrders = orders?.filter((order) => order.status !== 'cancelled')
@@ -129,11 +128,11 @@ function DashboardPage() {
       // Sin almacenamiento disponible: se oculta solo en esta sesión
     }
   }
-  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false)
+  const [showPauseModal, setShowPauseModal] = useState(false)
 
-  const handleToggleApp = () => {
-    if (toggleApp.isPending) return
-    toggleApp.mutate(undefined, {
+  const changeStoreStatus = (change: StoreStatusChange) => {
+    if (setStoreStatus.isPending) return
+    setStoreStatus.mutate(change, {
       onSuccess: () => setToggleError(null),
       onError: () => {
         setToggleError('Error al cambiar el estado de la aplicación. Intentá de nuevo.')
@@ -143,11 +142,15 @@ function DashboardPage() {
 
   const handleToggleRequest = () => {
     if (config?.is_app_active) {
-      setShowDeactivateConfirm(true)
+      setShowPauseModal(true)
       return
     }
-    handleToggleApp()
+    changeStoreStatus({ isActive: true, reopensOn: null })
   }
+
+  const isPaused = config?.is_app_active === false
+  const now = getArgentinaNow()
+  const pauseEnd = config ? getPauseEnd(config.business_schedule, config.reopens_on, now) : null
 
   return (
     <div className={styles.page}>
@@ -181,9 +184,9 @@ function DashboardPage() {
               config?.is_app_active ? styles.toggleButtonDeactivate : styles.toggleButtonActivate
             }`}
             onClick={handleToggleRequest}
-            disabled={configLoading || toggleApp.isPending}
+            disabled={configLoading || setStoreStatus.isPending}
           >
-            {toggleApp.isPending
+            {setStoreStatus.isPending
               ? 'Guardando...'
               : config?.is_app_active
                 ? 'Desactivar'
@@ -196,6 +199,19 @@ function DashboardPage() {
         <p className={styles.toggleError} role="alert">
           {toggleError}
         </p>
+      )}
+
+      {isPaused && (
+        <div className={styles.pauseNotice} role="status">
+          <span>
+            {pauseEnd === null
+              ? 'La tienda no toma reservas hasta que la actives.'
+              : `La tienda vuelve a tomar reservas ${formatMoment(pauseEnd, now)}.`}
+          </span>
+          <button type="button" onClick={() => setShowPauseModal(true)}>
+            {config.reopens_on ? 'Cambiar la fecha' : 'Poner fecha de vuelta'}
+          </button>
+        </div>
       )}
 
       {!tipHidden && (
@@ -513,17 +529,16 @@ function DashboardPage() {
         </div>
       </section>
 
-      {showDeactivateConfirm && (
-        <ConfirmModal
-          title="Desactivar tienda"
-          message="¿Seguro que querés desactivar la tienda? Los clientes no podrán hacer reservas mientras esté desactivada."
-          confirmLabel="Desactivar"
-          isDanger={true}
-          onConfirm={() => {
-            setShowDeactivateConfirm(false)
-            handleToggleApp()
+      {showPauseModal && config && (
+        <PauseStoreModal
+          schedule={config.business_schedule}
+          isPaused={isPaused}
+          reopensOn={config.reopens_on}
+          onConfirm={(reopensOn) => {
+            setShowPauseModal(false)
+            changeStoreStatus({ isActive: false, reopensOn })
           }}
-          onCancel={() => setShowDeactivateConfirm(false)}
+          onCancel={() => setShowPauseModal(false)}
         />
       )}
     </div>

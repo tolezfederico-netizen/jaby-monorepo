@@ -5,6 +5,7 @@ import { useCategories } from '../hooks/useCategories'
 import ConfirmModal from '../components/ConfirmModal'
 import CoverageZoneModal from '../components/CoverageZoneModal'
 import NotificationsSection from '../components/NotificationsSection'
+import ScheduleEditor from '../components/ScheduleEditor'
 import {
   CheckCircleIcon,
   ChatIcon,
@@ -18,11 +19,19 @@ import {
 import {
   formatCuit,
   getDistanceSale,
+  getScheduleError,
   normalizeCuit,
   normalizePhone,
   PHONE_HELP,
 } from '@jaby/shared'
+import type { WeeklyScheduleType } from '@jaby/shared'
 import styles from './SettingsPage.module.css'
+
+/** Mientras no llega la configuración. */
+const CLOSED_WEEK: WeeklyScheduleType = Array.from({ length: 7 }, () => [])
+
+const MIDNIGHT_HINT =
+  'Si cerrás después de la medianoche, cargalo en el día en que abrís: viernes de 20:00 a 02:00.'
 
 // ─── Store Info Section ───────────────────────────────────────────────────────
 
@@ -30,8 +39,7 @@ interface StoreInfoForm {
   store_name: string
   address: string
   whatsapp_number: string
-  business_hours_open: string
-  business_hours_close: string
+  business_schedule: WeeklyScheduleType
   show_prices: boolean
   instagram_url: string
   tiktok_username: string
@@ -47,8 +55,7 @@ function StoreInfoSection() {
     store_name: '',
     address: '',
     whatsapp_number: '',
-    business_hours_open: '10:00',
-    business_hours_close: '23:00',
+    business_schedule: CLOSED_WEEK,
     show_prices: true,
     instagram_url: '',
     tiktok_username: '',
@@ -64,8 +71,7 @@ function StoreInfoSection() {
       store_name: config.store_name,
       address: config.address,
       whatsapp_number: config.whatsapp_number,
-      business_hours_open: config.business_hours_open,
-      business_hours_close: config.business_hours_close,
+      business_schedule: config.business_schedule,
       show_prices: config.show_prices,
       instagram_url: config.instagram_url ?? '',
       tiktok_username: config.tiktok_username ?? '',
@@ -91,12 +97,23 @@ function StoreInfoSection() {
       return
     }
 
+    const scheduleError = getScheduleError(form.business_schedule)
+    if (scheduleError) {
+      setError(scheduleError)
+      return
+    }
+    if (form.business_schedule.every((ranges) => ranges.length === 0)) {
+      setError(
+        'Marcá al menos un día abierto. Para no tomar reservas, desactivá la tienda en el Dashboard.'
+      )
+      return
+    }
+
     const payload = {
       store_name: form.store_name.trim(),
       address: form.address.trim(),
       whatsapp_number: whatsappNumber,
-      business_hours_open: form.business_hours_open,
-      business_hours_close: form.business_hours_close,
+      business_schedule: form.business_schedule,
       show_prices: form.show_prices,
       instagram_url: form.instagram_url.trim(),
       tiktok_username: form.tiktok_username.trim() || null,
@@ -197,32 +214,16 @@ function StoreInfoSection() {
             <span className={styles.groupTitle}>
               <ClockIcon size={14} /> Horario de atención
             </span>
-            <div className={`${styles.fieldRow} ${styles.fieldRowCompact}`}>
-              <div className={styles.field}>
-                <label className={styles.label}>Apertura</label>
-                <input
-                  name="business_hours_open"
-                  type="time"
-                  value={form.business_hours_open}
-                  onChange={handleField}
-                  className={styles.input}
-                  required
-                  disabled={busy}
-                />
-              </div>
-              <div className={styles.field}>
-                <label className={styles.label}>Cierre</label>
-                <input
-                  name="business_hours_close"
-                  type="time"
-                  value={form.business_hours_close}
-                  onChange={handleField}
-                  className={styles.input}
-                  required
-                  disabled={busy}
-                />
-              </div>
-            </div>
+            <span className={styles.hint}>{MIDNIGHT_HINT}</span>
+            <ScheduleEditor
+              name="Horario de atención"
+              schedule={form.business_schedule}
+              onChange={(business_schedule) => {
+                setForm((prev) => ({ ...prev, business_schedule }))
+                setSaved(false)
+              }}
+              disabled={busy}
+            />
           </div>
 
           <div className={styles.fieldRow}>
@@ -453,8 +454,7 @@ function OwnerSection() {
 
 interface DeliveryForm {
   is_enabled: boolean
-  delivery_hours_open: string
-  delivery_hours_close: string
+  delivery_schedule: WeeklyScheduleType
   cost: string
   minimum_order: string
   coverage_zones: string[]
@@ -466,8 +466,7 @@ function DeliverySection() {
 
   const [form, setForm] = useState<DeliveryForm>({
     is_enabled: false,
-    delivery_hours_open: '18:00',
-    delivery_hours_close: '23:00',
+    delivery_schedule: CLOSED_WEEK,
     cost: '0',
     minimum_order: '0',
     coverage_zones: [],
@@ -481,8 +480,7 @@ function DeliverySection() {
     if (!config) return
     setForm({
       is_enabled: config.delivery_enabled,
-      delivery_hours_open: config.delivery_hours_open,
-      delivery_hours_close: config.delivery_hours_close,
+      delivery_schedule: config.delivery_schedule,
       cost: String(config.delivery_cost),
       minimum_order: String(config.delivery_minimum_order),
       coverage_zones: config.delivery_coverage_zones,
@@ -500,10 +498,19 @@ function DeliverySection() {
     setError(null)
     setSaved(false)
 
+    const scheduleError = getScheduleError(form.delivery_schedule)
+    if (scheduleError) {
+      setError(scheduleError)
+      return
+    }
+    if (form.is_enabled && form.delivery_schedule.every((ranges) => ranges.length === 0)) {
+      setError('Marcá al menos un día con delivery, o apagalo.')
+      return
+    }
+
     const payload = {
       delivery_enabled: form.is_enabled,
-      delivery_hours_open: form.delivery_hours_open,
-      delivery_hours_close: form.delivery_hours_close,
+      delivery_schedule: form.delivery_schedule,
       delivery_cost: Number(form.cost),
       delivery_minimum_order: Number(form.minimum_order),
       delivery_coverage_zones: form.coverage_zones,
@@ -573,32 +580,19 @@ function DeliverySection() {
               <span className={styles.groupTitle}>
                 <ClockIcon size={14} /> Horario de delivery
               </span>
-              <div className={`${styles.fieldRow} ${styles.fieldRowCompact}`}>
-                <div className={styles.field}>
-                  <label className={styles.label}>Inicio</label>
-                  <input
-                    name="delivery_hours_open"
-                    type="time"
-                    value={form.delivery_hours_open}
-                    onChange={handleField}
-                    className={styles.input}
-                    required
-                    disabled={busy}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label}>Fin</label>
-                  <input
-                    name="delivery_hours_close"
-                    type="time"
-                    value={form.delivery_hours_close}
-                    onChange={handleField}
-                    className={styles.input}
-                    required
-                    disabled={busy}
-                  />
-                </div>
-              </div>
+              <span className={styles.hint}>
+                El local también tiene que estar abierto: fuera de su horario no entra ninguna
+                reserva.
+              </span>
+              <ScheduleEditor
+                name="Horario de delivery"
+                schedule={form.delivery_schedule}
+                onChange={(delivery_schedule) => {
+                  setForm((prev) => ({ ...prev, delivery_schedule }))
+                  setSaved(false)
+                }}
+                disabled={busy}
+              />
             </div>
 
             <div className={`${styles.fieldRow} ${styles.fieldRowCompact}`}>

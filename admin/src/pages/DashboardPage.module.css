@@ -142,6 +142,32 @@
   color: var(--color-error);
 }
 
+/* Tienda desactivada: hasta cuándo */
+.pauseNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: -0.75rem 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-lg);
+}
+
+.pauseNotice button {
+  padding: 0.25rem 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 /* Stats grid */
 .statsGrid {
   display: grid;

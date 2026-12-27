@@ -18,8 +18,8 @@ import WhatsAppIcon from '../components/WhatsAppIcon'
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favoritesStorage'
 import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { getNewProductIds } from '../lib/newProducts'
-import type { ProductType } from '@jaby/shared'
-import { formatPrice, getDistanceSale, toWhatsAppNumber } from '@jaby/shared'
+import type { ProductType, WeeklyScheduleType } from '@jaby/shared'
+import { formatPrice, getDistanceSale, getScheduleLines, toWhatsAppNumber } from '@jaby/shared'
 import styles from './CatalogPage.module.css'
 
 // ─── Banner ───────────────────────────────────────────────────────────────────
@@ -36,15 +36,11 @@ function BannerStrip() {
 
 // ─── Closed Notice ────────────────────────────────────────────────────────────
 
-function ClosedNotice({ reopenTime }: { reopenTime: string | null }) {
+function ClosedNotice({ reopensAt }: { reopensAt: string | null }) {
   return (
     <div className={styles.closedNotice} role="status">
       <p className={styles.closedTitle}>Actualmente estamos cerrados</p>
-      {reopenTime && (
-        <p className={styles.closedSub}>
-          Volvemos a tomar reservas a partir de las {reopenTime} hs.
-        </p>
-      )}
+      {reopensAt && <p className={styles.closedSub}>Volvemos a tomar reservas {reopensAt}.</p>}
     </div>
   )
 }
@@ -303,9 +299,17 @@ const StoreIcon = () => (
   </InfoIcon>
 )
 
+function ScheduleLines({ schedule }: { schedule: WeeklyScheduleType }) {
+  return getScheduleLines(schedule).map(({ days, hours }) => (
+    <span key={days} className={styles.storeInfoSub}>
+      {days}: {hours}
+    </span>
+  ))
+}
+
 function StoreInfoBanner() {
   const { data: config } = useStoreConfig()
-  const { isDeliveryAvailable } = useAppStatus()
+  const { isDeliveryAvailable, deliveryOpensAt, deliveryClosesAt } = useAppStatus()
   const [showCoverageZones, setShowCoverageZones] = useState(false)
   // En mobile el bloque arranca plegado; en desktop siempre se ve abierto
   const [expanded, setExpanded] = useState(false)
@@ -399,19 +403,22 @@ function StoreInfoBanner() {
                 )}
               </div>
               {config?.delivery_enabled ? (
-                <span className={styles.storeInfoSub}>
-                  {formatHour(config.delivery_hours_open)} —{' '}
-                  {formatHour(config.delivery_hours_close)}hs ·{' '}
-                  <span
-                    className={
-                      isDeliveryAvailable
-                        ? styles.storeInfoStatusOpen
-                        : styles.storeInfoStatusClosed
-                    }
-                  >
-                    {isDeliveryAvailable ? 'Abierto ahora' : 'Cerrado ahora'}
+                <>
+                  <ScheduleLines schedule={config.delivery_schedule} />
+                  <span className={styles.storeInfoSub}>
+                    <span
+                      className={
+                        isDeliveryAvailable
+                          ? styles.storeInfoStatusOpen
+                          : styles.storeInfoStatusClosed
+                      }
+                    >
+                      {isDeliveryAvailable ? 'Abierto ahora' : 'Cerrado ahora'}
+                    </span>
+                    {deliveryClosesAt && ` · cierra ${deliveryClosesAt}`}
+                    {deliveryOpensAt && ` · abre ${deliveryOpensAt}`}
                   </span>
-                </span>
+                </>
               ) : (
                 <span className={styles.storeInfoSub}>No disponible</span>
               )}
@@ -424,14 +431,8 @@ function StoreInfoBanner() {
             </span>
             <div className={styles.storeInfoText}>
               <span className={styles.storeInfoLabel}>Retiro en local</span>
-              {config ? (
-                <span className={styles.storeInfoSub}>
-                  {formatHour(config.business_hours_open)} —{' '}
-                  {formatHour(config.business_hours_close)}hs · Sin costo adicional
-                </span>
-              ) : (
-                <span className={styles.storeInfoSub}>Sin costo adicional</span>
-              )}
+              {config && <ScheduleLines schedule={config.business_schedule} />}
+              <span className={styles.storeInfoSub}>Sin costo adicional</span>
             </div>
           </div>
 
@@ -525,11 +526,6 @@ function ScrollToTopBtn() {
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatHour(time: string | null | undefined): string {
-  if (!time) return ''
-  return time.slice(0, 5)
-}
-
 function ProductSkeletonGrid({ count = 8 }: { count?: number }) {
   return (
     <div className={styles.productsGrid} aria-label="Cargando productos" aria-busy="true">
@@ -571,7 +567,9 @@ function CatalogPage() {
     isAppActive,
     isStoreOpen,
     isDeliveryAvailable,
-    reopenTime,
+    reopensAt,
+    deliveryOpensAt,
+    deliveryClosesAt,
     showPrices,
     config,
     isLoading,
@@ -719,8 +717,8 @@ function CatalogPage() {
         storeName={config?.store_name ?? 'Antojos Ya'}
         whatsappNumber={config?.whatsapp_number}
         isDeliveryAvailable={isDeliveryAvailable}
-        deliveryHoursOpen={config?.delivery_hours_open}
-        deliveryHoursClose={config?.delivery_hours_close}
+        deliveryOpensAt={deliveryOpensAt}
+        deliveryClosesAt={deliveryClosesAt}
         products={allProducts ?? []}
         showPrices={showPrices}
         search={search}
@@ -732,9 +730,7 @@ function CatalogPage() {
         <BannerStrip />
 
         {/* Aviso de cierre */}
-        {(!isAppActive || !isStoreOpen) && (
-          <ClosedNotice reopenTime={!isStoreOpen ? reopenTime : null} />
-        )}
+        {!canOrder && <ClosedNotice reopensAt={reopensAt} />}
 
         {/* Productos destacados */}
         {(featuredLoading || (featured && featured.length > 0)) && (

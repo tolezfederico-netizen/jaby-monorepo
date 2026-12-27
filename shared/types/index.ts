@@ -15,6 +15,8 @@ import {
   ProductCreateSchema,
   ProductSchema,
   ProductUpdateSchema,
+  TimeRangeSchema,
+  WeeklyScheduleSchema,
 } from '../schemas'
 
 export type ProductType = z.infer<typeof ProductSchema>
@@ -26,6 +28,8 @@ export type CategoryType = z.infer<typeof CategorySchema>
 export type CategoryCreateType = z.infer<typeof CategoryCreateSchema>
 export type CategoryUpdateType = z.infer<typeof CategoryUpdateSchema>
 export type StoreConfigType = z.infer<typeof StoreConfigSchema>
+export type TimeRangeType = z.infer<typeof TimeRangeSchema>
+export type WeeklyScheduleType = z.infer<typeof WeeklyScheduleSchema>
 
 export type OrderCreateType = z.infer<typeof OrderCreateSchema>
 export type OrderStatusType = z.infer<typeof OrderStatusSchema>

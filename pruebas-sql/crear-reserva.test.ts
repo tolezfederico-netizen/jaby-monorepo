@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { cargarUsuarios, como, crearBase, type Rol } from './base'
+import { cargarUsuarios, como, crearBase, SIEMPRE_ABIERTO, type Rol } from './base'
 
 const CATEGORIA = '00000000-0000-0000-0000-0000000000c1'
 const GASEOSA = '00000000-0000-0000-0000-0000000000d1'
@@ -13,10 +13,9 @@ const CLAVE = '00000000-0000-4000-8000-0000000000e1'
 const OTRA_CLAVE = '00000000-0000-4000-8000-0000000000e2'
 const TELEFONO = '5491123456789'
 
-// Apertura y cierre iguales: abierto todo el día.
 const CONFIG = `
-is_app_active = true, business_hours_open = '00:00', business_hours_close = '00:00',
-delivery_enabled = true, delivery_hours_open = '00:00', delivery_hours_close = '00:00',
+is_app_active = true, business_schedule = '${SIEMPRE_ABIERTO}',
+delivery_enabled = true, delivery_schedule = '${SIEMPRE_ABIERTO}',
 delivery_cost = 700, delivery_minimum_order = 1500.5
 `
 
@@ -202,11 +201,7 @@ describe('rechazos: no queda nada guardado', () => {
 
   it.each([
     ['pausado', 'is_app_active = false'],
-    [
-      'fuera de horario',
-      `business_hours_open = ((now() at time zone 'America/Argentina/Buenos_Aires') + interval '1 hour')::time,
-       business_hours_close = ((now() at time zone 'America/Argentina/Buenos_Aires') + interval '2 hours')::time`,
-    ],
+    ['con todos los días cerrados', `business_schedule = '[[],[],[],[],[],[],[]]'`],
   ])('local %s', async (_, cambio) => {
     await db.exec(`update store_config set ${cambio}`)
     await expect(reservar()).rejects.toThrow('El local no está tomando reservas en este momento')

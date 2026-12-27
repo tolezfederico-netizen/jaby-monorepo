@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildNotice } from '../supabase/functions/notify-new-order/message'
-import { cargarUsuarios, como, crearBase, type Rol } from './base'
+import { cargarUsuarios, como, crearBase, SIEMPRE_ABIERTO, type Rol } from './base'
 
 const CATEGORIA = '00000000-0000-0000-0000-0000000000c1'
 const GASEOSA = '00000000-0000-0000-0000-0000000000d1'
@@ -12,8 +12,8 @@ const TELEFONO = '5491123456789'
 const TOTAL = 3000.3
 
 const CONFIG = `
-is_app_active = true, business_hours_open = '00:00', business_hours_close = '00:00',
-delivery_enabled = true, delivery_hours_open = '00:00', delivery_hours_close = '00:00',
+is_app_active = true, business_schedule = '${SIEMPRE_ABIERTO}',
+delivery_enabled = true, delivery_schedule = '${SIEMPRE_ABIERTO}',
 delivery_cost = 700, delivery_minimum_order = 0, show_prices = true,
 mercadopago_enabled = true, mercadopago_delivery_enabled = true
 `
