@@ -153,7 +153,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 27/12/2026 (5.3): el usuario aprobó y aplicó la migración de stock. Los criterios los eligió Claude, casi todos de Grow, y se le informaron: se descuenta al reservar y no al confirmar; en 0 se muestra agotado sin tocar la marca "Agotado"; el aviso de stock bajo arranca en 3; la cantidad se puede leer sin sesión, porque la tienda la necesita; y una reserva falsa retiene unidades hasta que se cancela.
 - 27/12/2026 (5.4): el usuario aplicó las migraciones de marcas y precios. Los criterios los eligió Claude y se le informaron: "Coca Cola" y "coca-cola" son la misma marca; no hay opción "todo el catálogo"; el redondeo nunca va en contra del cambio; si un precio cambió desde la vista previa no se aplica nada; y "Deshacer" no toca lo que se editó después.
 - 27/12/2026 (5.5): el usuario aprobó hacer las cuatro funciones con borrado definitivo, y aplicó las dos migraciones (horarios viejos y eliminados). Los criterios los eligió Claude y se le informaron: un recuperado vuelve pausado; "Sin foto" y "Eliminados" aparecen solo si hay alguno; y en el celular, al editar, no está "Cancelar".
-- Pendientes de responder: D5 a D7, en el análisis.
+- 27/12/2026 (6.2, D6): sí a Cloudflare Pages, con el plan de la tarea. Vercel no se apaga hasta que lo decida.
+- Pendientes de responder: D5 y D7, en el análisis.
 
 ## Trampas
 
