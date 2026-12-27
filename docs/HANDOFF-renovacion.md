@@ -6,12 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 4 completas. La 5.1 está hecha y publicada; falta regenerar `supabase/schema.sql`.
+**27/12/2026:** etapas 0 a 4 y tarea 5.1 completas. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-1. Usuario: regenerar `supabase/schema.sql`. Claude: poner `20261227000000` en `ULTIMA_EN_SCHEMA` (`pruebas-sql/base.ts`).
-2. La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.2.
+La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.2 (Opus, alto).
 
 Tarea 5.1 hecha el 27/12/2026 (commit `9dd4269`, migración `20261227000000_alcohol.sql` aplicada y `create-order` desplegada). `categories.age_restriction` (ninguna, alcohol, otros +18; null = sin definir, pide la edad igual), horario de alcohol para retiro y delivery en Configuración, y `create_order` valida las dos cosas. Los cigarrillos no estaban en el plan: con una marca solo de alcohol iban a dejar de pedir la edad. La hora que cuenta es la de la reserva; con pago online, también la de 15 minutos después. El dueño cambia a mano el horario de verano. Claude la probó en local, en celular y escritorio, con datos simulados, y después en la tienda publicada: la #99 (sin alcohol) no pidió la edad; el servidor rechazó cerveza sin la declaración y fuera de hora, en retiro y delivery; la #100 (cerveza) entró. También favoritos y "Repetir reserva" fuera de hora. Las dos reservas quedaron canceladas sin avisar por WhatsApp, y el horario de alcohol quedó vacío. Las 7 categorías quedaron marcadas. El rechazo del pago online cerca del cierre está probado solo en los tests y con datos simulados.
 
@@ -103,8 +102,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 ## Entorno
 
 - Repo `Desktop/Jaby`, rama `master`, GitHub `tolezfederico-netizen/jaby-monorepo`. Al 26/12/2026 `master` está al día con `origin`. En esta PC hay dos cuentas de GitHub guardadas; para este repo quedó fija `tolezfederico-netizen` en `.git/config`.
-- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 26/12/2026, en `Desktop/Jaby-backups/2026-12-26_0709` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
-- Base al 23/12/2026: 30 reservas al 26/12 (las últimas, #81 a #92, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 18 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
+- Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_0857` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
+- Base al 23/12/2026: 30 reservas al 26/12 (las últimas, #81 a #92, de prueba), 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 19 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
 - Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada, al día con `master` pero con 8 archivos modificados sin commitear) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.

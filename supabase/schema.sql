@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict LJgnnJU1F3nywwXcxxc0ffbuYptSexa9SpMWncQ1h6wLFLRfv6bU0uQEAuzOuXQ
+\restrict kNJ7HDXGhnycsawqXMq4IjIbLJ9lNj22dXhtzngdWXE9xFH4N5MHXQY9UrRBKTs
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -164,6 +164,11 @@ declare
   v_payment_expires_at timestamptz;
   v_consent boolean := coalesce((p_order ->> 'marketing_consent')::boolean, false);
   v_now time := (now() at time zone 'America/Argentina/Buenos_Aires')::time;
+  v_is_adult boolean := coalesce((p_order ->> 'is_adult')::boolean, false);
+  v_has_alcohol boolean := false;
+  v_needs_adult boolean := false;
+  v_alcohol_open time;
+  v_alcohol_close time;
   v_config public.store_config%rowtype;
   v_previous public.orders%rowtype;
   v_item record;
@@ -268,9 +273,10 @@ begin
     select
       i.value ->> 'product_name' as requested_name,
       (i.value ->> 'quantity')::integer as quantity,
-      p.id, p.name, p.price, p.is_active, p.is_out_of_stock
+      p.id, p.name, p.price, p.is_active, p.is_out_of_stock, c.age_restriction
     from jsonb_array_elements(p_order -> 'items') with ordinality as i (value, position)
     left join public.products p on p.id = (i.value ->> 'product_id')::uuid
+    left join public.categories c on c.id = p.category_id
     order by i.position
   loop
     if v_item.id is null then
@@ -294,7 +300,38 @@ begin
       'subtotal', v_item.price * v_item.quantity
     );
     v_items_total := v_items_total + v_item.price * v_item.quantity;
+    v_has_alcohol := v_has_alcohol or coalesce(v_item.age_restriction = 'alcohol', false);
+    v_needs_adult := v_needs_adult or v_item.age_restriction is distinct from 'none';
   end loop;
+
+  -- Mayoría de edad, y horario para las bebidas alcohólicas. Una categoría sin definir pide la edad,
+  -- pero no queda atada al horario.
+  if v_needs_adult and not v_is_adult then
+    raise exception 'Para reservar tenés que confirmar que sos mayor de 18 años. Si ya lo hiciste, recargá la página.';
+  end if;
+
+  if v_modality = 'delivery' then
+    v_alcohol_open := v_config.alcohol_delivery_open;
+    v_alcohol_close := v_config.alcohol_delivery_close;
+  else
+    v_alcohol_open := v_config.alcohol_pickup_open;
+    v_alcohol_close := v_config.alcohol_pickup_close;
+  end if;
+
+  if v_has_alcohol and v_alcohol_open is not null then
+    if not public.is_within_hours(v_alcohol_open, v_alcohol_close, v_now) then
+      raise exception 'Las bebidas alcohólicas se pueden reservar para % de % a %. Sacalas de la reserva para seguir.',
+        case when v_modality = 'delivery' then 'delivery' else 'retiro' end,
+        to_char(v_alcohol_open, 'HH24:MI'), to_char(v_alcohol_close, 'HH24:MI');
+    end if;
+    -- Online se vende al pagar: los 15 minutos para hacerlo también tienen que entrar en el horario
+    if v_online
+      and not public.is_within_hours(v_alcohol_open, v_alcohol_close, v_now + interval '15 minutes')
+    then
+      raise exception 'Está por terminar el horario de venta de bebidas alcohólicas y no se llega a pagar online. Elegí pagar al % o sacalas de la reserva.',
+        case when v_modality = 'delivery' then 'recibir' else 'retirar' end;
+    end if;
+  end if;
 
   if v_modality = 'delivery' then
     if not v_config.delivery_enabled
@@ -816,8 +853,17 @@ CREATE TABLE public.categories (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name text NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    age_restriction text,
+    CONSTRAINT categories_age_restriction_check CHECK ((age_restriction = ANY (ARRAY['none'::text, 'adults'::text, 'alcohol'::text])))
 );
+
+
+--
+-- Name: COLUMN categories.age_restriction; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.categories.age_restriction IS 'none, adults (solo mayores de 18, como cigarrillos) o alcohol (además, con horario de venta). Null = sin definir: se pide la mayoría de edad igual.';
 
 
 --
@@ -1110,6 +1156,12 @@ CREATE TABLE public.store_config (
     tax_id text,
     legal_address text,
     contact_email text,
+    alcohol_pickup_open time without time zone,
+    alcohol_pickup_close time without time zone,
+    alcohol_delivery_open time without time zone,
+    alcohol_delivery_close time without time zone,
+    CONSTRAINT store_config_alcohol_delivery_check CHECK (((num_nulls(alcohol_delivery_open, alcohol_delivery_close) = ANY (ARRAY[0, 2])) AND (alcohol_delivery_open <> alcohol_delivery_close))),
+    CONSTRAINT store_config_alcohol_pickup_check CHECK (((num_nulls(alcohol_pickup_open, alcohol_pickup_close) = ANY (ARRAY[0, 2])) AND (alcohol_pickup_open <> alcohol_pickup_close))),
     CONSTRAINT store_config_contact_email_check CHECK ((char_length(contact_email) <= 254)),
     CONSTRAINT store_config_legal_address_check CHECK ((char_length(legal_address) <= 200)),
     CONSTRAINT store_config_legal_name_check CHECK ((char_length(legal_name) <= 160)),
@@ -1143,6 +1195,20 @@ COMMENT ON COLUMN public.store_config.legal_name IS 'Nombre o razón social del 
 --
 
 COMMENT ON COLUMN public.store_config.tax_id IS 'CUIT del titular, solo dígitos. Es público.';
+
+
+--
+-- Name: COLUMN store_config.alcohol_pickup_open; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.alcohol_pickup_open IS 'Horario para reservar alcohol con retiro. Vacío = sin límite. Puede pasar la medianoche.';
+
+
+--
+-- Name: COLUMN store_config.alcohol_delivery_open; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.alcohol_delivery_open IS 'Horario para reservar alcohol con delivery. Vacío = sin límite. Puede pasar la medianoche.';
 
 
 --
@@ -2101,5 +2167,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict LJgnnJU1F3nywwXcxxc0ffbuYptSexa9SpMWncQ1h6wLFLRfv6bU0uQEAuzOuXQ
+\unrestrict kNJ7HDXGhnycsawqXMq4IjIbLJ9lNj22dXhtzngdWXE9xFH4N5MHXQY9UrRBKTs
 
