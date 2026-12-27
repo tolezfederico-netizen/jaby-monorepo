@@ -12,7 +12,9 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 La tarea de la etapa 5 que más pese para el próximo cliente; si no hay preferencia, la 5.3 (Opus, alto).
 
-Queda un resto de la 5.2: desde el 28/12/2026, una migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`: ya no se usan, pero una pestaña vieja de la tienda las necesita.
+Queda un resto de la 5.2: desde el 28/12/2026, una migración que borre `business_hours_open`, `business_hours_close`, `delivery_hours_open` y `delivery_hours_close`: ya no se usan, pero una pestaña vieja de la tienda las necesita. La aplica el usuario, y después hay que regenerar `schema.sql`.
+
+Opcional, si el usuario lo aprueba: ver la vuelta automática en la base publicada. Desactivar la tienda desde el Dashboard, poner `reopens_on` en la fecha de hoy por SQL (el admin deja elegir recién desde mañana) y confirmar que en un minuto se activa sola.
 
 Tarea 5.2 hecha el 27/12/2026 (commit `bf09a6f`, migración `20261227010000_schedules.sql` aplicada, sin cambios de funciones). Los horarios por día se cargan en Configuración (`components/ScheduleEditor.tsx`) y la pausa, en "Desactivar" del Dashboard (`components/PauseStoreModal.tsx`). El horario de alcohol sigue igual, uno para todos los días. Si a las 0 h del día de vuelta todavía corre el turno de la noche anterior, la tienda espera a que termine. En el celular, el encabezado de la tienda ya no dice la hora del delivery: no entraba. Claude la probó en local con datos simulados, en celular y escritorio, y después contra la base publicada, con el admin local y la tienda publicada: domingo cerrado para el local y para el delivery, y pausa hasta el día siguiente, vistos en vivo en la tienda y rechazados por `create-order`; después, la reserva #101 (delivery), cancelada sin avisar por WhatsApp. Horarios y tienda quedaron como estaban. **La vuelta automática no se vio en la base publicada:** la tarea corre cada minuto sin error y no reabre antes de tiempo, pero el día de vuelta en sí está probado solo en `pruebas-sql/horarios.test.ts`.
 
@@ -129,6 +131,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 26/12/2026: el MCP de Supabase pasa a tener escritura en esta base, para que Claude corra los cambios de datos. Las migraciones, el despliegue de funciones y los secrets siguen siendo del usuario.
 - 26/12/2026 (4.4), aprobado con el plan de la tarea: al volver de Mercado Pago con el pago aprobado se muestra "Estamos confirmando tu pago" en lugar de "Pagar ahora"; si el carrito cambió mientras se pagaba, no se vacía; y una reserva online pasa a "Tu última reserva" recién cuando se paga.
 - 27/12/2026 (5.1): la leyenda "Beber con moderación" queda en el pie siempre que la tienda venda alcohol, no solo con alcohol en el carrito. Aprobado con el plan: horario de alcohol separado para retiro y delivery, vacío = sin límite, y que cuente la hora de la reserva. La tercera marca (otros +18, como cigarrillos) la sumó Claude al ver esa categoría; se le avisó antes de aplicar la migración. No hay un bloqueo del pago online solo para el alcohol: se suma si Mercado Pago o el abogado lo piden.
+- 27/12/2026 (5.2), aprobado con el plan de la tarea: la pausa vuelve un día, no a una hora; una franja que pasa la medianoche es del día en que abre; el horario de alcohol sigue siendo uno para todos los días; y las columnas de horario viejas se borran aparte.
 - Pendientes de responder: D5 a D7, en el análisis.
 
 ## Trampas
@@ -138,6 +141,8 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` crea en `pending` o, con pago online, en `pending_payment`. Desde la 4.2, el admin no puede insertar.
 - Para probar en el admin local sin escribir en la base: reemplazar en la pestaña `window.fetch` (responder los `PATCH` a `/rest/v1/`) y `window.open`, y recargar al terminar. Si hay sesión guardada, no hace falta que el usuario ingrese.
 - En la tienda, las categorías no se actualizan en vivo: una pestaña abierta tarda hasta 10 minutos en ver un cambio de marca +18. Si mientras tanto el servidor rechaza la reserva, se recargan solas y aparece la casilla.
+- Si el código lee columnas de una migración sin aplicar, la tienda y el admin locales no cargan la configuración: avisarle al usuario. Para probar igual, reemplazar `window.fetch` en la pestaña, sumar las columnas a la respuesta e invalidar la consulta con `queryClient`.
+- Al regenerar `schema.sql`, un test que corra esa misma migración falla con "already exists": sacarlo, o deshacerla antes como en `administradores.test.ts`.
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
 - Probar en el navegador: en `.claude/launch.json` están `original-client` y `original-admin` (si 5173/5174 están ocupados, toman otro puerto). La clave del admin la escribe el usuario. Las direcciones de cada deploy en Vercel piden login de Vercel: para probar, usar el admin local, que va contra la misma base.
