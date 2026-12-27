@@ -192,7 +192,7 @@ Cada tarea es independiente.
 | 5.1 | "+18" solo cuando corresponde                             | Opus   | alto     | Hecha (27/12/2026) |
 | 5.2 | Horarios por día y pausa con fecha de vuelta              | Opus   | alto     | Hecha (27/12/2026) |
 | 5.3 | Stock numérico opcional                                   | Opus   | alto     | Hecha (27/12/2026) |
-| 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Pendiente          |
+| 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Hecha (27/12/2026) |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Pendiente          |
 | 5.6 | Reportes                                                  | Opus   | alto     | Pendiente          |
 | 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
@@ -213,7 +213,9 @@ Grow: `horarios_validos`, `EditorHorarios.tsx`, `reabrir_tienda_pausada`.
 `stock` vacío = no se controla y sigue valiendo "Agotado". Se descuenta al reservar y vuelve al cancelar o vencer. Ajuste rápido, "Vendí en mostrador", "Últimas N unidades" y aviso de stock bajo.
 Grow: `2026-12-10-stock-numerico.sql`, `2026-12-10-proteger-stock.sql`, `docs/HANDOFF-grow-stock.md`.
 
-**5.4** En dos entregas:
+**5.4** Hecha el 27/12/2026. La marca la ordena la base (`brand_key`) y los precios se cambian solo con `change_prices`.
+
+En dos entregas:
 
 - **a) Marca.** Campo opcional en el producto, con sugerencias de las ya cargadas para no repetir "Coca Cola" y "Coca-Cola". Ponerla a varios productos juntos, filtro por marca y "Sin marca" en el admin, y que el buscador de la tienda también la mire.
 - **b) Precios.** Subir o bajar un porcentaje a una marca, una categoría o los productos elegidos, con redondeo, vista previa, historial y "Deshacer". Las reservas ya hechas no cambian.

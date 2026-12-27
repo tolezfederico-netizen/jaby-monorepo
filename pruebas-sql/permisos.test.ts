@@ -13,6 +13,8 @@ const PAGOS = ['payment_events']
 const ARREPENTIMIENTOS = ['withdrawal_requests']
 // Se prueba en stock.test.ts.
 const STOCK = ['stock_movements']
+// Se prueba en precios.test.ts.
+const PRECIOS = ['price_changes', 'price_change_items']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']
 
 // Una fila por tabla, con datos inventados.
@@ -69,6 +71,7 @@ describe('esquema', () => {
         ...PAGOS,
         ...ARREPENTIMIENTOS,
         ...STOCK,
+        ...PRECIOS,
       ].sort()
     )
   })

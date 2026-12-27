@@ -6,6 +6,7 @@ export const ProductSchema = z.object({
   description: z.string().nullable().optional(),
   price: z.number().nullable().optional(),
   category_id: z.string().uuid(),
+  brand: z.string().nullable().optional(),
   image_url: z.string().nullable().optional(),
   is_active: z.boolean(),
   is_featured: z.boolean(),
@@ -22,6 +23,8 @@ export const ProductCreateSchema = z.object({
   description: z.string().optional(),
   price: z.number().optional(),
   category_id: z.string().uuid(),
+  // Null la quita. La base la guarda escrita como en los otros productos de la misma marca
+  brand: z.string().nullable().optional(),
   image_url: z.string().optional(),
   is_active: z.boolean(),
   is_featured: z.boolean(),

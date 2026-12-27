@@ -75,6 +75,56 @@
   display: none;
 }
 
+.filtersBottom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filtersBottom .categoryRow {
+  flex: 1;
+  min-width: 0;
+}
+
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.375rem;
+}
+
+.toolButton {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.toolButton:hover:not(:disabled) {
+  border-color: rgba(233, 30, 140, 0.45);
+}
+
+.toolButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toolActive {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.brandSelect {
+  max-width: 11rem;
+  text-overflow: ellipsis;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -202,6 +252,65 @@
 
 .cardInactive {
   background: #f7f6fa;
+}
+
+.cardSelected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.cardCheck {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* Acciones sobre los elegidos: a mano mientras se recorre la lista */
+.selectionBar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 40rem;
+  padding: 0.625rem 0.75rem;
+  margin: 1rem auto 0;
+  background: #fdf2f8;
+  border: 1px solid rgba(233, 30, 140, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(26, 16, 37, 0.18);
+}
+
+.selectionCount {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.selectionCount small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.selectionClose {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .cardImageWrap {
@@ -837,6 +946,42 @@
 
   .filtersTop > .filterLabel {
     display: none;
+  }
+
+  .filtersBottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .tools > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tools .brandSelect {
+    flex: 1.5;
+    max-width: none;
+  }
+
+  .selectionBar {
+    bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* El contador y la cruz arriba; las tres acciones abajo */
+  .selectionCount {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .selectionClose {
+    order: 1;
+  }
+
+  .selectionBar .toolButton {
+    order: 2;
+    flex: 1;
+    padding: 0 0.25rem;
   }
 
   .statusGroup {

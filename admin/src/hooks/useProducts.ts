@@ -81,6 +81,28 @@ export function useUpdateProduct() {
   })
 }
 
+/** Pone la marca a varios productos, o la quita con null. Devuelve cómo quedó escrita. */
+export function useSetProductsBrand() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ ids, brand }: { ids: string[]; brand: string | null }) => {
+      const { data, error } = await supabase.rpc('set_products_brand', {
+        p_product_ids: ids,
+        p_brand: brand,
+      })
+
+      // P0001: rechazo con un mensaje para mostrar
+      if (error)
+        throw new Error(
+          error.code === 'P0001' ? error.message : 'No se pudo guardar. Intentá de nuevo.'
+        )
+      return data as string | null
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY }),
+  })
+}
+
 export function useDeleteProduct() {
   const queryClient = useQueryClient()
 

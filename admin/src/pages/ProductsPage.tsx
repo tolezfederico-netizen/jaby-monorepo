@@ -13,6 +13,9 @@ import { useStoreConfig } from '../hooks/useStoreConfig'
 import { isLowStock, isSoldOut, searchProducts, type ProductType } from '@jaby/shared'
 import ConfirmModal from '../components/ConfirmModal'
 import StockModal from '../components/StockModal'
+import BrandModal from '../components/BrandModal'
+import PriceModal from '../components/PriceModal'
+import { getBrands, MAX_BRAND_LENGTH, NO_BRAND } from '../lib/brands'
 import {
   PauseIcon,
   PlayIcon,
@@ -31,6 +34,7 @@ interface ProductFormData {
   description: string
   price: string
   category_id: string
+  brand: string
   image_url: string
   imageFile: File | null
   is_active: boolean
@@ -43,6 +47,7 @@ const EMPTY_FORM: ProductFormData = {
   description: '',
   price: '',
   category_id: '',
+  brand: '',
   image_url: '',
   imageFile: null,
   is_active: true,
@@ -56,6 +61,7 @@ function productToForm(p: ProductType): ProductFormData {
     description: p.description ?? '',
     price: p.price != null ? String(p.price) : '',
     category_id: p.category_id,
+    brand: p.brand ?? '',
     image_url: p.image_url ?? '',
     imageFile: null,
     is_active: p.is_active,
@@ -95,6 +101,11 @@ function ProductsPage() {
   const [stockProductId, setStockProductId] = useState<string | null>(null)
   const [searchName, setSearchName] = useState('')
   const [searchCategoryId, setSearchCategoryId] = useState('')
+  const [searchBrand, setSearchBrand] = useState('')
+  // Null = no se está eligiendo. Los elegidos se conservan al cambiar los filtros
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null)
+  const [isBrandOpen, setIsBrandOpen] = useState(false)
+  const [isPriceOpen, setIsPriceOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     getInitialFilter(searchParams.get('filter'))
   )
@@ -112,6 +123,16 @@ function ProductsPage() {
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
   const closeStock = useCallback(() => setStockProductId(null), [])
+  const closeBrand = useCallback(() => setIsBrandOpen(false), [])
+  const closePrice = useCallback(() => setIsPriceOpen(false), [])
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
 
   const openCreate = () => {
     setSelected(null)
@@ -195,18 +216,21 @@ function ProductsPage() {
         description: form.description.trim() || undefined,
         price: form.price !== '' ? Number(form.price) : undefined,
         category_id: form.category_id,
+        brand: form.brand.trim() || null,
         image_url: finalImageUrl,
         is_active: form.is_active,
         is_featured: form.is_featured,
         is_out_of_stock: form.is_out_of_stock,
       }
 
-      if (isCreating) {
-        await createProduct.mutateAsync(payload)
-      } else if (selected) {
-        await updateProduct.mutateAsync({ id: selected.id, payload })
-      }
+      const saved = isCreating
+        ? await createProduct.mutateAsync(payload)
+        : selected && (await updateProduct.mutateAsync({ id: selected.id, payload }))
       closeDialog()
+      // La base la escribe como en los otros productos de esa marca
+      if (saved?.brand && saved.brand !== payload.brand?.replace(/\s+/g, ' ')) {
+        showToast(`La marca quedó como "${saved.brand}", igual que en los otros productos.`)
+      }
     } catch {
       setFormError('Ocurrió un error al guardar. Intentá de nuevo.')
     }
@@ -342,7 +366,13 @@ function ProductsPage() {
     if (searchParams.get('filter')) setSearchParams({})
   }
 
+  const brands = getBrands(all)
+  // Si era la última con esa marca, el filtro ya no existe
+  const brandFilter = searchBrand === NO_BRAND || brands.includes(searchBrand) ? searchBrand : ''
+
   const filteredProducts = searchProducts(all, searchName).filter((p) => {
+    const matchesBrand =
+      brandFilter === '' || (brandFilter === NO_BRAND ? !p.brand : p.brand === brandFilter)
     const matchesCategory = searchCategoryId === '' || p.category_id === searchCategoryId
     const matchesStatus =
       statusFilter === 'all' ||
@@ -350,8 +380,23 @@ function ProductsPage() {
       (statusFilter === 'paused' && !p.is_active) ||
       (statusFilter === 'out_of_stock' && isSoldOut(p)) ||
       (statusFilter === 'low_stock' && needsRestock(p))
-    return matchesCategory && matchesStatus
+    return matchesBrand && matchesCategory && matchesStatus
   })
+
+  // De la lista y no del Set: alguno se pudo haber eliminado
+  const chosenIds = all.filter((p) => selectedIds?.has(p.id)).map((p) => p.id)
+  const visibleIds = filteredProducts.map((p) => p.id)
+  const hiddenChosen = chosenIds.filter((id) => !visibleIds.includes(id)).length
+  const allVisibleChosen = visibleIds.every((id) => selectedIds?.has(id))
+
+  const toggleVisible = () => {
+    const next = new Set(selectedIds)
+    for (const id of visibleIds) {
+      if (allVisibleChosen) next.delete(id)
+      else next.add(id)
+    }
+    setSelectedIds(next)
+  }
 
   const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? '—'
 
@@ -364,7 +409,7 @@ function ProductsPage() {
             <input
               type="text"
               className={styles.searchInput}
-              placeholder="Buscar por nombre o descripción..."
+              placeholder="Buscar por nombre, marca o descripción..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
             />
@@ -391,24 +436,64 @@ function ProductsPage() {
           </button>
         </div>
 
-        <div className={`${styles.chipRow} ${styles.categoryRow}`}>
-          <button
-            type="button"
-            className={`${styles.chip} ${searchCategoryId === '' ? styles.chipActive : ''}`}
-            onClick={() => setSearchCategoryId('')}
-          >
-            Todas las categorías
-          </button>
-          {categories?.map((c) => (
+        <div className={styles.filtersBottom}>
+          <div className={`${styles.chipRow} ${styles.categoryRow}`}>
             <button
-              key={c.id}
               type="button"
-              className={`${styles.chip} ${searchCategoryId === c.id ? styles.chipActive : ''}`}
-              onClick={() => setSearchCategoryId(searchCategoryId === c.id ? '' : c.id)}
+              className={`${styles.chip} ${searchCategoryId === '' ? styles.chipActive : ''}`}
+              onClick={() => setSearchCategoryId('')}
             >
-              {c.name}
+              Todas las categorías
             </button>
-          ))}
+            {categories?.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`${styles.chip} ${searchCategoryId === c.id ? styles.chipActive : ''}`}
+                onClick={() => setSearchCategoryId(searchCategoryId === c.id ? '' : c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.tools}>
+            {brands.length > 0 && (
+              <select
+                className={`${styles.toolButton} ${styles.brandSelect} ${brandFilter ? styles.toolActive : ''}`}
+                value={brandFilter}
+                onChange={(e) => setSearchBrand(e.target.value)}
+                aria-label="Filtrar por marca"
+              >
+                <option value="">Marca: todas</option>
+                <option value={NO_BRAND}>Sin marca</option>
+                {brands.map((brand) => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              className={`${styles.toolButton} ${selectedIds ? styles.toolActive : ''}`}
+              aria-pressed={selectedIds !== null}
+              onClick={() => setSelectedIds(selectedIds ? null : new Set())}
+            >
+              Seleccionar
+            </button>
+            <button
+              type="button"
+              className={styles.toolButton}
+              onClick={() => {
+                // Con productos elegidos, el cambio es para esos
+                if (chosenIds.length === 0) setSelectedIds(null)
+                setIsPriceOpen(true)
+              }}
+            >
+              Precios
+            </button>
+          </div>
         </div>
       </div>
 
@@ -424,8 +509,10 @@ function ProductsPage() {
           {filteredProducts.map((product) => (
             <li
               key={product.id}
-              className={`${styles.card} ${!product.is_active ? styles.cardInactive : ''}`}
-              onClick={() => openEdit(product)}
+              className={`${styles.card} ${!product.is_active ? styles.cardInactive : ''} ${
+                selectedIds?.has(product.id) ? styles.cardSelected : ''
+              }`}
+              onClick={() => (selectedIds ? toggleSelected(product.id) : openEdit(product))}
             >
               <div className={styles.cardImageWrap}>
                 {product.image_url ? (
@@ -440,17 +527,28 @@ function ProductsPage() {
                     <ImageIcon size={32} />
                   </span>
                 )}
-                <button
-                  type="button"
-                  className={`${styles.starButton} ${product.is_featured ? styles.starButtonOn : ''}`}
-                  onClick={(e) => handleToggleFeatured(product, e)}
-                  title={product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'}
-                  aria-label={
-                    product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'
-                  }
-                >
-                  <StarIcon size={16} filled={product.is_featured} />
-                </button>
+                {selectedIds ? (
+                  <input
+                    type="checkbox"
+                    className={styles.cardCheck}
+                    checked={selectedIds.has(product.id)}
+                    onChange={() => toggleSelected(product.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Elegir ${product.name}`}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className={`${styles.starButton} ${product.is_featured ? styles.starButtonOn : ''}`}
+                    onClick={(e) => handleToggleFeatured(product, e)}
+                    title={product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'}
+                    aria-label={
+                      product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'
+                    }
+                  >
+                    <StarIcon size={16} filled={product.is_featured} />
+                  </button>
+                )}
                 {!product.is_active && <span className={styles.pausedRibbon}>Pausado</span>}
               </div>
 
@@ -463,7 +561,10 @@ function ProductsPage() {
                     {product.description}
                   </span>
                 )}
-                <span className={styles.cardCategory}>{categoryName(product.category_id)}</span>
+                <span className={styles.cardCategory}>
+                  {categoryName(product.category_id)}
+                  {product.brand && ` · ${product.brand}`}
+                </span>
                 <div className={styles.cardTags}>
                   <span className={styles.cardPrice}>
                     {product.price != null ? formatPrice(product.price) : 'Sin precio'}
@@ -473,54 +574,101 @@ function ProductsPage() {
                 </div>
               </div>
 
-              <div className={styles.cardFooter}>
-                <button
-                  type="button"
-                  className={`${styles.iconBtn} ${styles.stockBtn} ${
-                    needsRestock(product) ? styles.stockBtnLow : ''
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setStockProductId(product.id)
-                  }}
-                >
-                  {product.stock != null ? `Stock: ${product.stock}` : 'Controlar stock'}
-                </button>
-                <button
-                  className={`${styles.iconBtn} ${
-                    product.is_active ? styles.iconBtnPause : styles.iconBtnActivate
-                  }`}
-                  onClick={(e) => handleToggleActive(product, e)}
-                  disabled={updateProduct.isPending}
-                  title={product.is_active ? 'Pausar' : 'Activar'}
-                >
-                  {product.is_active ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
-                  {product.is_active ? 'Pausar' : 'Activar'}
-                </button>
-                <button
-                  className={styles.iconBtn}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    openEdit(product)
-                  }}
-                  title="Editar"
-                  aria-label="Editar"
-                >
-                  <EditIcon size={15} />
-                </button>
-                <button
-                  className={`${styles.iconBtn} ${styles.iconBtnDelete}`}
-                  onClick={(e) => handleDeleteRequest(product, e)}
-                  disabled={deleteProduct.isPending}
-                  title="Eliminar"
-                  aria-label="Eliminar"
-                >
-                  <TrashIcon size={15} />
-                </button>
-              </div>
+              {!selectedIds && (
+                <div className={styles.cardFooter}>
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.stockBtn} ${
+                      needsRestock(product) ? styles.stockBtnLow : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setStockProductId(product.id)
+                    }}
+                  >
+                    {product.stock != null ? `Stock: ${product.stock}` : 'Controlar stock'}
+                  </button>
+                  <button
+                    className={`${styles.iconBtn} ${
+                      product.is_active ? styles.iconBtnPause : styles.iconBtnActivate
+                    }`}
+                    onClick={(e) => handleToggleActive(product, e)}
+                    disabled={updateProduct.isPending}
+                    title={product.is_active ? 'Pausar' : 'Activar'}
+                  >
+                    {product.is_active ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
+                    {product.is_active ? 'Pausar' : 'Activar'}
+                  </button>
+                  <button
+                    className={styles.iconBtn}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openEdit(product)
+                    }}
+                    title="Editar"
+                    aria-label="Editar"
+                  >
+                    <EditIcon size={15} />
+                  </button>
+                  <button
+                    className={`${styles.iconBtn} ${styles.iconBtnDelete}`}
+                    onClick={(e) => handleDeleteRequest(product, e)}
+                    disabled={deleteProduct.isPending}
+                    title="Eliminar"
+                    aria-label="Eliminar"
+                  >
+                    <TrashIcon size={15} />
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {selectedIds && (
+        <div className={styles.selectionBar}>
+          <span className={styles.selectionCount} role="status">
+            {chosenIds.length === 1 ? '1 elegido' : `${chosenIds.length} elegidos`}
+            {hiddenChosen > 0 && (
+              <small>
+                {hiddenChosen === 1 ? '1 no se ve' : `${hiddenChosen} no se ven`} con estos filtros
+              </small>
+            )}
+          </span>
+          <button
+            type="button"
+            className={styles.toolButton}
+            onClick={toggleVisible}
+            disabled={visibleIds.length === 0}
+          >
+            {allVisibleChosen && visibleIds.length > 0 ? 'Ninguno' : `Todos (${visibleIds.length})`}
+          </button>
+          <button
+            type="button"
+            className={styles.toolButton}
+            onClick={() => setIsBrandOpen(true)}
+            disabled={chosenIds.length === 0}
+          >
+            Poner marca
+          </button>
+          <button
+            type="button"
+            className={styles.toolButton}
+            onClick={() => setIsPriceOpen(true)}
+            disabled={chosenIds.length === 0}
+          >
+            Cambiar precios
+          </button>
+          <button
+            type="button"
+            className={styles.selectionClose}
+            onClick={() => setSelectedIds(null)}
+            aria-label="Terminar la selección"
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
       )}
 
       {/* Ventana centrada de edición / creación */}
@@ -633,6 +781,29 @@ function ProductsPage() {
                     </div>
                   </div>
 
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="product-brand">
+                      Marca
+                    </label>
+                    <input
+                      id="product-brand"
+                      name="brand"
+                      list="product-brands"
+                      autoComplete="off"
+                      maxLength={MAX_BRAND_LENGTH}
+                      value={form.brand}
+                      onChange={handleField}
+                      className={styles.input}
+                      placeholder="Opcional. Ej: Quilmes"
+                      disabled={isSaving}
+                    />
+                    <datalist id="product-brands">
+                      {brands.map((brand) => (
+                        <option key={brand} value={brand} />
+                      ))}
+                    </datalist>
+                  </div>
+
                   <div className={styles.toggleList}>
                     <label className={styles.toggleRow}>
                       <span>
@@ -738,6 +909,32 @@ function ProductsPage() {
 
       {stockProduct && (
         <StockModal product={stockProduct} threshold={lowStockThreshold} onClose={closeStock} />
+      )}
+
+      {isBrandOpen && (
+        <BrandModal
+          productIds={chosenIds}
+          brands={brands}
+          onClose={closeBrand}
+          onSaved={(brand) => {
+            const count = chosenIds.length === 1 ? '1 producto' : `${chosenIds.length} productos`
+            setIsBrandOpen(false)
+            setSelectedIds(null)
+            showToast(brand ? `Marca "${brand}" puesta a ${count}.` : `${count} sin marca.`)
+          }}
+        />
+      )}
+
+      {isPriceOpen && (
+        <PriceModal
+          products={all}
+          categories={categories ?? []}
+          selectedIds={selectedIds}
+          initialBrand={brandFilter === NO_BRAND ? '' : brandFilter}
+          initialCategoryId={searchCategoryId}
+          onApplied={() => setSelectedIds(null)}
+          onClose={closePrice}
+        />
       )}
 
       {productToPause && (

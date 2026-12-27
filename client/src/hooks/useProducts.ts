@@ -35,15 +35,22 @@ export function useProductsRealtime() {
   const queryClient = useQueryClient()
 
   useEffect(() => {
+    // Un cambio de precios avisa una vez por producto: se espera al último para leer el catálogo una vez
+    let timer: number | undefined
     const channelName = `db-products-${crypto.randomUUID()}`
     const channel = supabase
       .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['products'] })
+        window.clearTimeout(timer)
+        timer = window.setTimeout(
+          () => queryClient.invalidateQueries({ queryKey: ['products'] }),
+          300
+        )
       })
       .subscribe()
 
     return () => {
+      window.clearTimeout(timer)
       supabase.removeChannel(channel)
     }
   }, [queryClient])

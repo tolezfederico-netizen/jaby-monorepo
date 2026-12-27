@@ -32,6 +32,19 @@ describe('searchProducts', () => {
     expect(sorted.map((p) => p.name)).toEqual(['Gaseosa cola', 'Gaseosa cola', 'Combo previa'])
   })
 
+  it('busca en la marca, con o sin signos, y la pone antes que la descripción', () => {
+    const branded = [
+      { name: 'Combo', description: 'Con Coca-Cola' },
+      { name: 'Gaseosa 1,5 L', brand: 'Coca-Cola' },
+      { name: 'Gaseosa lima', brand: '7 Up' },
+      { name: 'Agua', brand: null },
+    ]
+    const found = (query: string) => searchProducts(branded, query).map((p) => p.name)
+    expect(found('coca cola')).toEqual(['Gaseosa 1,5 L', 'Combo'])
+    expect(found('cocacola 1,5')).toEqual(['Gaseosa 1,5 L'])
+    expect(found('7up')).toEqual(['Gaseosa lima'])
+  })
+
   it('sin texto devuelve todo', () => {
     expect(searchProducts(products, '   ')).toEqual(products)
   })
