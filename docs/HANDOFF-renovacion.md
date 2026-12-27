@@ -133,7 +133,6 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Para crear una reserva con pago online sin la tienda, llamar a `create-order` con la clave pública y `payment_method: 'mercadopago'`, y después a `mp-create-preference` con `order_id` y `token`.
 - El trigger `orders_validate_status` solo mira los UPDATE: un INSERT directo en `orders` puede entrar en cualquier estado y con cualquier fecha. `create_order` crea en `pending` o, con pago online, en `pending_payment`. Desde la 4.2, el admin no puede insertar.
 - Para probar en el admin local sin escribir en la base: reemplazar en la pestaña `window.fetch` (responder los `PATCH` a `/rest/v1/`) y `window.open`, y recargar al terminar. Si hay sesión guardada, no hace falta que el usuario ingrese.
-- Las categorías se ordenan solo por `sort_order` y 4 de las 7 lo tienen en 0: entre ellas, el orden puede cambiar en la tienda y el admin al editar una (visto el 27/12/2026). Se arregla sumando el nombre como segundo orden en los dos `useCategories`; sin hacer.
 - En la tienda, las categorías no se actualizan en vivo: una pestaña abierta tarda hasta 10 minutos en ver un cambio de marca +18. Si mientras tanto el servidor rechaza la reserva, se recargan solas y aparece la casilla.
 - Las pruebas seguidas chocan con el límite de 3 reservas cada 10 minutos por teléfono: usar otro número o esperar.
 - Un cambio de base que rechaza lo que hace el admin publicado va después de publicar el admin nuevo, y hay que recargar las pestañas abiertas.
