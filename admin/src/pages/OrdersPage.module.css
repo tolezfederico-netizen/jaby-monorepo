@@ -289,6 +289,10 @@
   opacity: 0.85;
 }
 
+.card_pending_payment {
+  border-left-color: var(--color-border);
+}
+
 .card_pending {
   border-left-color: var(--color-warning);
 }
@@ -464,6 +468,11 @@
   font-weight: 600;
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
+}
+
+.badge_pending_payment {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: var(--color-text-secondary);
 }
 
 .badge_pending {

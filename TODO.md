@@ -10,6 +10,7 @@ Las tareas en orden, con modelo y esfuerzo, están en [docs/PLAN-renovacion.md](
 
 - [ ] Cargar `xlsx-js-style` recién al exportar: hoy infla el chunk de Clientes del admin (~640 KB).
 - [ ] Mover `OrderWithItemsSchema` a `shared`.
+- [ ] Al entrar directo a `/checkout`, mientras carga la configuración se ve un instante "El local no está tomando reservas en este momento" (`useAppStatus` devuelve `isAppActive: false` durante `isLoading`).
 - [ ] Unificar (o al menos mantener sincronizados) los schemas de pedido de `shared` y de la Edge Function.
 
 ## Operativo

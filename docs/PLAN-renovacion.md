@@ -152,7 +152,7 @@ Necesita la etapa 2. Conviene tener la 3 y, antes de cobrar de verdad, la 5.3.
 | 4.4 | Tienda                                    | Opus   | alto     | Hecha (26/12/2026) |
 | 4.5 | Admin                                     | Sonnet | medio    | Hecha (26/12/2026) |
 | 4.6 | Textos legales y botón de arrepentimiento | Opus   | alto     | Hecha (26/12/2026) |
-| 4.7 | Prueba completa con cuentas de prueba     | Opus   | alto     | Pendiente          |
+| 4.7 | Prueba completa con cuentas de prueba     | Opus   | alto     | Hecha (27/12/2026) |
 
 Reglas para toda la etapa (el detalle, en [PAGO-ONLINE.md](PAGO-ONLINE.md), que hay que leer antes de cualquier tarea de esta etapa):
 
@@ -180,7 +180,7 @@ Grow: `client/src/utils/pagoMercadoPago.ts`, `useReconciliarPagoPendiente.ts`.
 **4.6** Hoy los Términos dicen "no hay pagos online" y que la compraventa se celebra al pagar y entregar. Versión distinta según lo que tenga activo el comercio. Página y tabla de arrepentimiento, y su sección en el admin. Datos del titular en Configuración (razón social, CUIT, domicilio).
 Grow: `2026-12-02-arrepentimiento.sql`, `client/src/utils/ventaADistancia.ts`, `ArrepentimientoPage.tsx`, `ArrepentimientosPage.tsx`, arquitectura v14 §13.7.
 
-**4.7** Pago aprobado, abandonado, vencido, rechazado, reembolsado y aprobado después de vencer, en retiro y en delivery. Trampas ya conocidas en Grow: `docs/HANDOFF-grow-pagos.md`.
+**4.7** Pago aprobado, abandonado, vencido, rechazado, reembolsado y aprobado después de vencer, en retiro y en delivery. Trampas ya conocidas en Grow: `docs/HANDOFF-grow-pagos.md`. Resultados, en HANDOFF-renovacion.md.
 **No se activa en un comercio real sin la revisión legal y las credenciales de producción del negocio. Si vende alcohol, tampoco sin la 5.1 y la respuesta de Mercado Pago.**
 
 ## Etapa 5. Que el dueño trabaje menos

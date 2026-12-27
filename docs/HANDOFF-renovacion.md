@@ -6,11 +6,11 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**26/12/2026:** etapas 0 a 3 completas. De la etapa 4, hechas la 4.1 a la 4.6. Migraciones aplicadas y `supabase/schema.sql` al día.
+**27/12/2026:** etapas 0 a 4 completas. Migraciones aplicadas y `supabase/schema.sql` al día.
 
 ## Próximo paso
 
-Etapa 4, tarea 4.7 del plan: prueba completa con cuentas de prueba (Opus, alto).
+Etapa 5 del plan. Conviene la 5.1 ("+18" solo cuando corresponde; Opus, alto): sin ella, un comercio que venda alcohol no puede activar el pago online.
 
 En la base, el pago online está **prendido** para retiro y delivery desde el 26/12/2026, con credenciales de prueba, y la tienda ya lo ofrece.
 
@@ -19,15 +19,32 @@ Le quedan al usuario, sin frenar la programación:
 - Leer los términos de Mercado Pago con su cuenta y preguntar a soporte por la venta de alcohol: el texto está en PAGO-ONLINE.md.
 - Llevarle [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md) al abogado.
 
+Tarea 4.7 hecha el 26 y 27/12/2026, con cuentas de prueba en la tienda publicada: los pagos y reembolsos los hizo el usuario; Claude revisó la base, la tienda y el admin. Todos los casos dieron lo esperado:
+
+| Caso                 | Retiro | Delivery |
+| -------------------- | ------ | -------- |
+| Aprobado             | #94    | #91, #95 |
+| Rechazado y repagado | #94    | #95      |
+| Abandonado y vencido | #97    | #93, #96 |
+| Pagar ya vencida     | #97    | #96      |
+| Pago tardío aprobado | #98    | -        |
+| Reembolsado          | #94    | #91      |
+
+- **Mercado Pago no deja pagar una reserva vencida**, aunque la pantalla estuviera abierta desde antes: "Lo que querías pagar ya no se encuentra disponible".
+- Para ver un pago tardío hubo que adelantar por SQL el vencimiento de la #98. No revivió: quedó cancelada, primera en "Para hacer" como "Pagó tarde", y salió sola con el reembolso (que también se le hizo). No avisa por notificación al local. Se probó solo en retiro: el camino no depende de la modalidad.
+- Único arreglo: la etiqueta "Esperando pago" del admin no tenía estilo.
+- Quedan en Pendiente la #94 (pago devuelto) y la #95 (pagada). No se pueden borrar, porque tienen un pago.
+- Para rechazar un pago: tarjeta de prueba de Mercado Pago con titular `OTHE`. Si al pagar pide un código por email, está en Tus integraciones, Cuentas de prueba.
+
 Tarea 4.6 hecha el 26/12/2026 (commit `e4b4375`, publicada en Vercel): migración nueva (datos del titular, `withdrawal_requests`, `request_withdrawal` y `anonymize_customer`), sin cambios de funciones. Términos y Privacidad cambian según haya pago online y delivery; el botón de arrepentimiento sale con cualquiera de los dos (pie y catálogo) y la página es `/arrepentimiento`. El formulario pide nombre y WhatsApp, no email. En el admin: sección Arrepentimientos, pendientes en "Para hacer" y "Datos del titular" en Configuración. No hay notificación push de una solicitud nueva. Typecheck, 431 tests, lint, formato y build pasan. Claude la probó en la tienda y el admin locales, en celular y escritorio, primero con la base simulada y, con la migración ya aplicada, contra la base publicada: una solicitud creada, resuelta y borrada, y los datos del titular guardados, vistos en la tienda y vaciados de nuevo. Los textos legales son un borrador hasta la revisión del abogado.
 
-Tarea 4.5 hecha el 26/12/2026, solo admin, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en el admin local, en celular y escritorio: la #91 real (etiqueta, detalle y aviso al cancelar, sin cancelarla), y con respuestas simuladas un pago para revisar, "Marcar como resuelto" y una reserva pagada ya cancelada (sin "Eliminar"). Ninguna escritura llegó a la base ni se abrió WhatsApp; los textos de WhatsApp están probados solo en tests. La #92 se canceló sola a las 06:46, como se esperaba. Sigue la #91 en Pendiente, para probar el reembolso en la 4.7.
+Tarea 4.5 hecha el 26/12/2026, solo admin, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en el admin local, en celular y escritorio: la #91 real (etiqueta, detalle y aviso al cancelar, sin cancelarla), y con respuestas simuladas un pago para revisar, "Marcar como resuelto" y una reserva pagada ya cancelada (sin "Eliminar"). Ninguna escritura llegó a la base ni se abrió WhatsApp; los textos de WhatsApp están probados solo en tests. La #92 se canceló sola a las 06:46, como se esperaba.
 
 Para entrar al admin local, la sesión queda guardada en el navegador de la app; si venció, la clave la escribe el usuario (está en `CREDENCIALES.local.md`, ignorado por git).
 
 Tarea 4.4 hecha el 26/12/2026, solo tienda, sin cambios de base ni de funciones. Cómo funciona, en PAGO-ONLINE.md. Claude la probó en la tienda local, en celular y escritorio, con la reserva y el pago simulados en memoria: retiro y delivery, falla al abrir el pago, dirección ajena, vuelta atrás, regreso aprobado antes del aviso, carrito igual y cambiado, rechazo, vencimiento, las cuatro cancelaciones, y el pago online apagado (la tienda queda igual que antes). En la tienda publicada (commit `04f426c`), la reserva de prueba #92 pasó del checkout a la dirección de Mercado Pago; al volver quedaron "Pagar ahora", el carrito y el aviso en el checkout. El usuario abrió la pantalla de pago desde Edge, con "Pagar ahora" y el importe correcto ($3.500). En el navegador de la app, Mercado Pago responde 403: la pantalla de pago la tiene que abrir el usuario en el suyo. No se pagó nada: los pagos de prueba quedan para la 4.7. Para simular respuestas sin que la app salga a otro sitio, sirve cancelar el evento `navigate` de `window.navigation`; y para cambiar la configuración solo en la pestaña, `import('/src/lib/queryClient.ts')` y `setQueryData`.
 
-Tarea 4.3 hecha el 26/12/2026, sin cambios de base: `mp-create-preference` (abre el pago) y `mp-webhook` (lo registra), desplegadas. La suma y la firma tienen tests en `pruebas-sql/mercadopago.test.ts`. Claude las probó con Deno (carpeta temporal, fuera del repo) contra un Mercado Pago simulado: rechazos, caídas, firma ajena, avisos que no corresponden y falta de secrets. Con Mercado Pago de verdad, un solo caso: la reserva #91 (delivery, $7.500 con $500 de envío), pagada por el usuario con el saldo de una compradora de prueba. Volvió sola a la página de la reserva y el pago quedó registrado una sola vez; el aviso de reserva nueva salió a los 30 segundos. El resto queda para la 4.7: rechazo, vencimiento, reembolso y pago tardío. Quedó sin mirar la lista de medios en la pantalla de pago. La #91 sigue en Pendiente y no se puede borrar, porque tiene un pago: sirve para la 4.5 y para probar el reembolso. Los secrets son de una aplicación de Mercado Pago propia, separada de la de Grow, creada con la API de Preferences.
+Tarea 4.3 hecha el 26/12/2026, sin cambios de base: `mp-create-preference` (abre el pago) y `mp-webhook` (lo registra), desplegadas. La suma y la firma tienen tests en `pruebas-sql/mercadopago.test.ts`. Claude las probó con Deno (carpeta temporal, fuera del repo) contra un Mercado Pago simulado: rechazos, caídas, firma ajena, avisos que no corresponden y falta de secrets. Con Mercado Pago de verdad, un solo caso: la reserva #91 (delivery, $7.500 con $500 de envío), pagada por el usuario con el saldo de una compradora de prueba. Volvió sola a la página de la reserva y el pago quedó registrado una sola vez; el aviso de reserva nueva salió a los 30 segundos. El resto se probó en la 4.7. Los secrets son de una aplicación de Mercado Pago propia, separada de la de Grow, creada con la API de Preferences.
 
 Tarea 4.2 hecha el 25/12/2026: base de pagos, con el pago online apagado. Migración `20261225000000_online_payments.sql` aplicada, `create-order` y `notify-new-order` desplegadas y `schema.sql` regenerado. Claude verificó en la base publicada los permisos y que la tarea de vencimientos corre cada minuto sin error; en la tienda publicada, el rechazo de un pago online y la reserva común #90, con el aviso enviado a los 13 segundos; en el admin local, cancelarla y archivarla. Los pagos en sí solo están probados en `pruebas-sql/pagos.test.ts`: no hay ninguno real ni de prueba en la base.
 

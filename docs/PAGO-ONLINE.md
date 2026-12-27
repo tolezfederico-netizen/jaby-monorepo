@@ -17,17 +17,17 @@ Lo que sí se da de baja, sin fecha, son los avisos viejos (IPN). No se usan: el
 
 ## Reglas de cobro
 
-| Tema             | Definición                                                                                                                                                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interruptores    | `store_config.mercadopago_enabled` y `mercadopago_delivery_enabled`, los dos apagados. El segundo no hace nada sin el primero. Se cambian por SQL al instalar                                                                 |
-| Plazo            | 15 minutos (`payment_expires_at`). La preferencia lleva `expires`, `expiration_date_from` y `expiration_date_to`: la guía pide los tres y Grow manda dos. Con menos de 2 minutos por delante no se abre el pago               |
-| Cancelación sola | Corre cada minuto y cancela 5 minutos después del plazo. El cliente ve 15 minutos; el margen es para el pago hecho sobre la hora, cuyo aviso llega un poco después                                                            |
-| Pago tardío      | La documentación no dice qué pasa con un pago empezado antes de vencer y aprobado después. Se toma como posible: si la reserva ya se canceló, no revive y queda "Para revisar", y el dueño reembolsa o arregla con el cliente |
-| Medios           | Sin efectivo ni cajero: se excluyen `ticket` y `atm`. `binary_mode: true`: aprobado o rechazado, nunca pendiente. El dinero en cuenta no se puede excluir. Mirar la lista real en la pantalla de pago (4.7)                   |
-| Envío            | Un renglón más. `shipments.cost` no está disponible para Checkout Pro. Con envío de $0 no va el renglón. La suma, en centavos, tiene que dar `orders.total`                                                                   |
-| Regreso          | `back_urls` al enlace de seguimiento, solo con https. `auto_return: approved` puede tardar hasta 40 segundos y no se puede cambiar: la página de la reserva tiene que servir también si nadie vuelve                          |
-| Datos personales | A Mercado Pago van productos, importes e id de la reserva. Ni nombre, ni teléfono, ni domicilio, ni notas                                                                                                                     |
-| Reembolsos       | Desde el panel de Mercado Pago, hasta 180 días después del pago (dato de la guía de órdenes; confirmarlo para preferencias)                                                                                                   |
+| Tema             | Definición                                                                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interruptores    | `store_config.mercadopago_enabled` y `mercadopago_delivery_enabled`, los dos apagados. El segundo no hace nada sin el primero. Se cambian por SQL al instalar                                                                                      |
+| Plazo            | 15 minutos (`payment_expires_at`). La preferencia lleva `expires`, `expiration_date_from` y `expiration_date_to`: la guía pide los tres y Grow manda dos. Con menos de 2 minutos por delante no se abre el pago                                    |
+| Cancelación sola | Corre cada minuto y cancela 5 minutos después del plazo. El cliente ve 15 minutos; el margen es para el pago hecho sobre la hora, cuyo aviso llega un poco después                                                                                 |
+| Pago tardío      | Probado el 27/12/2026: vencido el plazo, Mercado Pago no deja pagar, aunque la pantalla ya estuviera abierta. Por si igual llega uno: si la reserva ya se canceló, no revive y queda "Para revisar", y el dueño reembolsa o arregla con el cliente |
+| Medios           | Sin efectivo ni cajero: se excluyen `ticket` y `atm`. `binary_mode: true`: aprobado o rechazado, nunca pendiente. El dinero en cuenta no se puede excluir. Visto en la 4.7: solo ofrece la cuenta de Mercado Pago y tarjetas                       |
+| Envío            | Un renglón más. `shipments.cost` no está disponible para Checkout Pro. Con envío de $0 no va el renglón. La suma, en centavos, tiene que dar `orders.total`                                                                                        |
+| Regreso          | `back_urls` al enlace de seguimiento, solo con https. `auto_return: approved` puede tardar hasta 40 segundos y no se puede cambiar: la página de la reserva tiene que servir también si nadie vuelve                                               |
+| Datos personales | A Mercado Pago van productos, importes e id de la reserva. Ni nombre, ni teléfono, ni domicilio, ni notas                                                                                                                                          |
+| Reembolsos       | Desde el panel de Mercado Pago, hasta 180 días después del pago (dato de la guía de órdenes; confirmarlo para preferencias)                                                                                                                        |
 
 ## Webhook
 
