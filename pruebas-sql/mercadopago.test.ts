@@ -135,6 +135,7 @@ describe('con una reserva de la base', () => {
       customer_address: 'Domicilio 123',
       notes: 'Nota privada',
       payment_method: 'mercadopago',
+      is_adult: true,
       items: [
         { product_id: '00000000-0000-0000-0000-0000000000d1', product_name: 'x', quantity: 7 },
         { product_id: '00000000-0000-0000-0000-0000000000d2', product_name: 'x', quantity: 3 },

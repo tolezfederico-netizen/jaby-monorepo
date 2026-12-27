@@ -120,9 +120,9 @@ La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
 
 **La ley sí pone condiciones**, y cambian según el lugar (detalle y fuentes en [CONSULTA-LEGAL.md](CONSULTA-LEGAL.md)). Para el sistema:
 
-- Hay horarios prohibidos que en la provincia de Buenos Aires y en CABA alcanzan también a la entrega a domicilio. **Eso vale hoy, sin pago online**, y el sistema no lo controla.
+- Hay horarios prohibidos que en la provincia de Buenos Aires y en CABA alcanzan también a la entrega a domicilio. **Eso vale hoy, sin pago online.** Desde la 5.1 lo controla el sistema, si el dueño marca las categorías y carga el horario en Configuración.
 - En CABA, según el texto leído, los kioscos y maxikioscos no pueden vender ni enviar alcohol. Es de los primeros datos que hay que pedirle a cada comercio.
-- Con pago online la venta se cierra al pagar, no al entregar. Entonces la hora del pago también importa.
+- Con pago online la venta se cierra al pagar, no al entregar. Entonces la hora del pago también importa: `create_order` pide que los 15 minutos para pagar entren en el horario.
 
 Por eso, en un comercio que venda alcohol, **la 5.1 (categorías con alcohol y franja horaria) va antes de activar el pago online**. Si Mercado Pago o el abogado ponen un límite, con esa marca alcanza para que esos productos se paguen solo al retirar o al recibir.
 

@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { formatPrice, type ProductType } from '@jaby/shared'
+import { useAppStatus } from '../hooks/useAppStatus'
+import { useCategories } from '../hooks/useCategories'
 import { useProducts } from '../hooks/useProducts'
 import { useCart } from '../context/CartContext'
+import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { readLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
 import { getTrackingPath } from '../lib/orderTracking'
 import styles from './LastOrderSummary.module.css'
@@ -17,6 +20,8 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [repeatError, setRepeatError] = useState<string | null>(null)
   const { data: products } = useProducts()
+  const { data: categories } = useCategories()
+  const { config, isDeliveryAvailable } = useAppStatus()
   const { addItem } = useCart()
 
   useEffect(() => {
@@ -55,6 +60,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
       return
     }
 
+    const alcoholReopenTime = getAlcoholReopenTime(config, isDeliveryAvailable)
     const unavailable: string[] = []
     const availableItems: Array<{ product: ProductType; quantity: number }> = []
 
@@ -67,6 +73,8 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
         unavailable.push(`${item.name} ya no está disponible`)
       } else if (product.is_out_of_stock) {
         unavailable.push(`${item.name} está agotado`)
+      } else if (alcoholReopenTime && isAlcoholic(product, categories)) {
+        unavailable.push(`${item.name} se puede reservar desde las ${alcoholReopenTime}`)
       } else {
         availableItems.push({ product, quantity: item.quantity })
       }

@@ -12,8 +12,9 @@ function getArgentinaMinutes(): number {
   return hour * 60 + minute
 }
 
-export function isWithinHours(open: string, close: string): boolean {
-  const currentMinutes = getArgentinaMinutes()
+/** Con `minutesAhead`, si va a estar dentro del horario en esa cantidad de minutos. */
+export function isWithinHours(open: string, close: string, minutesAhead = 0): boolean {
+  const currentMinutes = (getArgentinaMinutes() + minutesAhead) % (24 * 60)
 
   const [openH, openM] = open.split(':').map(Number)
   const [closeH, closeM] = close.split(':').map(Number)

@@ -16,6 +16,7 @@ import ProductCardSkeleton from '../components/ProductCardSkeleton'
 import LastOrderSummary from '../components/LastOrderSummary'
 import WhatsAppIcon from '../components/WhatsAppIcon'
 import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from '../lib/favoritesStorage'
+import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { getNewProductIds } from '../lib/newProducts'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, getDistanceSale, toWhatsAppNumber } from '@jaby/shared'
@@ -56,6 +57,8 @@ interface ProductCardProps {
   canOrder: boolean
   featured?: boolean
   isNew: boolean
+  /** Desde qué hora se puede reservar. Null = ahora. */
+  availableFrom: string | null
   cardId?: string
   onAdded?: (productName: string) => void
   isFavorite: boolean
@@ -69,6 +72,7 @@ function ProductCard({
   canOrder,
   featured,
   isNew,
+  availableFrom,
   cardId,
   onAdded,
   isFavorite,
@@ -80,7 +84,7 @@ function ProductCard({
   const isOutOfStock = product.is_out_of_stock
   const quantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0
   const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && canOrder)
-  const canIncreaseQuantity = canOrder && isAvailable && !isOutOfStock
+  const canIncreaseQuantity = canOrder && isAvailable && !isOutOfStock && !availableFrom
 
   return (
     <div
@@ -136,6 +140,8 @@ function ProductCard({
           )}
           {!isAvailable && !isOutOfStock ? (
             <span className={styles.unavailableTag}>No disponible</span>
+          ) : availableFrom && canOrder && !isOutOfStock && quantity === 0 ? (
+            <span className={styles.unavailableTag}>Desde las {availableFrom}</span>
           ) : canShowActions ? (
             <div className={styles.productActions}>
               <button
@@ -673,24 +679,28 @@ function CatalogPage() {
       : selectedCategory === null || product.category_id === selectedCategory
   )
   const newProductIds = getNewProductIds(allProducts ?? [])
+  const alcoholReopenTime = getAlcoholReopenTime(config, isDeliveryAvailable)
+  const getAvailableFrom = (product: ProductType) =>
+    alcoholReopenTime && isAlcoholic(product, categories) ? alcoholReopenTime : null
   const availableFavoriteProducts = (allProducts ?? []).filter(
-    (product) => favoriteIds.includes(product.id) && product.is_active && !product.is_out_of_stock
+    (product) =>
+      favoriteIds.includes(product.id) &&
+      product.is_active &&
+      !product.is_out_of_stock &&
+      !getAvailableFrom(product)
   )
 
   const handleAddAllFavorites = () => {
-    const availableProducts = (allProducts ?? []).filter(
-      (product) => favoriteIds.includes(product.id) && product.is_active && !product.is_out_of_stock
-    )
-    const skippedCount = favoriteIds.length - availableProducts.length
+    const skippedCount = favoriteIds.length - availableFavoriteProducts.length
 
-    if (availableProducts.length === 0) {
+    if (availableFavoriteProducts.length === 0) {
       showCartFeedback('No hay favoritos disponibles para agregar')
       return
     }
 
-    availableProducts.forEach((product) => addItem(product))
+    availableFavoriteProducts.forEach((product) => addItem(product))
     showCartFeedback(
-      `${availableProducts.length} ${availableProducts.length === 1 ? 'producto agregado' : 'productos agregados'}`,
+      `${availableFavoriteProducts.length} ${availableFavoriteProducts.length === 1 ? 'producto agregado' : 'productos agregados'}`,
       skippedCount > 0
         ? `${skippedCount} favorito${skippedCount === 1 ? '' : 's'} no disponible${skippedCount === 1 ? '' : 's'}`
         : undefined
@@ -750,6 +760,7 @@ function CatalogPage() {
                     canOrder={canOrder}
                     featured
                     isNew={newProductIds.has(p.id)}
+                    availableFrom={getAvailableFrom(p)}
                     onAdded={handleProductAdded}
                     isFavorite={favoriteIds.includes(p.id)}
                     onToggleFavorite={handleToggleFavorite}
@@ -851,6 +862,7 @@ function CatalogPage() {
                   showPrice={showPrices}
                   canOrder={canOrder}
                   isNew={newProductIds.has(p.id)}
+                  availableFrom={getAvailableFrom(p)}
                   cardId={`product-${p.id}`}
                   onAdded={handleProductAdded}
                   isFavorite={favoriteIds.includes(p.id)}

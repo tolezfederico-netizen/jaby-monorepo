@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import {
+  AgeRestrictionSchema,
   BannerUpdateSchema,
   CategoryCreateSchema,
   CategorySchema,
   CategoryUpdateSchema,
+  StoreConfigSchema,
   OrderCreateSchema,
   OrderModalitySchema,
   OrderStatusSchema,
@@ -19,9 +21,11 @@ export type ProductType = z.infer<typeof ProductSchema>
 export type ProductCreateType = z.infer<typeof ProductCreateSchema>
 export type ProductUpdateType = z.infer<typeof ProductUpdateSchema>
 
+export type AgeRestrictionType = z.infer<typeof AgeRestrictionSchema>
 export type CategoryType = z.infer<typeof CategorySchema>
 export type CategoryCreateType = z.infer<typeof CategoryCreateSchema>
 export type CategoryUpdateType = z.infer<typeof CategoryUpdateSchema>
+export type StoreConfigType = z.infer<typeof StoreConfigSchema>
 
 export type OrderCreateType = z.infer<typeof OrderCreateSchema>
 export type OrderStatusType = z.infer<typeof OrderStatusSchema>

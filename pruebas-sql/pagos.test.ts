@@ -57,6 +57,7 @@ async function reservar(cambios: Record<string, unknown> = {}) {
     customer_phone: TELEFONO,
     items: [{ product_id: GASEOSA, product_name: 'Gaseosa', quantity: 3 }],
     payment_method: 'mercadopago',
+    is_adult: true,
     ...cambios,
   }
   const { rows } = await como(db, 'service_role', (tx) =>

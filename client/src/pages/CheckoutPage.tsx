@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppStatus } from '../hooks/useAppStatus'
 import { useCart } from '../context/CartContext'
+import { useCategories } from '../hooks/useCategories'
 import { useCreateOrder } from '../hooks/useCreateOrder'
 import { useOrderTracking } from '../hooks/useOrderTracking'
 import { usePendingPayment } from '../hooks/usePendingPayment'
@@ -15,6 +16,13 @@ import {
   PHONE_HELP,
 } from '@jaby/shared'
 import type { OrderCreateType, OrderModalityType } from '@jaby/shared'
+import {
+  canPayAlcoholOnline,
+  canReserveAlcohol,
+  getAlcoholHours,
+  isAlcoholic,
+  needsAdult,
+} from '../lib/alcohol'
 import { getAttempt, type OrderAttempt } from '../lib/attemptKey'
 import { canStartPayment, isOnlinePaymentAvailable, setPendingPayment } from '../lib/onlinePayment'
 import { readLastOrder, saveLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
@@ -166,8 +174,9 @@ function PendingPaymentNotice() {
 
 function CheckoutPage() {
   const navigate = useNavigate()
-  const { items, totalPrice, clearCart } = useCart()
+  const { items, totalPrice, clearCart, removeItem } = useCart()
   const { isAppActive, isStoreOpen, isDeliveryAvailable, config, showPrices } = useAppStatus()
+  const { data: categories } = useCategories()
   const createOrder = useCreateOrder()
   const attempt = useRef<OrderAttempt | null>(null)
 
@@ -186,7 +195,16 @@ function CheckoutPage() {
   const whatsappNumber = config?.whatsapp_number ?? ''
   const canOrder = isAppActive && isStoreOpen
   const isDelivery = modality === 'delivery'
-  const canPayOnline = isOnlinePaymentAvailable(config, modality)
+
+  const mustBeAdult = needsAdult(items, categories)
+  const alcoholItems = items.filter(({ product }) => isAlcoholic(product, categories))
+  const alcoholHours = getAlcoholHours(config, modality)
+  const isAlcoholClosed = alcoholItems.length > 0 && !canReserveAlcohol(config, modality)
+  const alcoholClosedText = `Las bebidas alcohólicas se pueden reservar para ${isDelivery ? 'delivery' : 'retiro'} de ${alcoholHours?.open} a ${alcoholHours?.close}.`
+
+  const acceptsOnlinePayment = isOnlinePaymentAvailable(config, modality)
+  const canPayOnline =
+    acceptsOnlinePayment && (alcoholItems.length === 0 || canPayAlcoholOnline(config, modality))
   const paysOnline = canPayOnline && wantsOnlinePayment
 
   // Arranca con la modalidad de la última reserva. Una sola vez, al llegar la configuración: después
@@ -292,7 +310,12 @@ function CheckoutPage() {
       return
     }
 
-    if (!isAdult) {
+    if (isAlcoholClosed) {
+      setError(`${alcoholClosedText} Sacalas de la reserva para seguir.`)
+      return
+    }
+
+    if (mustBeAdult && !isAdult) {
       setError('Para reservar tenés que confirmar que sos mayor de 18 años.')
       return
     }
@@ -326,6 +349,7 @@ function CheckoutPage() {
         total,
         delivery_cost: finalDeliveryCost > 0 ? finalDeliveryCost : undefined,
         marketing_consent: marketingConsent || undefined,
+        is_adult: (mustBeAdult && isAdult) || undefined,
         payment_method: paysOnline ? 'mercadopago' : undefined,
       }
       attempt.current = getAttempt(attempt.current, order)
@@ -451,6 +475,28 @@ function CheckoutPage() {
                 {modality === 'delivery' && missingForDelivery > 0 && (
                   <p className={styles.minimumNotice} role="status">
                     {deliveryMinimumText}
+                  </p>
+                )}
+                {isAlcoholClosed && (
+                  <div className={styles.minimumNotice} role="status">
+                    <p>
+                      {alcoholClosedText} Para seguir ahora, sacá de la reserva:{' '}
+                      {alcoholItems.map(({ product }) => product.name).join(', ')}.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.noticeButton}
+                      onClick={() => alcoholItems.forEach(({ product }) => removeItem(product.id))}
+                      disabled={createOrder.isPending}
+                    >
+                      Sacarlas de la reserva
+                    </button>
+                  </div>
+                )}
+                {acceptsOnlinePayment && !canPayOnline && !isAlcoholClosed && (
+                  <p className={styles.minimumNotice} role="status">
+                    Está por terminar el horario de venta de bebidas alcohólicas: esta reserva se
+                    paga al {isDelivery ? 'recibirla' : 'retirarla'}.
                   </p>
                 )}
               </section>
@@ -592,15 +638,17 @@ function CheckoutPage() {
               )}
 
               <div className={styles.consentBlock}>
-                <label className={styles.consentLabel}>
-                  <input
-                    type="checkbox"
-                    checked={isAdult}
-                    onChange={(e) => setIsAdult(e.target.checked)}
-                    disabled={createOrder.isPending}
-                  />
-                  <span>Soy mayor de 18 años *</span>
-                </label>
+                {mustBeAdult && (
+                  <label className={styles.consentLabel}>
+                    <input
+                      type="checkbox"
+                      checked={isAdult}
+                      onChange={(e) => setIsAdult(e.target.checked)}
+                      disabled={createOrder.isPending}
+                    />
+                    <span>Soy mayor de 18 años *</span>
+                  </label>
+                )}
                 <label className={styles.consentLabel}>
                   <input
                     type="checkbox"

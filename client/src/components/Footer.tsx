@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 import { formatCuit, getDistanceSale } from '@jaby/shared'
+import { useCategories } from '../hooks/useCategories'
 import { useStoreConfig } from '../hooks/useStoreConfig'
+import { sellsAlcohol } from '../lib/alcohol'
 import styles from './Footer.module.css'
 
 function Footer() {
   const { data: config } = useStoreConfig()
+  const { data: categories, isLoading: categoriesLoading } = useCategories()
   const owner = [
     config?.legal_name,
     config?.tax_id && `CUIT ${formatCuit(config.tax_id)}`,
@@ -36,14 +39,16 @@ function Footer() {
           </nav>
         </div>
         {owner && <p className={styles.owner}>{owner}</p>}
-        <p className={styles.legalNotice}>
-          <span className={styles.ageBadge} aria-hidden="true">
-            +18
-          </span>
-          <span>
-            Beber con moderación. Prohibida la venta de bebidas alcohólicas a menores de 18 años.
-          </span>
-        </p>
+        {!categoriesLoading && sellsAlcohol(categories) && (
+          <p className={styles.legalNotice}>
+            <span className={styles.ageBadge} aria-hidden="true">
+              +18
+            </span>
+            <span>
+              Beber con moderación. Prohibida la venta de bebidas alcohólicas a menores de 18 años.
+            </span>
+          </p>
+        )}
       </div>
     </footer>
   )

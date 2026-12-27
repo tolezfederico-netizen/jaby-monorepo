@@ -61,6 +61,7 @@ Preguntas:
 5. ¿La licencia para vender en el local cubre la venta online y la entrega a domicilio? ¿Hay que mostrar el número en la web?
 6. ¿Qué leyendas tiene que mostrar la tienda, y dónde? ¿Mostrar los productos cuenta como publicidad?
 7. ¿Qué responsabilidad tiene quien desarrolla el sistema si un comercio vende fuera de horario o sin licencia?
+8. Cigarrillos: ¿se pueden mostrar, reservar y enviar a domicilio desde una tienda online? ¿Alcanza con declarar la edad? (No se investigó la norma.)
 
 ## 4. Datos del comercio y datos personales
 

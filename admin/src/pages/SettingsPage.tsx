@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useStoreConfig, useUpdateStoreConfig } from '../hooks/useStoreConfig'
 import { useBanner, useUpdateBanner } from '../hooks/useBanner'
+import { useCategories } from '../hooks/useCategories'
 import ConfirmModal from '../components/ConfirmModal'
 import CoverageZoneModal from '../components/CoverageZoneModal'
 import NotificationsSection from '../components/NotificationsSection'
@@ -846,6 +847,178 @@ function BannerSection() {
   )
 }
 
+// ─── Alcohol Section ──────────────────────────────────────────────────────────
+
+const ALCOHOL_MODALITIES = [
+  { key: 'pickup', title: 'Limitar el retiro en el local' },
+  { key: 'delivery', title: 'Limitar el delivery' },
+] as const
+
+interface AlcoholHours {
+  enabled: boolean
+  open: string
+  close: string
+}
+
+const NO_ALCOHOL_HOURS: AlcoholHours = { enabled: false, open: '', close: '' }
+
+function toAlcoholHours(open?: string | null, close?: string | null): AlcoholHours {
+  return open && close
+    ? { enabled: true, open: open.slice(0, 5), close: close.slice(0, 5) }
+    : NO_ALCOHOL_HOURS
+}
+
+function AlcoholSection() {
+  const { data: config, isLoading } = useStoreConfig()
+  const { data: categories } = useCategories()
+  const updateConfig = useUpdateStoreConfig()
+
+  const [form, setForm] = useState({ pickup: NO_ALCOHOL_HOURS, delivery: NO_ALCOHOL_HOURS })
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!config) return
+    setForm({
+      pickup: toAlcoholHours(config.alcohol_pickup_open, config.alcohol_pickup_close),
+      delivery: toAlcoholHours(config.alcohol_delivery_open, config.alcohol_delivery_close),
+    })
+  }, [config])
+
+  const setHours = (key: 'pickup' | 'delivery', changes: Partial<AlcoholHours>) => {
+    setForm((prev) => ({ ...prev, [key]: { ...prev[key], ...changes } }))
+    setSaved(false)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSaved(false)
+
+    const { pickup, delivery } = form
+    if ([pickup, delivery].some(({ enabled, open, close }) => enabled && open === close)) {
+      setError('El inicio y el fin no pueden ser iguales. Si no hay límite, apagalo.')
+      return
+    }
+
+    try {
+      await updateConfig.mutateAsync({
+        alcohol_pickup_open: pickup.enabled ? pickup.open : null,
+        alcohol_pickup_close: pickup.enabled ? pickup.close : null,
+        alcohol_delivery_open: delivery.enabled ? delivery.open : null,
+        alcohol_delivery_close: delivery.enabled ? delivery.close : null,
+      })
+      setSaved(true)
+    } catch {
+      setError('Error al guardar. Intentá de nuevo.')
+    }
+  }
+
+  // Un comercio sin alcohol no necesita esta tarjeta
+  if (isLoading || !categories?.some((c) => (c.age_restriction ?? 'alcohol') === 'alcohol'))
+    return null
+
+  const busy = updateConfig.isPending
+  const undefinedCount = categories.filter((c) => !c.age_restriction).length
+
+  return (
+    <section className={`${styles.section} ${styles.sectionWide}`}>
+      <header className={`${styles.sectionHeader} ${styles.headerCenter}`}>
+        <span className={styles.sectionIcon}>
+          <ClockIcon size={20} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Horario de venta de alcohol</h2>
+          <p className={styles.sectionDesc}>
+            Fuera de este horario, la tienda no deja reservar bebidas alcohólicas.
+          </p>
+        </div>
+      </header>
+
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.formBody}>
+          <span className={styles.hint}>
+            El horario permitido depende de tu localidad y puede cambiar en verano: confirmalo en tu
+            municipio y actualizalo acá.
+          </span>
+          {undefinedCount > 0 && (
+            <span className={styles.hint} role="status">
+              Se aplica solo a las categorías marcadas con alcohol.{' '}
+              {undefinedCount === 1
+                ? 'Hay 1 sin definir: marcala'
+                : `Hay ${undefinedCount} sin definir: marcalas`}{' '}
+              en Categorías.
+            </span>
+          )}
+          {ALCOHOL_MODALITIES.map(({ key, title }) => (
+            <div key={key} className={styles.group}>
+              <label className={styles.toggleRow}>
+                <span>
+                  <strong>{title}</strong>
+                  <small>Si está apagado, no hay límite de horario.</small>
+                </span>
+                <input
+                  type="checkbox"
+                  className={styles.switch}
+                  checked={form[key].enabled}
+                  onChange={(e) => setHours(key, { enabled: e.target.checked })}
+                  disabled={busy}
+                />
+              </label>
+              {form[key].enabled && (
+                <div className={`${styles.fieldRow} ${styles.fieldRowCompact}`}>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Desde</span>
+                    <input
+                      type="time"
+                      value={form[key].open}
+                      onChange={(e) => setHours(key, { open: e.target.value })}
+                      className={styles.input}
+                      required
+                      disabled={busy}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Hasta</span>
+                    <input
+                      type="time"
+                      value={form[key].close}
+                      onChange={(e) => setHours(key, { close: e.target.value })}
+                      className={styles.input}
+                      required
+                      disabled={busy}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className={`${styles.formFooter} ${styles.footerCenter}`}>
+          <div className={styles.status}>
+            {error && (
+              <span className={styles.errorText} role="alert">
+                <AlertIcon size={16} />
+                {error}
+              </span>
+            )}
+            {saved && (
+              <span className={styles.successText}>
+                <CheckCircleIcon size={16} />
+                Cambios guardados
+              </span>
+            )}
+          </div>
+          <button type="submit" className={styles.saveButton} disabled={busy}>
+            {busy ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SettingsPage() {
@@ -853,6 +1026,7 @@ function SettingsPage() {
     <div className={styles.page}>
       <StoreInfoSection />
       <DeliverySection />
+      <AlcoholSection />
       <OwnerSection />
       <NotificationsSection />
       <BannerSection />

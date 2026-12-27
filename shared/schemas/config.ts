@@ -18,6 +18,11 @@ export const StoreConfigSchema = z.object({
   delivery_cost: z.number(),
   delivery_minimum_order: z.number(),
   delivery_coverage_zones: z.array(z.string()),
+  // Horario para reservar alcohol. Vacío = sin límite
+  alcohol_pickup_open: z.string().nullable().optional(),
+  alcohol_pickup_close: z.string().nullable().optional(),
+  alcohol_delivery_open: z.string().nullable().optional(),
+  alcohol_delivery_close: z.string().nullable().optional(),
   // Los prende quien instala, por SQL: no van en la pantalla de Configuración
   mercadopago_enabled: z.boolean().default(false),
   mercadopago_delivery_enabled: z.boolean().default(false),

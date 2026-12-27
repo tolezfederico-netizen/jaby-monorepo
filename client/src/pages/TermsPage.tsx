@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { getDistanceSale, toWhatsAppNumber } from '@jaby/shared'
+import { useCategories } from '../hooks/useCategories'
 import { useStoreConfig } from '../hooks/useStoreConfig'
+import { getAlcoholHours, sellsAlcohol } from '../lib/alcohol'
 import { isOnlinePaymentAvailable } from '../lib/onlinePayment'
 import Footer from '../components/Footer'
 import OwnerData from '../components/OwnerData'
@@ -8,15 +10,25 @@ import styles from './PrivacyPage.module.css'
 
 // El texto depende de lo que tenga activo el comercio (pago online y delivery): revisar las cuatro
 // combinaciones al cambiarlo. Es un borrador hasta la revisión legal (docs/CONSULTA-LEGAL.md).
+// Lo de mayores de 18 depende de cómo estén marcadas las categorías (lib/alcohol.ts).
 // Sin pago online ni delivery, el sitio solo toma reservas: la compraventa se celebra en el local.
 function TermsPage() {
   const navigate = useNavigate()
-  const { data: config, isLoading } = useStoreConfig()
+  const { data: config, isLoading: configLoading } = useStoreConfig()
+  const { data: categories, isLoading: categoriesLoading } = useCategories()
+  const isLoading = configLoading || categoriesLoading
   const storeName = config?.store_name || 'el comercio'
   const hasDelivery = config?.delivery_enabled ?? false
   const paysOnline = isOnlinePaymentAvailable(config, 'pickup')
   const paysDeliveryOnline = hasDelivery && isOnlinePaymentAvailable(config, 'delivery')
   const sale = getDistanceSale(config)
+  const alcoholHours = [
+    { label: 'retiro', hours: getAlcoholHours(config, 'pickup') },
+    { label: 'delivery', hours: hasDelivery ? getAlcoholHours(config, 'delivery') : null },
+  ]
+    .filter(({ hours }) => hours)
+    .map(({ label, hours }) => `para ${label}, de ${hours?.open} a ${hours?.close}`)
+    .join('; ')
   const whatsapp = toWhatsAppNumber(config?.whatsapp_number)
   const contactUrl = whatsapp ? `https://wa.me/${whatsapp}` : null
 
@@ -155,13 +167,30 @@ function TermsPage() {
               </>
             )}
 
-            <h2>Bebidas alcohólicas</h2>
-            <p>
-              La venta de bebidas alcohólicas a menores de 18 años está prohibida (Ley N° 24.788).
-              Para reservar tenés que declarar que sos mayor de edad, y al momento del retiro
-              {hasDelivery ? ' o de la entrega' : ''} se puede pedir tu documento. No se entregan
-              bebidas alcohólicas a menores de 18 años.
-            </p>
+            {sellsAlcohol(categories) && (
+              <>
+                <h2>Bebidas alcohólicas</h2>
+                <p>
+                  La venta de bebidas alcohólicas a menores de 18 años está prohibida (Ley N°
+                  24.788). Para reservarlas tenés que declarar que sos mayor de edad, y al momento
+                  del retiro
+                  {hasDelivery ? ' o de la entrega' : ''} se puede pedir tu documento. No se
+                  entregan bebidas alcohólicas a menores de 18 años.
+                  {alcoholHours && ` Se pueden reservar en este horario: ${alcoholHours}.`}
+                </p>
+              </>
+            )}
+
+            {categories?.some((category) => category.age_restriction === 'adults') && (
+              <>
+                <h2>Otros productos para mayores de 18</h2>
+                <p>
+                  Hay otros productos, como los cigarrillos, que se venden solo a mayores de 18
+                  años. Para reservarlos tenés que declarar que sos mayor de edad, y al entregarlos
+                  se puede pedir tu documento.
+                </p>
+              </>
+            )}
 
             <h2>Datos personales</h2>
             <p>

@@ -43,6 +43,8 @@ const OrderPayloadSchema = z
     total: z.number().nonnegative(),
     delivery_cost: z.number().nonnegative().optional(),
     marketing_consent: z.boolean().optional(),
+    // Lo exige create_order si puede haber alcohol; no se guarda
+    is_adult: z.boolean().optional(),
     // Opcional: una tienda publicada antes de la tarea 2.3 no la manda
     attempt_key: z.string().uuid().optional(),
     // Sin este campo, se paga al retirar o al recibir

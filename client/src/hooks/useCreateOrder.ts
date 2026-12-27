@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getFunctionErrorMessage } from '../lib/functionError'
 import { supabase } from '../lib/supabase'
 import { OrderCreateSchema } from '@jaby/shared'
@@ -37,10 +37,14 @@ async function createOrder(payload: OrderCreateType): Promise<CreateOrderResult>
 }
 
 export function useCreateOrder() {
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (payload: OrderCreateType) => {
       const validated = OrderCreateSchema.parse(payload)
       return createOrder(validated)
     },
+    // El rechazo puede ser porque el local marcó una categoría con alcohol: así aparece la casilla
+    onError: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
   })
 }

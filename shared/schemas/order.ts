@@ -76,6 +76,8 @@ export const OrderCreateSchema = z.object({
   total: z.number(),
   delivery_cost: z.number().optional(),
   marketing_consent: z.boolean().optional(),
+  // Declara ser mayor de 18. Lo exige create_order si puede haber alcohol; no se guarda
+  is_adult: z.boolean().optional(),
   // La misma en cada reintento: create-order devuelve la reserva ya creada (client/src/lib/attemptKey.ts)
   attempt_key: z.string().uuid().optional(),
   // Sin este campo, se paga al retirar o al recibir

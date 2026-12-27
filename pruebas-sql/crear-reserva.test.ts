@@ -64,6 +64,7 @@ function pedido(cambios: Record<string, unknown> = {}) {
     customer_phone: TELEFONO,
     items: [item(GASEOSA, 3), item(PAPAS)],
     total: 1,
+    is_adult: true,
     ...cambios,
   }
 }
