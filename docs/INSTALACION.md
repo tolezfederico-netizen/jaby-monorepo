@@ -7,6 +7,7 @@ Checklist para quien instala. Se copia una por comercio y se tilda. Para el due�
 ## 0. Qué pedirle al comercio
 
 - [ ] Nombre tal como se muestra y logo (PNG con fondo transparente o similar). Colores, si quiere los suyos.
+- [ ] Portada: **animada** (una cuadra que cuenta cómo se reserva; es la que viene) o **clásica** (directo al catálogo). Mostrarle las dos.
 - [ ] Dirección, barrio, municipio, Instagram y TikTok.
 - [ ] WhatsApp con código de área: ahí llegan las reservas.
 - [ ] Horario de cada día del local y del delivery (hasta 2 franjas por día).
@@ -101,6 +102,7 @@ Dos proyectos conectados al repo. Entrar por `dash.cloudflare.com/<cuenta>/pages
 | Build watch paths | `client/*`, `shared/*`, `package.json`, `package-lock.json`      | `admin/*`, `shared/*`, `package.json`, `package-lock.json` |
 
 - [ ] Los watch paths se cargan de a uno, y hay que quitar el `*` que viene puesto.
+- [ ] Si eligió la portada clásica, sumar en la tienda la variable `VITE_PORTADA` con el valor `clasica`. Sin esa variable sale la animada. Se lee al compilar: si se cambia después, hay que volver a desplegar.
 - [ ] Abrir las dos direcciones `*.pages.dev`.
 - [ ] Dominio propio, si hay: agregarlo en el proyecto de Pages (**Custom domains**) antes de crear ningún registro a mano. Tienda en el dominio y admin en `admin.<dominio>`.
 
@@ -144,6 +146,7 @@ Para apagarlo, el mismo `update` con `mercadopago_enabled = false`.
 
 Con la tienda publicada, en celular y PC.
 
+- [ ] La portada es la elegida y no nombra nada que el comercio no tenga (delivery, pago online).
 - [ ] Carga con nombre, logo, horarios y catálogo, y el enlace compartido por WhatsApp muestra la vista previa.
 - [ ] Reserva con retiro y con delivery: abre WhatsApp **al número del comercio**, llega el aviso al dueño y el seguimiento cambia solo al avanzar la reserva.
 - [ ] Con alcohol: pide ser mayor de 18 y respeta el horario.

@@ -6,11 +6,13 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 5 completas. 6.1 a 6.4 hechas.
+**27/12/2026:** etapas 0 a 6 completas en el código. Falta publicar la 6.4 y la 6.5.
 
 ## Próximo paso
 
-La 6.5: versión animada al día (Sonnet, medio).
+El push de la 6.4 y la 6.5, cuando el usuario lo pida: publica en Pages y en Vercel, y la portada animada pasa a verse en la tienda publicada. Después, actualizar lo que la landing de Tienda Express promete (`Desktop/conpedido-landing/src/content.ts`, otro repo).
+
+Tarea 6.5, 27/12/2026, solo tienda, sin migración ni funciones: la portada animada (`pages/HomePage.tsx` y `src/home/`) queda en `/` y el catálogo en `/productos`. La clásica se compila con `VITE_PORTADA=clasica` (`lib/storefront.ts`); la tienda tal como era antes quedó en la etiqueta local `tienda-clasica` (`2f04d18`), y las animaciones chicas (carrito vacío, 404, "¡Reserva registrada!") están en las dos portadas. Los textos salen de la configuración (`home/storeTexts.ts`, con tests). Claude la probó en local, en celular y escritorio: todas las escenas, sin delivery ni pago online, cerrada, la ficha, el buscador, "Continuar", la reserva #105 (retiro, hasta WhatsApp, sin enviar) y la #106 (online, hasta la dirección de Mercado Pago), y la portada clásica. **Sin probar:** un pago de verdad con esta versión, la pausa de 1,4 s antes de abrir WhatsApp en un celular real, "reducir movimiento" y el recorrido guiado de punta a punta.
 
 Tarea 6.4, 27/12/2026, sin migración ni funciones: [INSTALACION.md](INSTALACION.md) y [MANUAL-DUENO.md](MANUAL-DUENO.md) (sin capturas). Las migraciones no arrancan de cero, así que se sumó `scripts/armar-base-nueva.mjs`, que junta `schema.sql` con lo que queda fuera de `public` en un SQL para el SQL Editor. Quita antes los permisos por defecto de un proyecto nuevo: sin eso, `anon` quedaba con permisos de más (lo controla `pruebas-sql/instalacion.test.ts`). **No se probó en un proyecto de Supabase real.** Sin verificar: si una restauración de backup en un proyecto nuevo (BACKUPS.md) queda con esos mismos permisos de más; la prueba de restauración solo cuenta filas.
 
@@ -133,7 +135,7 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - Supabase: ref `zeuavbkhpvgxlgkcvwwy`, plan gratuito, restaurado y activo al 23/12/2026. Supabase no muestra ningún backup. Último backup propio, del 27/12/2026, en `Desktop/Jaby-backups/2026-12-27_1126` (sin cifrar, con datos de clientes: no leer los `.dump` ni subirlos). Se repite con `scripts/volcar-base.ps1`. No incluye los archivos de Storage (19).
 - Base al 23/12/2026: las últimas reservas, #81 a #102, son de prueba, 17 productos. `pg_cron` 1.6.4 y `pg_net` 0.20.4 activas desde la 3.1. Las 27 migraciones registradas son las del repo. En Auth, el registro de usuarios nuevos y el anónimo están apagados (visto el 23/12/2026): dejarlos así, aunque desde la 2.1 tener sesión ya no da acceso al panel. El bucket `tiktok-thumbnails` (1 archivo) parece un resto viejo.
 - Publicado en Cloudflare Pages (tienda `antojosexpress.pages.dev`, admin `antojosexpress-admin.pages.dev`) y todavía en Vercel: `jaby-monorepo` es la tienda (`antojosexpress.vercel.app`) y `jaby-monorepo-g2f3`, el admin (`antojosexpressadmin.vercel.app`). El 23/12/2026 la tienda no publicó entre los commits `22460ff` y `b5ec59a`; corregido. Después de un push, mirar el estado en `api.github.com/repos/tolezfederico-netizen/jaby-monorepo/commits/<sha>/status`.
-- Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada: al 27/12/2026, 84 commits atrás de `master`, con 8 archivos modificados sin commitear, y no carga contra la base actual porque lee las columnas de horario borradas en la 5.5) y `Desktop/Jaby-diseno-1` (vieja).
+- Copias: `Desktop/Jaby-diseno-5` (rama `diseno/home-animada-5`, la animada: ya unida a `master` en la 6.5; de sus 8 archivos sin commitear se guardaron 5 y se descartaron 3, con respaldo en `Desktop/Jaby-backups/diseno-5-sin-commitear-2026-12-27.patch`) y `Desktop/Jaby-diseno-1` (vieja).
 - Grow, solo para leer: `C:/Users/Garel/Desktop/Grow`.
 
 ## Decisiones del usuario
@@ -158,11 +160,12 @@ La clave de la base que quedó escrita en un chat ya se cambió (confirmado por 
 - 27/12/2026 (5.4): el usuario aplicó las migraciones de marcas y precios. Los criterios los eligió Claude y se le informaron: "Coca Cola" y "coca-cola" son la misma marca; no hay opción "todo el catálogo"; el redondeo nunca va en contra del cambio; si un precio cambió desde la vista previa no se aplica nada; y "Deshacer" no toca lo que se editó después.
 - 27/12/2026 (5.5): el usuario aprobó hacer las cuatro funciones con borrado definitivo, y aplicó las dos migraciones (horarios viejos y eliminados). Los criterios los eligió Claude y se le informaron: un recuperado vuelve pausado; "Sin foto" y "Eliminados" aparecen solo si hay alguno; y en el celular, al editar, no está "Cancelar".
 - 27/12/2026 (6.2, D6): sí a Cloudflare Pages, con el plan de la tarea. Vercel no se apaga hasta que lo decida.
-- 27/12/2026 (6.5, D7): la versión animada pasa a ser la **principal**, porque es más atractiva. La clásica se conserva como alternativa.
+- 27/12/2026 (6.5, D7): la versión animada pasa a ser la **principal**, porque es más atractiva. La clásica se conserva como alternativa, con una variable por comercio.
 - Pendiente de responder: D5, en el análisis.
 
 ## Trampas
 
+- La animada y la clásica comparten todo menos la portada. Lo que se agregue al catálogo va en `components/CatalogParts.tsx` o `CatalogPage.tsx`; probar las dos portadas.
 - En este proyecto de Supabase las claves "legacy" (`anon` y `service_role`) están desactivadas: `VITE_SUPABASE_ANON_KEY` es la **publishable** (`sb_publishable_…`). Con la otra, la tienda abre y no carga nada (401).
 - En Cloudflare, el botón principal crea un Worker (pide "Deploy command" y falla en un monorepo). Pages está en el enlace chico al pie, o en `dash.cloudflare.com/<cuenta>/pages/new/provider/github`.
 - Un dominio externo nuevo (imagen, reproductor, fuente, API) hay que sumarlo al `_headers` de esa app: en local anda igual y en Pages lo bloquea el navegador.

@@ -51,6 +51,8 @@ Un producto eliminado queda en el filtro **Eliminados**: ahí lo podés **Recupe
 
 ## La tienda
 
+La portada se arma sola con tus destacados, tus categorías y lo que cargues en Configuración: si apagás el delivery, por ejemplo, deja de nombrarlo.
+
 - **Cerrar unos días:** Inicio → **Desactivar**. Elegí "Hasta un día" y vuelve sola, o "Hasta que la active yo".
 - **Horarios:** Configuración. Cada día puede tener hasta dos turnos, y el delivery tiene los suyos.
 - **Anunciar algo:** Configuración → Banner promocional.
