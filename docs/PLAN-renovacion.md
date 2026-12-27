@@ -194,7 +194,7 @@ Cada tarea es independiente.
 | 5.3 | Stock numérico opcional                                   | Opus   | alto     | Hecha (27/12/2026) |
 | 5.4 | Marcas y cambio de precios por porcentaje, con "Deshacer" | Opus   | alto     | Hecha (27/12/2026) |
 | 5.5 | Catálogo rápido                                           | Sonnet | medio    | Hecha (27/12/2026) |
-| 5.6 | Reportes                                                  | Opus   | alto     | Falta publicar     |
+| 5.6 | Reportes                                                  | Opus   | alto     | Hecha (27/12/2026) |
 | 5.7 | Planilla de Excel                                         | Opus   | alto     | Pendiente          |
 
 **5.1** Hecha el 27/12/2026. Cambió respecto de lo que sigue: la marca tiene tres valores (ninguna, alcohol, otros +18 como cigarrillos) y la leyenda queda en el pie si la tienda vende alcohol.
@@ -225,7 +225,9 @@ Grow: `normalizar_marca`, `ajustar_precios`, `deshacer_cambio_precios`, `AjusteP
 
 **5.5** Duplicar, editar el precio en la tarjeta, filtro "Sin foto" y recuperar eliminados. Hoy eliminar es definitivo. Toda consulta que liste productos tiene que descartar los eliminados. De paso, volver a subir los 5 productos que tenían la foto guardada dentro de la base.
 
-**5.6** Vendido (solo entregadas y retiradas), ticket promedio, más vendidos, retiro contra delivery y "Sin ventas". El envío va aparte de lo vendido. Calculado en la base; los gráficos, con CSS o SVG propio.
+**5.6** Hecha el 27/12/2026. La calculan `sales_report` y `unsold_products`; desde el panel solo se eliminan las reservas canceladas.
+
+Vendido (solo entregadas y retiradas), ticket promedio, más vendidos, retiro contra delivery y "Sin ventas". El envío va aparte de lo vendido. Calculado en la base; los gráficos, con CSS o SVG propio.
 Grow: `reporte_ventas`, `productos_sin_ventas`.
 
 **5.7** Bajar el catálogo (marca incluida), editarlo y subirlo con vista previa; productos nuevos incluidos, que entran pausados.

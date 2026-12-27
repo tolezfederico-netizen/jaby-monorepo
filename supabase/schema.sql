@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict JA72dyKyHuHLBrimx1vYDNB8Q3HUaf5MLmMxUnOrXSHmdCb2JlY47tMeo9t9l7Q
+\restrict r5VtMoFD8wdfDC0pxGrneE1RyLYcW5qAH8C6kLolMMeDq3si7zqWs07dRgr79QZ
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -792,6 +792,7 @@ begin
       (
         select p.brand from public.products p
         where p.brand is not null
+          and p.deleted_at is null
           and public.brand_key(p.brand) = public.brand_key(new.brand)
           and p.id <> new.id
         limit 1
@@ -869,6 +870,29 @@ begin
     raise exception 'Esta reserva tiene un pago registrado y no se puede eliminar. Podés archivarla.';
   end if;
   return old;
+end;
+$$;
+
+
+--
+-- Name: protect_deleted_product(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.protect_deleted_product() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if new.deleted_at is not null then
+    if tg_op = 'UPDATE' then
+      new.deleted_at := coalesce(old.deleted_at, now());
+    else
+      new.deleted_at := now();
+    end if;
+    new.is_active := false;
+    new.is_featured := false;
+  end if;
+  return new;
 end;
 $$;
 
@@ -1113,6 +1137,126 @@ $$;
 
 
 --
+-- Name: sales_report(date, date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.sales_report(p_from date, p_to date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+declare
+  v_zone constant text := 'America/Argentina/Buenos_Aires';
+  v_start timestamptz;
+  v_end timestamptz;
+  v_group text;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede ver los reportes'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_from is null or p_to is null or p_from > p_to then
+    raise exception 'El período no es válido';
+  end if;
+  if p_to - p_from > 731 then
+    raise exception 'El período puede ser de hasta 2 años';
+  end if;
+
+  v_start := p_from::timestamp at time zone v_zone;
+  v_end := (p_to + 1)::timestamp at time zone v_zone;
+  -- Hasta dos meses, una barra por día; más largo, una por mes
+  v_group := case when p_to - p_from < 62 then 'day' else 'month' end;
+
+  return (
+    with sales as (
+      select o.id, o.modality,
+        coalesce(o.delivery_cost, 0) as delivery,
+        date_trunc(v_group, coalesce(o.completed_at, o.created_at) at time zone v_zone)::date as period
+      from public.orders o
+      where o.status = 'completed'
+        and o.payment_status <> 'refunded'
+        and coalesce(o.completed_at, o.created_at) >= v_start
+        and coalesce(o.completed_at, o.created_at) < v_end
+    ),
+    items as (
+      select i.product_id, i.product_name, i.quantity, i.subtotal, i.order_id
+      from public.order_items i
+      join sales s on s.id = i.order_id
+    ),
+    -- Lo vendido sale de los renglones: así el envío no entra
+    amounts as (
+      select s.id, s.modality, s.delivery, s.period, coalesce(sum(i.subtotal), 0) as amount
+      from sales s
+      left join items i on i.order_id = s.id
+      group by s.id, s.modality, s.delivery, s.period
+    ),
+    periods as (
+      select g::date as period
+      from generate_series(
+        date_trunc(v_group, p_from::timestamp),
+        date_trunc(v_group, p_to::timestamp),
+        ('1 ' || v_group)::interval
+      ) g
+    ),
+    series as (
+      select p.period, coalesce(sum(a.amount), 0) as sold, count(a.id) as orders
+      from periods p
+      left join amounts a on a.period = p.period
+      group by p.period
+    ),
+    -- El nombre es el de la última venta. Un producto borrado se agrupa por nombre.
+    by_product as (
+      select
+        (array_agg(i.product_id))[1] as product_id,
+        (array_agg(i.product_name order by o.created_at desc))[1] as name,
+        sum(i.quantity) as units,
+        sum(i.subtotal) as amount
+      from items i
+      join public.orders o on o.id = i.order_id
+      group by coalesce(i.product_id::text, 'borrado:' || i.product_name)
+    ),
+    top_units as (
+      select * from by_product order by units desc, amount desc, name limit 10
+    ),
+    top_amount as (
+      select * from by_product order by amount desc, units desc, name limit 10
+    )
+    select jsonb_build_object(
+      'grouping', v_group,
+      'summary', (
+        select jsonb_build_object(
+          'sold', coalesce(sum(amount), 0),
+          'orders', count(*),
+          'average', round(coalesce(avg(amount), 0)),
+          'units', (select coalesce(sum(quantity), 0) from items),
+          'delivery_fees', coalesce(sum(delivery), 0)
+        )
+        from amounts
+      ),
+      'modality', (
+        select jsonb_object_agg(m.modality, jsonb_build_object(
+          'orders', (select count(*) from amounts a where a.modality = m.modality),
+          'sold', (select coalesce(sum(a.amount), 0) from amounts a where a.modality = m.modality)
+        ))
+        from (values ('pickup'), ('delivery')) as m (modality)
+      ),
+      'series', (
+        select jsonb_agg(to_jsonb(s) order by s.period) from series s
+      ),
+      'top_units', (
+        select coalesce(jsonb_agg(to_jsonb(t) order by t.units desc, t.amount desc, t.name), '[]'::jsonb)
+        from top_units t
+      ),
+      'top_amount', (
+        select coalesce(jsonb_agg(to_jsonb(t) order by t.amount desc, t.units desc, t.name), '[]'::jsonb)
+        from top_amount t
+      )
+    )
+  );
+end;
+$$;
+
+
+--
 -- Name: set_products_brand(uuid[], text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1271,6 +1415,78 @@ begin
   where id = p_change_id;
 
   return v_count;
+end;
+$$;
+
+
+--
+-- Name: unsold_products(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.unsold_products(p_days integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+declare
+  v_cutoff timestamptz;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede ver los reportes'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_days is null or p_days not between 1 and 365 then
+    raise exception 'El plazo tiene que ser de 1 a 365 días';
+  end if;
+
+  v_cutoff := now() - make_interval(days => p_days);
+
+  return (
+    with sold as (
+      select v.product_id, max(v.sold_at) as last_sale
+      from (
+        select i.product_id, coalesce(o.completed_at, o.created_at) as sold_at
+        from public.order_items i
+        join public.orders o on o.id = i.order_id
+        where o.status = 'completed' and o.payment_status <> 'refunded' and i.product_id is not null
+        union all
+        select m.product_id, m.created_at
+        from public.stock_movements m
+        where m.reason = 'counter_sale'
+      ) v
+      group by v.product_id
+    ),
+    idle as (
+      select p.id, p.name, p.brand, p.stock, p.created_at, s.last_sale
+      from public.products p
+      left join sold s on s.product_id = p.id
+      where p.is_active
+        and p.deleted_at is null
+        and not p.is_out_of_stock
+        and (p.stock is null or p.stock > 0)
+        and p.created_at < v_cutoff
+        and (s.last_sale is null or s.last_sale < v_cutoff)
+        and not exists (
+          select 1
+          from public.order_items i
+          join public.orders o on o.id = i.order_id
+          where i.product_id = p.id
+            and o.status in ('pending_payment', 'pending', 'confirmed', 'in_progress')
+            and not o.is_archived
+        )
+    ),
+    first_idle as (
+      select * from idle order by coalesce(last_sale, created_at), name, id limit 100
+    )
+    select jsonb_build_object(
+      'total', (select count(*) from idle),
+      'products', (
+        select coalesce(
+          jsonb_agg(to_jsonb(f) order by coalesce(f.last_sale, f.created_at), f.name, f.id),
+          '[]'::jsonb)
+        from first_idle f
+      )
+    )
+  );
 end;
 $$;
 
@@ -1675,6 +1891,7 @@ CREATE TABLE public.products (
     out_of_stock_since timestamp with time zone,
     stock integer,
     brand text,
+    deleted_at timestamp with time zone,
     CONSTRAINT products_brand_check CHECK (((char_length(brand) >= 1) AND (char_length(brand) <= 40))),
     CONSTRAINT products_stock_check CHECK (((stock >= 0) AND (stock <= 99999)))
 );
@@ -1692,6 +1909,13 @@ COMMENT ON COLUMN public.products.stock IS 'Unidades para vender. Null = no se c
 --
 
 COMMENT ON COLUMN public.products.brand IS 'Marca, opcional. La escribe siempre igual el trigger products_normalize_brand. La lee cualquiera.';
+
+
+--
+-- Name: COLUMN products.deleted_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.deleted_at IS 'Cuándo se eliminó; vacío = no está eliminado. La fecha la pone la base.';
 
 
 --
@@ -2072,6 +2296,13 @@ CREATE INDEX notification_devices_user_id_idx ON public.notification_devices USI
 
 
 --
+-- Name: order_items_order_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX order_items_order_id_idx ON public.order_items USING btree (order_id);
+
+
+--
 -- Name: payment_events_order_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2160,6 +2391,13 @@ CREATE TRIGGER orders_validate_status BEFORE UPDATE ON public.orders FOR EACH RO
 --
 
 CREATE TRIGGER products_normalize_brand BEFORE INSERT OR UPDATE OF brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.normalize_brand();
+
+
+--
+-- Name: products products_protect_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER products_protect_deleted BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.protect_deleted_product();
 
 
 --
@@ -2714,6 +2952,14 @@ GRANT ALL ON FUNCTION public.prevent_paid_order_delete() TO service_role;
 
 
 --
+-- Name: FUNCTION protect_deleted_product(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.protect_deleted_product() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.protect_deleted_product() TO service_role;
+
+
+--
 -- Name: FUNCTION protect_stock(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2752,6 +2998,14 @@ GRANT ALL ON FUNCTION public.request_withdrawal(p_name text, p_phone text, p_ord
 
 REVOKE ALL ON FUNCTION public.restore_order_stock() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.restore_order_stock() TO service_role;
+
+
+--
+-- Name: FUNCTION sales_report(p_from date, p_to date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.sales_report(p_from date, p_to date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.sales_report(p_from date, p_to date) TO authenticated;
 
 
 --
@@ -2794,6 +3048,14 @@ GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
 
 REVOKE ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) TO authenticated;
+
+
+--
+-- Name: FUNCTION unsold_products(p_days integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.unsold_products(p_days integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.unsold_products(p_days integer) TO authenticated;
 
 
 --
@@ -3069,5 +3331,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict JA72dyKyHuHLBrimx1vYDNB8Q3HUaf5MLmMxUnOrXSHmdCb2JlY47tMeo9t9l7Q
+\unrestrict r5VtMoFD8wdfDC0pxGrneE1RyLYcW5qAH8C6kLolMMeDq3si7zqWs07dRgr79QZ
 
