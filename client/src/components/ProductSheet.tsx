@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { formatPrice, isSoldOut, type ProductType } from '@jaby/shared'
 import styles from './ProductSheet.module.css'
@@ -15,9 +15,34 @@ interface ProductSheetProps {
 
 /** Ficha de un producto, sobre el catálogo. Es lo que abre su enlace directo. */
 function ProductSheet({ product, showPrice, lastUnits, children, onClose }: ProductSheetProps) {
+  const sheetRef = useRef<HTMLDivElement>(null)
+
+  // Aparte del resto: que no vuelva a mover el foco cuando cambia onClose
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null
+    sheetRef.current?.focus()
+    return () => previousFocus?.focus()
+  }, [])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
+      if (event.key !== 'Tab' || !sheetRef.current) return
+
+      const focusable = sheetRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled])'
+      )
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const current = document.activeElement
+      const isOutside = !sheetRef.current.contains(current)
+      if (event.shiftKey && (current === first || current === sheetRef.current || isOutside)) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && (current === last || isOutside)) {
+        event.preventDefault()
+        first?.focus()
+      }
     }
 
     const previousOverflow = document.body.style.overflow
@@ -33,6 +58,8 @@ function ProductSheet({ product, showPrice, lastUnits, children, onClose }: Prod
   return createPortal(
     <div className={styles.overlay} onClick={onClose}>
       <div
+        ref={sheetRef}
+        tabIndex={-1}
         className={styles.sheet}
         role="dialog"
         aria-modal="true"

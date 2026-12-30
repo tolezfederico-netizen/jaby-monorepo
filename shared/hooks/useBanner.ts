@@ -11,9 +11,9 @@ export function createUseBanner(queryKey: string[]) {
           .from('banners')
           .select('*')
           .eq('is_active', true)
-          .single()
+          .maybeSingle()
         if (error) throw error
-        return BannerSchema.parse(data)
+        return data ? BannerSchema.parse(data) : null
       },
     })
   }

@@ -128,3 +128,8 @@
     border-radius: 18px;
   }
 }
+
+/* El foco entra a la ficha al abrirla: el marco no hace falta, sí en sus botones */
+.sheet:focus {
+  outline: none;
+}

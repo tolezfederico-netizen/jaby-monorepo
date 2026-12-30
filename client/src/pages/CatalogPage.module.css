@@ -294,6 +294,7 @@
 
 .categoryBtn {
   padding: 0.5rem 0.875rem;
+  font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
   color: rgba(240, 235, 248, 0.6);
@@ -492,17 +493,26 @@
   left: 50%;
   z-index: 2;
   transform: translate(-50%, -50%);
-  padding: 0.35rem 0.8rem;
+  padding: 0.2rem 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
   background: rgba(25, 22, 35, 0.9);
   color: #ffffff;
-  font-size: 0.75rem;
+  font-size: 0.625rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.stockTag {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .featuredCard {
@@ -562,6 +572,7 @@
 }
 
 .productImageWrapper {
+  position: relative;
   width: 72px;
   height: 72px;
   flex-shrink: 0;
@@ -1802,5 +1813,12 @@
 
   .page > :first-child:not(.banner) {
     margin-top: 1.1rem;
+  }
+}
+
+/* Con productos, la barra de la reserva ocupa el pie del celular */
+@media (max-width: 767px) {
+  .scrollToTopRaised {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
 }

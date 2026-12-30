@@ -9,10 +9,13 @@ import {
   getPauseEnd,
   isOpenAt,
 } from '@jaby/shared'
+import { useMinute } from './useMinute'
 import { useStoreConfig } from './useStoreConfig'
 
 export function useAppStatus() {
   const { data: config, isLoading, isError } = useStoreConfig()
+  // Vuelve a calcular cuando cambia el minuto, para que abra y cierre a su hora
+  useMinute()
 
   if (isLoading || isError || !config) {
     return {

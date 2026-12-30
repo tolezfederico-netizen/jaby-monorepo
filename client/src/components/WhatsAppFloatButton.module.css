@@ -34,6 +34,14 @@
   transform: translateY(0) scale(0.96);
 }
 
+/* En el celular taparía "Agregar", textos y la barra de la reserva; WhatsApp está en el menú
+   del encabezado y en "Horarios y ubicación" */
+@media (max-width: 767px) {
+  .button {
+    display: none;
+  }
+}
+
 @media (min-width: 768px) {
   .button {
     right: 1rem;

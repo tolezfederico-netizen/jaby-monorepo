@@ -10,6 +10,7 @@ import Header from '../components/Header'
 import WhatsAppFloatButton from '../components/WhatsAppFloatButton'
 import {
   BannerStrip,
+  CartDesktopButton,
   CartToast,
   CatalogLoadingState,
   FeaturedProducts,
@@ -63,6 +64,7 @@ function HomePage() {
         products={allProducts ?? []}
         search={search}
         onSearchChange={setSearch}
+        cart={<CartDesktopButton isBumped={productActions.cartBumped} hideWhenEmpty />}
         onProductSelect={(productId) =>
           navigate(`/producto/${productId}`, { state: { sheetOver: 'home' } })
         }

@@ -483,3 +483,8 @@ button.contactMenuItem {
     padding: 0 0.8rem;
   }
 }
+
+/* El carrito, sobre el degradé: con borde para que no se pierda */
+.actions [data-cart-target] {
+  border-color: rgba(255, 255, 255, 0.55);
+}

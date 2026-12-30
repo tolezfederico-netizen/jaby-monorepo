@@ -8,13 +8,15 @@
 
 ## Estado en una línea (30/12/2026)
 
-Auditoría hecha y **maqueta aprobada por el usuario**. No se tocó código de la tienda.
+**Etapa 1 hecha** y aprobada por el usuario, con commit local en `tienda-v2` sin pushear.
 
 ## Próximo paso
 
-Etapa 1 (arreglos en las dos versiones), en un chat nuevo. Sonnet, esfuerzo medio. Al terminarla, mostrársela al usuario antes de empezar la 2.
+Etapa 2. Sonnet, esfuerzo medio.
 
-Cada push a `master` publica la tienda: conviene trabajar en una rama `tienda-v2` creada desde `admin-v2`, la actual: es `master` más el commit local con este documento, sin pushear.
+Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
+
+En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
 
 ## Pedido
 

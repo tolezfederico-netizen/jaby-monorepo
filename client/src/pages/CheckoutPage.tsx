@@ -100,12 +100,16 @@ function CartSummary({ checkStock }: { checkStock: boolean }) {
       <ul className={styles.cartList}>
         {items.map(({ product, quantity }) => (
           <li key={product.id} className={styles.cartItem}>
-            <img
-              src={product.image_url ?? ''}
-              alt={product.name}
-              className={styles.cartItemImage}
-              loading="lazy"
-            />
+            {product.image_url ? (
+              <img
+                src={product.image_url}
+                alt={product.name}
+                className={styles.cartItemImage}
+                loading="lazy"
+              />
+            ) : (
+              <div className={styles.cartItemImage} aria-hidden="true" />
+            )}
             <div className={styles.cartItemInfo}>
               <span className={styles.cartItemName}>{product.name}</span>
               {product.description?.trim() && (
@@ -121,6 +125,7 @@ function CartSummary({ checkStock }: { checkStock: boolean }) {
               <button
                 className={styles.qtyBtn}
                 onClick={() => updateQuantity(product.id, quantity - 1)}
+                aria-label={`Quitar una unidad de ${product.name}`}
               >
                 −
               </button>
@@ -133,7 +138,11 @@ function CartSummary({ checkStock }: { checkStock: boolean }) {
               >
                 +
               </button>
-              <button className={styles.removeBtn} onClick={() => removeItem(product.id)}>
+              <button
+                className={styles.removeBtn}
+                onClick={() => removeItem(product.id)}
+                aria-label={`Sacar ${product.name} de la reserva`}
+              >
                 ✕
               </button>
             </div>
@@ -224,6 +233,7 @@ function CheckoutPage() {
     deliveryOpensAt,
     config,
     showPrices,
+    isLoading,
   } = useAppStatus()
   const { data: categories } = useCategories()
   const createOrder = useCreateOrder()
@@ -302,6 +312,17 @@ function CheckoutPage() {
           </button>
         </div>
         <Footer />
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: 'var(--color-bg)' }}>
+        <PageHeader title="Tu reserva" backTo={CATALOG_PATH} />
+        <div className={styles.emptyCart}>
+          <p role="status">Cargando...</p>
+        </div>
       </div>
     )
   }
@@ -585,9 +606,12 @@ function CheckoutPage() {
                 <h2 className={styles.sectionTitle}>Tus datos</h2>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Nombre y apellido *</label>
+                  <label className={styles.label} htmlFor="customer-name">
+                    Nombre y apellido *
+                  </label>
                   <input
                     type="text"
+                    id="customer-name"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     className={styles.input}
@@ -639,9 +663,12 @@ function CheckoutPage() {
 
                 {modality === 'delivery' && (
                   <div className={styles.field}>
-                    <label className={styles.label}>Dirección *</label>
+                    <label className={styles.label} htmlFor="customer-address">
+                      Dirección *
+                    </label>
                     <input
                       type="text"
+                      id="customer-address"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className={styles.input}
@@ -654,8 +681,11 @@ function CheckoutPage() {
                 )}
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Notas adicionales (opcional)</label>
+                  <label className={styles.label} htmlFor="order-notes">
+                    Notas adicionales (opcional)
+                  </label>
                   <textarea
+                    id="order-notes"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className={styles.textarea}

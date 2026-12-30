@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { formatPrice } from '@jaby/shared'
 import { useCart } from '../context/CartContext'
+import { useAppStatus } from '../hooks/useAppStatus'
 import styles from './StickyCartBar.module.css'
 
 function StickyCartBar() {
   const { totalItems, totalPrice } = useCart()
+  const { showPrices } = useAppStatus()
   const navigate = useNavigate()
 
   if (totalItems === 0) return null
@@ -35,8 +37,12 @@ function StickyCartBar() {
       <span>
         {totalItems} {totalItems === 1 ? 'producto' : 'productos'}
       </span>
-      <span className={styles.separator}>·</span>
-      <span>{formatPrice(totalPrice)}</span>
+      {showPrices && (
+        <>
+          <span className={styles.separator}>·</span>
+          <span>{formatPrice(totalPrice)}</span>
+        </>
+      )}
       <span className={styles.action}>Ver reserva</span>
       <span className={styles.arrow} aria-hidden="true">
         ›

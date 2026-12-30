@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, searchProducts, toWhatsAppNumber } from '@jaby/shared'
@@ -14,6 +14,8 @@ interface HeaderProps {
   search: string
   onSearchChange: (value: string) => void
   onProductSelect?: (productId: string) => void
+  /** El carrito de la computadora, donde la página no tiene uno propio. */
+  cart?: ReactNode
 }
 
 /** Cómo está el delivery o, si el comercio no lo ofrece, el local. */
@@ -36,7 +38,7 @@ function useOpenStatus() {
   }
 }
 
-function Header({ products, search, onSearchChange, onProductSelect }: HeaderProps) {
+function Header({ products, search, onSearchChange, onProductSelect, cart }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   const searchRef = useRef<HTMLDivElement>(null)
@@ -228,6 +230,7 @@ function Header({ products, search, onSearchChange, onProductSelect }: HeaderPro
         </div>
 
         <div className={styles.actions}>
+          {cart}
           {/* Contactar y compartir, juntos en un solo menú */}
           <div className={styles.contactMenuWrapper} ref={contactRef}>
             <button

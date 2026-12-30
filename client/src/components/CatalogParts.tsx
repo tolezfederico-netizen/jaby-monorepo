@@ -222,7 +222,6 @@ export function ProductCard({
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
         </svg>
       </button>
-      {isOutOfStock && <span className={styles.stockBadge}>Agotado</span>}
       {product.image_url && (
         <Link
           {...sheetLink}
@@ -231,9 +230,11 @@ export function ProductCard({
           aria-hidden="true"
         >
           <img src={product.image_url} alt="" className={styles.productImage} loading="lazy" />
+          {isOutOfStock && <span className={styles.stockBadge}>Agotado</span>}
         </Link>
       )}
       <div className={styles.productInfo}>
+        {isOutOfStock && !product.image_url && <span className={styles.stockTag}>Agotado</span>}
         <span className={styles.productName}>
           {isNew && <span className={styles.newBadge}>Nuevo</span>}
           <Link {...sheetLink} className={styles.productLink}>
@@ -261,9 +262,18 @@ export function ProductCard({
 
 // ─── Cart Desktop Button ──────────────────────────────────────────────────────
 
-export function CartDesktopButton({ isBumped }: { isBumped: boolean }) {
+export function CartDesktopButton({
+  isBumped,
+  hideWhenEmpty,
+}: {
+  isBumped: boolean
+  hideWhenEmpty?: boolean
+}) {
   const { totalItems, totalPrice } = useCart()
+  const { showPrices } = useAppStatus()
   const navigate = useNavigate()
+
+  if (hideWhenEmpty && totalItems === 0) return null
 
   return (
     <button
@@ -288,7 +298,9 @@ export function CartDesktopButton({ isBumped }: { isBumped: boolean }) {
         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
       </svg>
       {totalItems > 0 && <span className={styles.cartDesktopBadge}>{totalItems}</span>}
-      {totalItems > 0 && <span className={styles.cartDesktopPrice}>{formatPrice(totalPrice)}</span>}
+      {showPrices && totalItems > 0 && (
+        <span className={styles.cartDesktopPrice}>{formatPrice(totalPrice)}</span>
+      )}
     </button>
   )
 }
@@ -525,6 +537,7 @@ export function StoreInfoBanner() {
 // ─── Scroll To Top ────────────────────────────────────────────────────────────
 
 export function ScrollToTopBtn() {
+  const { totalItems } = useCart()
   const [visible, setVisible] = useState(false)
 
   const handleScroll = useCallback(() => {
@@ -540,7 +553,7 @@ export function ScrollToTopBtn() {
 
   return (
     <button
-      className={styles.scrollToTop}
+      className={`${styles.scrollToTop} ${totalItems > 0 ? styles.scrollToTopRaised : ''}`}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label="Volver al inicio"
     >

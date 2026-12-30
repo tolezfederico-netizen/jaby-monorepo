@@ -21,7 +21,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
   const [repeatError, setRepeatError] = useState<string | null>(null)
   const { data: products } = useProducts()
   const { data: categories } = useCategories()
-  const { config, isDeliveryAvailable } = useAppStatus()
+  const { config, isDeliveryAvailable, showPrices } = useAppStatus()
   const { addItem, items: cartItems } = useCart()
 
   useEffect(() => {
@@ -176,7 +176,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
                         </span>
                       )}
                     </span>
-                    {item.price != null && (
+                    {showPrices && item.price != null && (
                       <span className={styles.itemPrice}>
                         {formatPrice(item.price * item.quantity)}
                       </span>
@@ -185,11 +185,17 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
                 ))}
               </ul>
 
-              <div className={styles.total}>
-                <span>Total</span>
-                <strong>{formatPrice(lastOrder.total)}</strong>
-              </div>
-              <p className={styles.note}>Al repetirlo se usan los precios actuales del catálogo.</p>
+              {showPrices && (
+                <>
+                  <div className={styles.total}>
+                    <span>Total</span>
+                    <strong>{formatPrice(lastOrder.total)}</strong>
+                  </div>
+                  <p className={styles.note}>
+                    Al repetirlo se usan los precios actuales del catálogo.
+                  </p>
+                </>
+              )}
 
               {repeatError && (
                 <p className={styles.repeatError} role="alert">
