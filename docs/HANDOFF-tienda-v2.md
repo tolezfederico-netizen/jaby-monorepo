@@ -12,7 +12,7 @@ Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aproba
 
 ## Próximo paso
 
-Etapa 5: seguimiento (las escenas van con Opus).
+Etapa 5: seguimiento, en un chat nuevo (las escenas van con Opus). En `pages/OrderTrackingPage.tsx`: la cuadra según el estado de la reserva, un botón según el momento y el aviso de reserva en curso en la portada y el catálogo. En la clásica va sin escena. Los cuatro estados dibujados están en la maqueta (`cuadra({ etapa })`); a `home/Cuadra.tsx` le falta esa propiedad.
 
 Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
 
@@ -24,7 +24,7 @@ Queda para la etapa 6: a 320 px el encabezado de la portada animada corta el nom
 
 De la etapa 3: con el local cerrado o en pausa se arma la reserva y el botón dice cuándo abre (tampoco rige ahí el horario de alcohol); los datos recordados van en `antojos-express-customer` (`lib/customerStorage.ts`); repetir agrega lo que haya (`lib/repeatOrder.ts`); el total y el botón van en una barra fija, también en computadora. Sus capturas: `etapa3.mjs cel|pc|chico` (opcional, lista de casos).
 
-De la etapa 2: `?buscar=`, `?orden=` y `?marca=` en el catálogo; orden y marca aparecen con 9 productos o dos marcas; variantes = mismo nombre; la lógica está en `client/src/lib/catalog.ts` y los datos de la ficha en `getStoreFacts`. Los destacados siguen en carrusel (van con las portadas, etapa 4).
+De la etapa 2: `?buscar=`, `?orden=` y `?marca=` en el catálogo; orden y marca aparecen con 9 productos o dos marcas; variantes = mismo nombre; la lógica está en `client/src/lib/catalog.ts` y los datos de la ficha en `getStoreFacts`. Los destacados pasaron a la grilla común en la etapa 4.
 
 ## Pedido
 
@@ -56,6 +56,7 @@ Vistas en el código, sin reproducir:
 ## Decisiones
 
 - 30/12/2026: el usuario aprobó la maqueta con las seis etapas ("Apruebo") y pidió seguir en otro chat. No opinó sobre cada punto por separado.
+- 30/12/2026: etapa 4 aprobada ("Me gusta todo"), incluido lo que salió de las portadas: las escenas de la casa y del celular, la esquina, el cierre, el recorrido automático y el bloque rosa de los destacados. No volver a ponerlos sin que lo pida.
 - Entran en esa aprobación, y son cambios de comportamiento: armar la reserva con el local cerrado (se envía recién al abrir; la D5 sigue en "no se reserva cerrado"), recordar los datos en el dispositivo solo si la persona lo marca, y repetir solo lo disponible.
 
 ## Etapas
@@ -68,6 +69,12 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 4. **Portadas**: animada con cielo y persiana según el local, 4 paradas y preguntas plegadas; clásica con presentación propia.
 5. **Seguimiento** con la cuadra por estado, botón según el momento y aviso de reserva en curso en la portada y el catálogo.
 6. **Revisión final** a 320, 375, 1000, 1366 y 1920 px, movimiento reducido, teclado y fluidez; documentos al día.
+
+## Trampas
+
+- Los dos servidores pueden estar ya corriendo: probar el puerto antes de iniciarlos.
+- El recorrido lee sus tramos sobre `--q` (`Barrio.module.css`), no sobre `--p`; los cortes están repetidos en `PHASES` y `STOPS` de `Barrio.tsx`.
+- `Cuadra` usa un id fijo para el degradé del cielo: si se dibuja dos veces en la misma página, hacerlo único.
 
 ## Capturas
 
@@ -82,7 +89,7 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 
 ## Sin probar
 
-Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. La portada en pausa tampoco se capturó.
+Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. Las portadas de la etapa 4 no se probaron con teclado.
 
 ## Límites
 
