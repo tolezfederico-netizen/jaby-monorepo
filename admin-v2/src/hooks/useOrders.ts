@@ -33,37 +33,8 @@ const OrderWithItemsSchema = OrderSchema.extend({
 export type OrderWithItemsType = z.infer<typeof OrderWithItemsSchema>
 
 // No se traen todos los pedidos de una: PostgREST corta en 1000 filas y la lista crece sin límite.
-const RECENT_ORDERS_DAYS = 30
 const ORDERS_PAGE_SIZE = 100
 const CLOSED_STATUSES = ['completed', 'cancelled'] as const
-
-function getRecentCutoff() {
-  return new Date(Date.now() - RECENT_ORDERS_DAYS * 24 * 60 * 60 * 1000).toISOString()
-}
-
-// Pedidos activos de los últimos 30 días, más los que siguen abiertos aunque sean más viejos
-async function fetchRecentOrders() {
-  const { data, error } = await supabase
-    .from('orders')
-    .select('*, order_items(*)')
-    .eq('is_archived', false)
-    .or(`status.not.in.(${CLOSED_STATUSES.join(',')}),created_at.gte.${getRecentCutoff()}`)
-    .order('created_at', { ascending: false })
-
-  if (error) throw new Error(error.message)
-
-  return OrderWithItemsSchema.array().parse(data)
-}
-
-/** Lo reciente y lo abierto, para Inicio. */
-export function useOrders() {
-  return useQuery({
-    queryKey: ['admin', 'orders', 'recent'],
-    queryFn: fetchRecentOrders,
-    staleTime: 1000 * 30,
-    refetchInterval: 1000 * 60,
-  })
-}
 
 const CLOSED_FILTER = `(${CLOSED_STATUSES.join(',')})`
 
@@ -156,6 +127,26 @@ export function useOrderSearch(text: string) {
   })
 }
 
+/** Todas las de un cliente, también las archivadas, primero la última. */
+export function useCustomerOrders(phone: string) {
+  return useQuery({
+    queryKey: ['admin', 'orders', 'customer', phone],
+    staleTime: 1000 * 30,
+    queryFn: async () => {
+      const data = await fetchAll((from, to) =>
+        supabase
+          .from('orders')
+          .select('*, order_items(*)')
+          .eq('customer_phone', phone)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      )
+      return OrderWithItemsSchema.array().parse(data)
+    },
+  })
+}
+
 /** La reserva, si alguna lista ya la trajo: la ficha se abre sin esperar. */
 function findLoadedOrder(queryClient: QueryClient, id: string): OrderWithItemsType | undefined {
   for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: ['admin', 'orders'] })) {
@@ -235,8 +226,9 @@ export function useUpdateOrderStatus() {
     // También si falla: lo más probable es que otra pantalla ya la haya cambiado
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
-      // Cancelar devuelve el stock
+      // Cancelar devuelve el stock, y completar suma a lo vendido
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] })
     },
   })
 }
@@ -263,6 +255,7 @@ export function useUndoOrderStatus() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
       // Deshacer una cancelación descuenta el stock
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] })
     },
   })
 }

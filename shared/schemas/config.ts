@@ -17,6 +17,8 @@ export const StoreConfigSchema = z.object({
   delivery_enabled: z.boolean(),
   // Para reservar con delivery, el local también tiene que estar abierto
   delivery_schedule: WeeklyScheduleSchema,
+  // El delivery está cortado hasta este momento (set_delivery_paused). Vacío o pasado = no está cortado
+  delivery_paused_until: z.string().nullable().optional(),
   delivery_cost: z.number(),
   delivery_minimum_order: z.number(),
   delivery_coverage_zones: z.array(z.string()),

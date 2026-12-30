@@ -6,7 +6,9 @@ import {
   formatMoment,
   formatRanges,
   getArgentinaNow,
+  getDeliveryCut,
   getNextClosing,
+  getNextDelivery,
   getNextOpening,
   getPauseEnd,
   getReopenDateLimits,
@@ -203,5 +205,44 @@ describe('pausa', () => {
 
   it('se puede elegir de mañana a un año', () => {
     expect(getReopenDateLimits(now)).toEqual({ min: '2027-01-05', max: '2028-01-04' })
+  })
+})
+
+describe('delivery cortado por hoy', () => {
+  // Lunes a las 21 h, cortado hasta las 0 h del martes
+  const now = at(4, '21:00')
+  const config = (business: string, delivery: string, until: string | null) => ({
+    business_schedule: everyDay(business),
+    delivery_schedule: everyDay(delivery),
+    delivery_paused_until: until,
+  })
+  const midnight = '2027-01-05T03:00:00+00:00'
+
+  it('cuenta hasta esa hora', () => {
+    const cut = { delivery_paused_until: midnight }
+    expect(getDeliveryCut(cut, now)).toBe(at(5, '00:00'))
+    expect(getDeliveryCut(cut, at(5, '00:00'))).toBeNull()
+    expect(getDeliveryCut({ delivery_paused_until: null }, now)).toBeNull()
+    expect(getDeliveryCut({}, now)).toBeNull()
+  })
+
+  it('vuelve en el turno siguiente', () => {
+    expect(getNextDelivery(config('10:00-23:00', '18:00-23:00', midnight), now)).toBe(
+      at(5, '18:00')
+    )
+    expect(
+      getNextDelivery(config('10:00-02:00', '18:00-02:00', '2027-01-05T02:00:00-03:00'), now)
+    ).toBe(at(5, '18:00'))
+  })
+
+  it('si a esa hora ya hay delivery, vuelve ahí mismo', () => {
+    expect(getNextDelivery(config('00:00-00:00', '00:00-00:00', midnight), now)).toBe(
+      at(5, '00:00')
+    )
+  })
+
+  it('sin corte, es ahora o la próxima apertura', () => {
+    expect(getNextDelivery(config('10:00-23:00', '18:00-23:00', null), now)).toBe(now)
+    expect(getNextDelivery(config('10:00-23:00', '', null), now)).toBeNull()
   })
 })

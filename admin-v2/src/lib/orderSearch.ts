@@ -10,7 +10,7 @@ const VARIANTS: Record<string, string> = {
 }
 
 /** Encuentra "José" escribiendo "jose". Lo que no es letra ni número vale por cualquier signo. */
-function toNamePattern(text: string): string {
+export function toNamePattern(text: string): string {
   return [...text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')]
     .map((char) => VARIANTS[char] ?? (/[\p{L}\p{N} ]/u.test(char) ? char : '.'))
     .join('')

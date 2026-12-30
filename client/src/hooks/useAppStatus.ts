@@ -2,7 +2,9 @@ import {
   formatClosing,
   formatMoment,
   getArgentinaNow,
+  getDeliveryCut,
   getNextClosing,
+  getNextDelivery,
   getNextOpening,
   getPauseEnd,
   isOpenAt,
@@ -35,7 +37,11 @@ export function useAppStatus() {
   const isStoreOpen = isOpenAt(business, now)
   // Como en create_order: para el delivery también tiene que estar abierto el local
   const isDeliveryAvailable =
-    isAppActive && config.delivery_enabled && isStoreOpen && isOpenAt(delivery, now)
+    isAppActive &&
+    config.delivery_enabled &&
+    getDeliveryCut(config, now) === null &&
+    isStoreOpen &&
+    isOpenAt(delivery, now)
 
   // Desactivada, vuelve el día que eligió el dueño; sin fecha, no se sabe cuándo
   const reopening = isAppActive
@@ -43,9 +49,7 @@ export function useAppStatus() {
     : getPauseEnd(business, config.reopens_on, now)
   const deliveryFrom = isAppActive ? now : reopening
   const nextDelivery =
-    config.delivery_enabled && deliveryFrom !== null
-      ? getNextOpening([business, delivery], deliveryFrom)
-      : null
+    config.delivery_enabled && deliveryFrom !== null ? getNextDelivery(config, deliveryFrom) : null
   const deliveryClosing = isDeliveryAvailable ? getNextClosing([business, delivery], now) : null
 
   return {

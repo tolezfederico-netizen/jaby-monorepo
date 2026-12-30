@@ -1,0 +1,57 @@
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 0.875rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.state {
+  display: flex;
+  gap: 0.5625rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.4375rem;
+  border-radius: 50%;
+  background: var(--color-error);
+}
+
+.dotOn {
+  background: var(--color-success);
+}
+
+.detail {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 860px) {
+  .buttons {
+    width: 100%;
+  }
+
+  .buttons > * {
+    flex: 1 1 auto;
+  }
+}

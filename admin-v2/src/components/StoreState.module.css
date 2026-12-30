@@ -17,3 +17,9 @@
 .dotOn {
   background: var(--color-success);
 }
+
+.state small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: inherit;
+}

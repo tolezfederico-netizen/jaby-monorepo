@@ -1,0 +1,33 @@
+.form {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.options {
+  min-width: 0;
+  border: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.option input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-brand-dark);
+}
+
+.date {
+  display: grid;
+  gap: 0.375rem;
+  padding-left: 1.75rem;
+}
+
+.date input {
+  max-width: 14rem;
+}

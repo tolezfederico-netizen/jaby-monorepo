@@ -38,27 +38,6 @@ export function useReservedUnits(enabled = true) {
   })
 }
 
-/** Activos sin marcar "No hay" que están en el umbral o menos. Misma regla que `needsRestock`. */
-export function useLowStockCount(threshold: number | undefined) {
-  return useQuery({
-    queryKey: ['admin', 'products', 'low-stock-count', threshold],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('products')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .eq('is_out_of_stock', false)
-        .lte('stock', threshold!)
-
-      if (error) throw new Error(error.message)
-      return count ?? 0
-    },
-    enabled: threshold !== undefined,
-    // Lo cambian las reservas, no solo el admin
-    refetchInterval: 60_000,
-  })
-}
-
 /** La base contestó y no guardó nada. Con cualquier otro error, no se sabe si llegó a guardar. */
 export class RejectedError extends Error {}
 

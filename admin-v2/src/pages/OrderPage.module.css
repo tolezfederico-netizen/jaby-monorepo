@@ -154,8 +154,16 @@
   font-weight: 700;
 }
 
+/* Al lado de un texto, en vez de un botón */
+.mapLink {
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Sobre el gris, el botón gris no se vería */
-.box a[target='_blank'] {
+.box a[target='_blank']:not(.mapLink) {
   background: var(--color-surface);
 }
 

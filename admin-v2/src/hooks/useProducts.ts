@@ -9,19 +9,6 @@ import { toSaveError } from './useStock'
 const PRODUCTS_QUERY_KEY = ['admin', 'products']
 const PHOTOS_BUCKET = 'Productos'
 
-async function fetchLongOutOfStockProductCount() {
-  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-  const { count, error } = await supabase
-    .from('products')
-    .select('id', { count: 'exact', head: true })
-    // La base la pone al marcarlo agotado o al llegar a 0, y la borra al reponer
-    .lt('out_of_stock_since', cutoff)
-    .is('deleted_at', null)
-
-  if (error) throw new Error(error.message)
-  return count ?? 0
-}
-
 async function fetchAllProducts() {
   const data = await fetchAll((from, to) =>
     supabase.from('products').select('*').order('name').order('id').range(from, to)
@@ -67,14 +54,6 @@ export function useDeletedProducts() {
 /** Con los eliminados: para mostrar la foto de algo ya reservado. */
 export function useAllProducts() {
   return useProductList()
-}
-
-export function useLongOutOfStockProductCount() {
-  return useQuery({
-    queryKey: ['admin', 'products', 'long-out-of-stock-count'],
-    queryFn: fetchLongOutOfStockProductCount,
-    staleTime: 1000 * 60 * 1,
-  })
 }
 
 export interface ProductSave {

@@ -11,6 +11,14 @@ interface PaymentOrder {
   paid_amount?: number | null
 }
 
+/** Por qué hay que mirar un pago (vista payments_to_review). */
+export const REVIEW_LABELS = {
+  late: 'Pagó tarde',
+  cancelled: 'Cancelada con pago',
+  extra: 'Pagó dos veces',
+  amount_mismatch: 'Pagó otro monto',
+} as const
+
 export interface PaymentBadge {
   label: string
   tone: 'ok' | 'warning' | 'muted'

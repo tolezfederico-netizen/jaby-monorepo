@@ -3,9 +3,11 @@ import type { StoreConfigType } from '@jaby/shared'
 import { Block, BlockForm, EditButton, Field, Value } from '../components/Block'
 import ConfigGate from '../components/ConfigGate'
 import ConfigSwitch from '../components/ConfigSwitch'
+import DeliveryCutButton from '../components/DeliveryCutButton'
 import { CloseIcon } from '../components/icons'
 import ScheduleEditor from '../components/ScheduleEditor'
 import ScheduleLines from '../components/ScheduleLines'
+import { useArgentinaNow } from '../hooks/useArgentinaNow'
 import { useDraft } from '../hooks/useDraft'
 import { useEditing, type Editing } from '../hooks/useEditing'
 import { useUpdateStoreConfig } from '../hooks/useStoreConfig'
@@ -17,6 +19,7 @@ import {
   reviewDeliverySchedule,
   reviewZones,
 } from '../lib/settings'
+import { getCutText } from '../lib/storeState'
 import block from '../components/Block.module.css'
 import buttons from '../styles/buttons.module.css'
 import fields from '../styles/fields.module.css'
@@ -28,6 +31,7 @@ interface PartProps {
 
 function SettingsDeliveryPage() {
   const { editing, dialog } = useEditing()
+  const now = useArgentinaNow()
 
   return (
     <ConfigGate>
@@ -59,6 +63,14 @@ function SettingsDeliveryPage() {
                   : 'La tienda solo ofrece retiro. Podés dejar lo demás cargado para después.'}
               </p>
             </Block>
+
+            {isEnabled && (
+              <Block title="Por hoy" help="Si hoy no llegás con los envíos. Vuelve solo.">
+                <Value actions={<DeliveryCutButton config={config} />}>
+                  {getCutText(config, now) ?? 'El delivery sigue su horario.'}
+                </Value>
+              </Block>
+            )}
 
             <Block
               title="Horario de delivery"

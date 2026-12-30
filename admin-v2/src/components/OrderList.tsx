@@ -23,10 +23,19 @@ interface OrderListProps {
   tone?: 'new' | 'prepare' | 'ready'
   /** Con más páginas por traer, el total no se sabe. */
   hideCount?: boolean
+  /** En la ficha de un cliente son todas suyas: se nombran por el número. */
+  hideCustomer?: boolean
 }
 
 /** Un bloque de reservas, con el paso siguiente de cada una a mano. */
-function OrderList({ title, orders, empty, tone, hideCount }: OrderListProps) {
+function OrderList({
+  title,
+  orders,
+  empty,
+  tone,
+  hideCount,
+  hideCustomer = false,
+}: OrderListProps) {
   const now = useNow()
   const document = useNeedsDocument()
   const { data: reviews = [] } = usePaymentReviews()
@@ -54,6 +63,7 @@ function OrderList({ title, orders, empty, tone, hideCount }: OrderListProps) {
                   order={order}
                   now={now}
                   ids={ids}
+                  hideCustomer={hideCustomer}
                   needsDocument={canCancel(order.status) && document.check(order)}
                   hasReview={reviews.some((review) => review.order_id === order.id)}
                   isClosing={isClosing(order.id)}
@@ -74,13 +84,24 @@ interface OrderRowProps {
   order: OrderWithItemsType
   now: number
   ids: string[]
+  hideCustomer: boolean
   needsDocument: boolean
   hasReview: boolean
   isClosing: boolean
   onAsk: AskStatus
 }
 
-function OrderRow({ order, now, ids, needsDocument, hasReview, isClosing, onAsk }: OrderRowProps) {
+function OrderRow({
+  order,
+  now,
+  ids,
+  hideCustomer,
+  needsDocument,
+  hasReview,
+  isClosing,
+  onAsk,
+}: OrderRowProps) {
+  const number = `#${String(order.order_number).padStart(4, '0')}`
   const delay = order.is_archived ? null : getDelay(order, now)
   const isStale = canCancel(order.status) && (order.is_archived || isAbandoned(order, now))
   const nextStep = getNextStep(order.status, order.modality)
@@ -92,9 +113,9 @@ function OrderRow({ order, now, ids, needsDocument, hasReview, isClosing, onAsk 
     <li className={styles.row}>
       <div className={styles.who}>
         <Link to={`/orders/${order.id}`} state={{ ids }} className={styles.name}>
-          {order.customer_name}
+          {hideCustomer ? number : order.customer_name}
         </Link>
-        <span className={styles.number}>#{String(order.order_number).padStart(4, '0')}</span>
+        {!hideCustomer && <span className={styles.number}>{number}</span>}
       </div>
 
       <div className={styles.items}>

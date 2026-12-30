@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getArgentinaNow } from '@jaby/shared'
 import type { CategoryType, ProductType, StoreConfigType } from '@jaby/shared'
 import {
   getHeroText,
@@ -8,6 +9,7 @@ import {
   getReturnText,
   getSampleProducts,
   getStoreOffer,
+  getTodayDelivery,
 } from './storeTexts'
 
 const base = {
@@ -119,5 +121,26 @@ describe('ejemplo del mensaje', () => {
 
   it('si la tienda vende solo productos para mayores, usa esos', () => {
     expect(getSampleProducts([product('vino', 'vinos')], categories)).toHaveLength(1)
+  })
+})
+
+describe('delivery de hoy', () => {
+  // Miércoles a las 15 h
+  const now = getArgentinaNow(new Date('2026-12-30T15:00:00-03:00'))
+  const config = {
+    ...withDelivery,
+    delivery_schedule: Array(7).fill([{ open: '18:00', close: '23:00' }]),
+  } as StoreConfigType
+  const cutUntil = (delivery_paused_until: string) =>
+    getTodayDelivery({ ...config, delivery_paused_until }, now)
+
+  it('dice el horario, o que ya no hay si se cortó por hoy', () => {
+    expect(getTodayDelivery(config, now)).toBe('18 a 23 hs')
+    expect(cutUntil('2026-12-31T03:00:00+00:00')).toBe('por hoy no hay más')
+  })
+
+  it('un corte vencido, o solo del turno de anoche, no cuenta', () => {
+    expect(cutUntil('2026-12-30T03:00:00+00:00')).toBe('18 a 23 hs')
+    expect(cutUntil('2026-12-30T16:00:00-03:00')).toBe('18 a 23 hs')
   })
 })

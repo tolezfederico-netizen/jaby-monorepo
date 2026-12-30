@@ -13,7 +13,7 @@ import Barrio, { type Phase } from './Barrio'
 import { Charla, Cierre, Esquina } from './Vereda'
 import { applyLiteMode, prefersReducedMotion } from './scrollEngine'
 import { useGuidedTour, type TourStatus } from './useGuidedTour'
-import { getPayMoments, getQuestions, getStoreOffer } from './storeTexts'
+import { getPayMoments, getQuestions, getStoreOffer, getTodayDelivery } from './storeTexts'
 import styles from './HomeScene.module.css'
 
 interface HomeSceneProps {
@@ -181,7 +181,7 @@ function HomeScene({
           storeName={config.store_name}
           isOpen={isOpen}
           businessHours={getTodayHours(config.business_schedule, now)}
-          deliveryHours={offer.hasDelivery ? getTodayHours(config.delivery_schedule, now) : null}
+          deliveryHours={offer.hasDelivery ? getTodayDelivery(config, now) : null}
           storeInfo={storeInfo}
         />
 

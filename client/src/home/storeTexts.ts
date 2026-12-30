@@ -1,6 +1,8 @@
 import {
+  getDeliveryCut,
   getDistanceSale,
   getStatusLabel,
+  getTodayHours,
   isSoldOut,
   type CategoryType,
   type ProductType,
@@ -26,6 +28,17 @@ export function getStoreOffer(config: StoreConfigType | null | undefined): Store
     paysOnline: isOnlinePaymentAvailable(config, 'pickup'),
     paysDeliveryOnline: hasDelivery && isOnlinePaymentAvailable(config, 'delivery'),
   }
+}
+
+const DAY = 24 * 60
+
+/** El horario de delivery de hoy, o que ya no hay si el comercio lo cortó por lo que queda del día. */
+export function getTodayDelivery(config: StoreConfigType, now: number): string {
+  const cut = getDeliveryCut(config, now)
+  const tomorrow = (Math.floor(now / DAY) + 1) * DAY
+  return cut !== null && cut >= tomorrow
+    ? 'por hoy no hay más'
+    : getTodayHours(config.delivery_schedule, now)
 }
 
 /** "al retirar", "al retirar o al recibir", "al retirar, al recibir u online". */

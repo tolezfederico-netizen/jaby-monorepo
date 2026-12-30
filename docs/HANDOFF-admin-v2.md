@@ -8,19 +8,16 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ah�
 
 ## Estado en una línea
 
-**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer), 4 (Stock y Productos, con Categorías) y 5 (Precios y Vidriera) programados en la rama `admin-v2`, más Configuración rehecha (adelantada a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3 y 4 están aplicadas y `schema.sql`, regenerado. La rama es local, **sin push**. Los pasos 1 a 5 están commiteados. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
+**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer), 4 (Stock y Productos, con Categorías), 5 (Precios y Vidriera) y 6 (Inicio, Clientes y Reportes, con el corte de delivery) programados en la rama `admin-v2`, más Configuración rehecha (adelantada a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3, 4 y 6 están aplicadas y `schema.sql`, regenerado. La rama es local, **sin push**. Los pasos 1 a 6 están commiteados. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
 
 ## Próximo paso
 
-El **paso 6, Inicio, Clientes y Reportes**, con el corte de delivery (P4): Opus, alto. La P4 lleva SQL (número mayor que `20270103000000`) y toca `client/`: se publica aparte y con su propio OK.
+1. **Que el usuario mire Inicio, Clientes y Reportes** (y, si quiere, lo de los pasos 4 y 5): puede pedir cambios. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
+2. Nada de push de la rama hasta que lo pida.
+3. **Publicar la tienda con el corte (P4), aparte y con su propio OK.** Hasta entonces, no usar el corte en la base publicada: la tienda de hoy seguiría ofreciendo delivery y recién lo rechazaría al enviar.
+4. Con el 6 termina "Orden de construcción": lo que sigue (revisión final, reemplazo de `admin/`) lo decide el usuario.
 
-**Falla 23** (los precios cambiados de a uno no quedan en el historial): sigue, porque lleva SQL. Preguntarle al usuario antes de sumarla.
-
-De los pasos 4 y 5 falta que **el usuario mire las pantallas**: puede pedir cambios antes de seguir. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
-
-No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
-
-Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/launch.json`; la sesión la inicia el usuario). Si esa página muestra un error de importación después de editar, volver a guardar el archivo que nombra y recargar.
+**Falla 23** (los precios cambiados de a uno no quedan en el historial): el usuario la dejó afuera del paso 6. Lleva SQL.
 
 ### Qué dejó el paso 1
 
@@ -28,7 +25,7 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Arrepentimientos y Categorías** son pestañas de Reservas y Productos, con la dirección de siempre.
 - **De paso, hasta el paso 5:** los destacados siguen en Productos.
 - **Número del menú:** `useWaitingOrdersCount` (nuevas y para preparar, sin archivadas). El paso 2 tiene que contar igual. Incluye las abiertas viejas.
-- **Estado de la tienda** al pie del menú y en "Más": `lib/storeState.ts`. Es la frase que va a usar Inicio en el paso 6.
+- **Estado de la tienda** al pie del menú y en "Más": `lib/storeState.ts`. La misma frase está en Inicio.
 - **Estilo:** variables en `index.css`. Las pantallas sin rehacer tomaron letra, colores y líneas, pero conservan sus tarjetas y botones chicos. Lo que se fije al pie se apoya en `--bottom-bar`.
 - **Dependencias:** `package-lock.json` se armó para que `admin-v2` use las mismas versiones que `admin`; un `npm install` común desde cero se las subía a los tres.
 - Se probó con un servidor de mentira y datos inventados en 375, 1000, 1366 y 1920 px. **Falta** verlo con la sesión y la base reales, los avisos del dispositivo y un celular de verdad.
@@ -38,7 +35,7 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Direcciones:** `/orders` (Por atender), `/orders/listas`, `/orders/historial?estado=…`, `/arrepentimientos` y la ficha `/orders/:id`. El filtro va en `?mod=`. Las viejas (`?orderId=`, `?status=`) redirigen desde `OrdersPage`.
 - **Buscador:** en todas las reservas, con `lib/orderSearch.ts` (ignora acentos). Lo buscado queda en el historial del navegador, para volver de una ficha, y nunca en la dirección. Muestra hasta 100.
 - **Demoras** en `lib/orderWait.ts`: 15 minutos sin contestar, 2 horas sin retirar, hora y media en camino. Con pago online se cuenta desde que se acreditó. Lo de más de un mes va en un bloque aparte y se ofrece cancelarlo.
-- **Lecturas** en `hooks/useOrders.ts`: las abiertas se traen todas, sin el corte de 1.000. `useOrders` (lo reciente) queda solo para Inicio, hasta el paso 6; `lib/orderTodo.ts` también es de Inicio y todavía usa otras etiquetas.
+- **Lecturas** en `hooks/useOrders.ts`: las abiertas se traen todas, sin el corte de 1.000.
 - **Ventana para avanzar o cancelar:** `OrderStatusDialog`, con `useOrderDialog`. El cambio se guarda solo si la reserva sigue en el estado que se veía. Desde el paso 3, "Se retiró" y "Se entregó" no la abren.
 - **Piezas nuevas:** `components/Dialog.tsx` (reemplaza a `ConfirmModal` al rehacer cada pantalla), `styles/chips`, `tags` y `notices`, `hooks/useNow.ts`. `SectionHeader` acepta resumen, números y algo a la derecha.
 - "Anterior" y "Siguiente" recorren el bloque desde el que se abrió la ficha. "Pedir documento" sale de la categoría de hoy (`lib/orderAge.ts`).
@@ -76,6 +73,16 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Ojo:** un aviso o ventana con botones no va adentro de un `<form>`: en Precios, "Seguir sin guardar" aplicaba el aumento. Se corrigió, y los botones de `ConfirmModal` ahora son `type="button"`.
 - Se probó con un servidor de mentira (esquema real en memoria, datos inventados) en 375, 1366 y 1920 px. **Falta** verlo con la sesión y la base reales, subir una miniatura de verdad y un celular.
 
+### Qué dejó el paso 6
+
+- **Corte de delivery (P4):** `store_config.delivery_paused_until` y `set_delivery_paused(p_paused)`, en `20270104000000_delivery_pause.sql`. Corta hasta la medianoche o hasta que cierra el turno que la pasa, y vuelve solo. No toca `delivery_enabled`, así que Términos y arrepentimiento no cambian. La cuenta de cuándo vuelve está en `getDeliveryCut` y `getNextDelivery` (`shared/utils/schedule.ts`), que usan el panel y la tienda (`useAppStatus`, y el cartel de la portada).
+- **Inicio** (`HomePage`, `StoreControl`, `DeliveryCutButton`, `PauseStoreDialog`): estado con sus botones, "Para resolver primero", las mismas listas que Reservas, las que esperan de más y "Tu tienda". Los números salen de las mismas consultas que cada sección. Se fueron los accesos rápidos, el gráfico y el aviso de WhatsApp Desktop. El corte también está en Configuración → Delivery.
+- **Clientes:** lista (`?orden=`, `?promo=1`) y ficha en `/customers/:id` con sus reservas y "Borrar sus datos". Lo que se busca va en el historial del navegador y no en la dirección (`hooks/useHistorySearch.ts`, compartido con Reservas), e ignora acentos. El Excel se carga recién al bajarlo (`lib/customersFile.ts`). La lista dice "N reservas" con las canceladas; la ficha cuenta aparte las completadas (falla 31).
+- **Reportes:** período en `?periodo=`, y cada producto lleva a su ficha.
+- `OrderList` se acomoda al ancho de su bloque, no al de la pantalla (`@container`): por eso entra en la ficha del cliente.
+- Se borraron `DashboardPage`, `lib/orderTodo.ts`, `useOrders` y `PauseStoreModal`. `REVIEW_LABELS` está en `lib/orderPayment.ts`.
+- Se probó con el servidor de mentira en 375, 1366 y 1920 px, también sin conexión, y la tienda con el corte. **Falta** verlo con la sesión y la base reales y en un celular.
+
 ### Qué dejó Configuración (adelantada del paso 6)
 
 - **Pestañas, como en Grow:** Horarios (`/settings`, con el alcohol), Delivery, Avisos (`/settings/avisos`, con stock bajo) y Datos (con el titular). `/settings#avisos` redirige. En el mismo orden aprobado, salvo el alcohol, que va junto al horario del local.
@@ -83,7 +90,7 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Un solo bloque abierto** (`hooks/useEditing.ts`). `useDraft` copia lo cargado al abrir: un cambio desde otro dispositivo no pisa lo escrito, y cada bloque guarda solo sus columnas. Resuelve las fallas 26, 27 y 28.
 - **Salir con cambios avisa** (`hooks/useUnsavedWarning.tsx`): otro bloque, pestaña, sección, "atrás", recargar y cerrar sesión. Usarlo en todo formulario nuevo.
 - Los controles antes de guardar están en `lib/settings.ts`, con tests. Instagram acepta el enlace o el usuario.
-- Delivery y "Precios a la vista" se guardan al tocarlos. **Falta del paso 6** el corte de delivery por hoy (P4, con SQL).
+- Delivery y "Precios a la vista" se guardan al tocarlos.
 
 ### Qué muestra la maqueta
 
@@ -118,6 +125,7 @@ Se busca algo intuitivo para el dueño y genérico dentro del rubro (comercios d
 | 30/12/2026 | Configuración va con bloques cerrados y uno abierto por vez, copiado de Grow en lo que se pueda; el banner pasa a Vidriera     |
 | 30/12/2026 | SQL del paso 4 aprobado, con deshacer una carga de stock. Lo aplicó el usuario; el commit es local                             |
 | 30/12/2026 | **No publicar nada de la v2 sin que lo pida.** Prevalece sobre cualquier permiso general de commit y push                      |
+| 30/12/2026 | SQL del corte de delivery aprobado y aplicado por el usuario. La falla 23 queda afuera del paso 6                              |
 
 ### Propuesta aprobada el 30/12/2026 ("Aprobar todo")
 

@@ -25,7 +25,7 @@ export const PRODUCT_FILTERS: { key: ProductFilter; label: string; onlyIfAny?: b
 export const getProductFilter = (value: string | null): ProductFilter =>
   PRODUCT_FILTERS.find(({ key }) => key === value)?.key ?? 'all'
 
-/** Se vende y queda poco o nada. Misma regla que useLowStockCount, que arma el aviso del inicio. */
+/** Se vende y queda poco o nada: también es el aviso de Inicio. */
 export const needsRestock = (product: ProductType, threshold: number) =>
   product.is_active && !product.is_out_of_stock && isLowStock(product, threshold)
 

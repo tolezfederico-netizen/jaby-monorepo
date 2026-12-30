@@ -1,14 +1,18 @@
 import { getArgentinaNow } from '@jaby/shared'
 
 export const PERIODS = [
-  { key: '7d', label: '7 días' },
-  { key: '30d', label: '30 días' },
-  { key: 'month', label: 'Este mes' },
-  { key: 'last_month', label: 'Mes pasado' },
-  { key: 'year', label: '12 meses' },
+  { key: '7d', slug: '7-dias', label: '7 días' },
+  { key: '30d', slug: '30-dias', label: '30 días' },
+  { key: 'month', slug: 'este-mes', label: 'Este mes' },
+  { key: 'last_month', slug: 'mes-pasado', label: 'Mes pasado' },
+  { key: 'year', slug: '12-meses', label: '12 meses' },
 ] as const
 
 export type PeriodKey = (typeof PERIODS)[number]['key']
+
+/** El período de la dirección (?periodo=); si no dice uno, 30 días. */
+export const getPeriod = (slug: string | null): PeriodKey =>
+  PERIODS.find((period) => period.slug === slug)?.key ?? '30d'
 
 /** Los dos extremos incluidos, como AAAA-MM-DD, con los días de Argentina. */
 export function getPeriodRange(key: PeriodKey, now = new Date()): { from: string; to: string } {

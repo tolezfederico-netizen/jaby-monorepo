@@ -6,12 +6,14 @@ import { useWaitingOrdersCount } from '../hooks/useOrders'
 import { useStoreConfig } from '../hooks/useStoreConfig'
 import {
   BAR_SECTIONS,
+  CUSTOMERS,
   getSection,
   MENU,
   MORE_SECTIONS,
   ORDERS,
   PRICES,
   PRODUCTS,
+  REPORTS,
   STOCK,
   type Section,
 } from '../lib/sections'
@@ -21,7 +23,7 @@ import SectionHeader from './SectionHeader'
 import StoreState from './StoreState'
 import styles from './AdminLayout.module.css'
 
-const WITH_HEADER = [ORDERS, STOCK, PRODUCTS, PRICES]
+const WITH_HEADER = [ORDERS, STOCK, PRODUCTS, PRICES, CUSTOMERS, REPORTS]
 
 function AdminLayout() {
   const [isMoreOpen, setIsMoreOpen] = useState(false)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getArgentinaNow } from '@jaby/shared'
 import type { StoreConfigType } from '@jaby/shared'
-import { getStoreState } from '../lib/storeState'
+import { getCutText, getStoreState } from '../lib/storeState'
 import styles from './StoreState.module.css'
 
 /** "Tomando reservas hasta las 23 hs". Se actualiza solo al abrir y al cerrar. */
@@ -18,7 +18,10 @@ function StoreState({ config }: { config: StoreConfigType }) {
   return (
     <p className={styles.state}>
       <span className={`${styles.dot} ${isTakingOrders ? styles.dotOn : ''}`} aria-hidden="true" />
-      {text}
+      <span>
+        {text}
+        {isTakingOrders && getCutText(config, now) && <small>Delivery cortado por hoy</small>}
+      </span>
     </p>
   )
 }

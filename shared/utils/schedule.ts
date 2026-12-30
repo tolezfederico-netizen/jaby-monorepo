@@ -226,3 +226,25 @@ export function getPauseEnd(
 ): number | null {
   return reopensOn ? getNextOpening([schedule], Math.max(dateToMinutes(reopensOn), now)) : null
 }
+
+interface DeliveryHours {
+  business_schedule: WeeklyScheduleType
+  delivery_schedule: WeeklyScheduleType
+  delivery_paused_until?: string | null
+}
+
+/** Hasta cuándo está cortado el delivery por hoy. Null = no está cortado. */
+export function getDeliveryCut(
+  { delivery_paused_until: until }: Pick<DeliveryHours, 'delivery_paused_until'>,
+  now: number
+): number | null {
+  const end = until ? getArgentinaNow(new Date(until)) : null
+  return end !== null && end > now ? end : null
+}
+
+/** Desde cuándo hay delivery, contando el corte por hoy: puede ser `from` mismo. Null = nunca. */
+export function getNextDelivery(config: DeliveryHours, from: number): number | null {
+  const schedules = [config.business_schedule, config.delivery_schedule]
+  const start = getDeliveryCut(config, from) ?? from
+  return areAllOpen(schedules, start) ? start : getNextOpening(schedules, start)
+}

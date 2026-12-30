@@ -47,6 +47,8 @@ export const PRICES: Section = {
     { to: '/precios/historial', label: 'Historial' },
   ],
 }
+export const CUSTOMERS: Section = { to: '/customers', label: 'Clientes' }
+export const REPORTS: Section = { to: '/reportes', label: 'Reportes' }
 const SETTINGS: Section = {
   to: '/settings',
   label: 'Configuración',
@@ -66,11 +68,7 @@ export const MENU: readonly { label: string; sections: readonly Section[] }[] = 
   },
   {
     label: 'Negocio',
-    sections: [
-      { to: '/customers', label: 'Clientes' },
-      { to: '/reportes', label: 'Reportes' },
-      SETTINGS,
-    ],
+    sections: [CUSTOMERS, REPORTS, SETTINGS],
   },
 ]
 

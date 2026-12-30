@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ZysASSOyDcCYImMmbaofXv0tGZbgzhmh9Cb4QSY3Y73Tzfu6tfzt9mNWioK47U9
+\restrict kOhI2HM6CU97peB0pbo5FD3dWffF5DaMlO8yNSK8V7i2IqKs4Mx6XDFHXNGrxnX
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -697,6 +697,9 @@ begin
       or not public.is_open_at(v_config.delivery_schedule, v_local)
     then
       raise exception 'El delivery no está disponible en este momento';
+    end if;
+    if v_config.delivery_paused_until > now() then
+      raise exception 'El delivery está suspendido por hoy. Podés reservar con retiro en el local.';
     end if;
 
     if v_items_total < v_config.delivery_minimum_order then
@@ -1758,6 +1761,60 @@ $$;
 
 
 --
+-- Name: set_delivery_paused(boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_delivery_paused(p_paused boolean) RETURNS timestamp with time zone
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_config public.store_config%rowtype;
+  v_local timestamp := now() at time zone 'America/Argentina/Buenos_Aires';
+  v_today date := v_local::date;
+  v_until timestamp;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cortar el delivery' using errcode = 'insufficient_privilege';
+  end if;
+
+  select * into v_config from public.store_config for update;
+  if not found then
+    raise exception 'Falta la configuración del local' using errcode = 'no_data_found';
+  end if;
+
+  if p_paused then
+    if not v_config.delivery_enabled then
+      raise exception 'El delivery está apagado en Configuración';
+    end if;
+
+    -- El turno de ayer que sigue abierto
+    select v_today + r.close into v_until
+    from jsonb_to_recordset(
+      v_config.delivery_schedule -> (extract(isodow from v_today - 1)::integer - 1)
+    ) as r (open time, close time)
+    where r.close <= r.open and v_local::time < r.close;
+
+    -- Si no, lo que queda de hoy, con el turno que pasa la medianoche si lo hay
+    if v_until is null then
+      select v_today + 1 + coalesce(max(r.close) filter (where r.close <= r.open), '00:00')
+      into v_until
+      from jsonb_to_recordset(
+        v_config.delivery_schedule -> (extract(isodow from v_today)::integer - 1)
+      ) as r (open time, close time);
+    end if;
+  end if;
+
+  update public.store_config
+  set delivery_paused_until = v_until at time zone 'America/Argentina/Buenos_Aires'
+  where id = v_config.id;
+
+  return v_until at time zone 'America/Argentina/Buenos_Aires';
+end;
+$$;
+
+
+--
 -- Name: set_products_brand(uuid[], text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2672,6 +2729,7 @@ CREATE TABLE public.store_config (
     delivery_schedule jsonb DEFAULT '[[{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}], [{"open": "18:00", "close": "23:00"}]]'::jsonb NOT NULL,
     reopens_on date,
     low_stock_threshold integer DEFAULT 3 NOT NULL,
+    delivery_paused_until timestamp with time zone,
     CONSTRAINT store_config_alcohol_delivery_check CHECK (((num_nulls(alcohol_delivery_open, alcohol_delivery_close) = ANY (ARRAY[0, 2])) AND (alcohol_delivery_open <> alcohol_delivery_close))),
     CONSTRAINT store_config_alcohol_pickup_check CHECK (((num_nulls(alcohol_pickup_open, alcohol_pickup_close) = ANY (ARRAY[0, 2])) AND (alcohol_pickup_open <> alcohol_pickup_close))),
     CONSTRAINT store_config_business_schedule_check CHECK (public.is_valid_schedule(business_schedule)),
@@ -2753,6 +2811,13 @@ COMMENT ON COLUMN public.store_config.reopens_on IS 'Día en que la tienda desac
 --
 
 COMMENT ON COLUMN public.store_config.low_stock_threshold IS 'Con este stock o menos, la tienda muestra "Últimas N unidades" y el admin avisa stock bajo.';
+
+
+--
+-- Name: COLUMN store_config.delivery_paused_until; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.store_config.delivery_paused_until IS 'El delivery está cortado hasta este momento (set_delivery_paused). Null o pasado = no está cortado.';
 
 
 --
@@ -3767,6 +3832,14 @@ GRANT ALL ON FUNCTION public.save_stock_load(p_id uuid, p_reason text, p_items j
 
 
 --
+-- Name: FUNCTION set_delivery_paused(p_paused boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.set_delivery_paused(p_paused boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_delivery_paused(p_paused boolean) TO authenticated;
+
+
+--
 -- Name: FUNCTION set_products_brand(p_product_ids uuid[], p_brand text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4111,5 +4184,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ZysASSOyDcCYImMmbaofXv0tGZbgzhmh9Cb4QSY3Y73Tzfu6tfzt9mNWioK47U9
+\unrestrict kOhI2HM6CU97peB0pbo5FD3dWffF5DaMlO8yNSK8V7i2IqKs4Mx6XDFHXNGrxnX
 
