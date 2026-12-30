@@ -136,41 +136,6 @@ export function Cables() {
   )
 }
 
-// ─── La casa del vecino (hero): ventana con el vecino y el celular ───────────
-
-export function CasaVecino() {
-  return (
-    <svg className={styles.casaSvg} viewBox="0 0 300 400" aria-hidden="true">
-      <rect className={styles.wall} x="0" y="44" width="300" height="356" />
-      <rect className={styles.wall2} x="-4" y="28" width="308" height="20" rx="2" />
-      <path className={styles.wallLine} d="M0 52 H300" />
-      {/* Ventana con rejas */}
-      <rect className={styles.windowFrame} x="64" y="86" width="172" height="162" rx="4" />
-      <rect className={styles.windowOff} x="72" y="94" width="156" height="146" />
-      <rect className={styles.windowLight} x="72" y="94" width="156" height="146" />
-      <path className={styles.curtain} d="M72 94 H104 C96 140 98 200 84 240 H72 Z" />
-      <path className={styles.curtain} d="M228 94 H196 C204 140 202 200 216 240 H228 Z" />
-      <g className={styles.vecino}>
-        <circle cx="150" cy="166" r="22" />
-        <path d="M104 240 C106 206 124 192 150 192 C176 192 194 206 196 240 Z" />
-      </g>
-      <circle className={styles.phoneGlow} cx="164" cy="188" r="20" />
-      <rect className={styles.phoneTiny} x="157" y="178" width="14" height="22" rx="3" />
-      <path className={styles.bars} d="M110 94 V240 M150 94 V240 M190 94 V240 M72 150 H228" />
-      <rect className={styles.sill} x="56" y="246" width="188" height="10" rx="2" />
-      {/* Puerta y farolito */}
-      <rect className={styles.windowFrame} x="214" y="292" width="62" height="108" rx="3" />
-      <rect className={styles.door} x="220" y="298" width="50" height="102" />
-      <circle className={styles.knob} cx="261" cy="350" r="3" />
-      <rect className={styles.number} x="226" y="276" width="20" height="10" rx="2" />
-      <circle className={styles.lampGlow} cx="196" cy="300" r="22" />
-      <rect className={styles.lamp} x="190" y="290" width="12" height="16" rx="3" />
-      <rect className={styles.wall2} x="24" y="290" width="150" height="110" rx="2" />
-      <path className={styles.wallLine} d="M24 320 H174 M24 350 H174 M24 380 H174" />
-    </svg>
-  )
-}
-
 // ─── Casas de la cuadra: frentes chorizo con ventanas que se prenden ─────────
 
 interface CasaProps {

@@ -1,0 +1,196 @@
+/* La cuadra del local, quieta. De noche usa los colores del barrio (index.css);
+   de día y al atardecer los aclara. */
+.cuadra {
+  --sky-1: var(--barrio-cielo-3);
+  --sky-2: var(--barrio-cielo-2);
+  --far: var(--barrio-lejos);
+  --tree: var(--barrio-arbol);
+  --wall: var(--barrio-pared);
+  --roof: var(--barrio-pared-2);
+  --sidewalk: var(--barrio-vereda);
+  --road: var(--barrio-calle);
+  --sun: var(--barrio-luna);
+  --glass: var(--barrio-ventana-off);
+  overflow: hidden;
+}
+
+.cuadra[data-moment='atardecer'] {
+  --sky-1: var(--barrio-cielo-1);
+  --sky-2: var(--barrio-horizonte);
+  --far: #4a3580;
+  --wall: #3d3370;
+  --roof: #4d4286;
+  --sidewalk: #3a3364;
+  --road: #1c1a3e;
+  --sun: #ffc58a;
+}
+
+.cuadra[data-moment='dia'] {
+  --sky-1: #8ecdf2;
+  --sky-2: #d9f0fb;
+  --far: #a9c4e0;
+  --tree: #5a9a6b;
+  --wall: #8878b8;
+  --roof: #a394cf;
+  --sidewalk: #c9c2dd;
+  --road: #6c6786;
+  --sun: #ffd95e;
+  --glass: #5d5490;
+}
+
+.cuadra[data-open] {
+  --glass: var(--barrio-luz);
+}
+
+.cuadra svg {
+  display: block;
+  width: 100%;
+}
+
+.skyTop {
+  stop-color: var(--sky-1);
+}
+
+.skyBottom {
+  stop-color: var(--sky-2);
+}
+
+.sun {
+  fill: var(--sun);
+}
+
+.star,
+.stripes,
+.head,
+.bagTag {
+  fill: #ffffff;
+}
+
+.far {
+  fill: var(--far);
+}
+
+.lit {
+  fill: var(--barrio-luz);
+}
+
+.tree {
+  fill: var(--tree);
+}
+
+.wall {
+  fill: var(--wall);
+}
+
+.roof {
+  fill: var(--roof);
+}
+
+.sign {
+  fill: var(--color-bg);
+}
+
+.signText {
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--color-text-secondary);
+}
+
+.cuadra[data-open] .signText {
+  fill: var(--barrio-luz);
+}
+
+.glass {
+  fill: var(--glass);
+}
+
+.shelf {
+  stroke: #8a5a20;
+  stroke-width: 3;
+}
+
+.goodsA {
+  fill: var(--barrio-maceta);
+}
+
+.goodsB {
+  fill: var(--barrio-calle-cartel);
+}
+
+.knob {
+  fill: var(--barrio-cartel-tinta);
+}
+
+.persiana {
+  stroke: var(--color-bg);
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+}
+
+.awning {
+  fill: var(--color-primary);
+}
+
+.sidewalk {
+  fill: var(--sidewalk);
+}
+
+.road {
+  fill: var(--road);
+}
+
+.lines {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 2;
+}
+
+.bag {
+  fill: var(--barrio-hoja);
+}
+
+.bagHandle {
+  fill: none;
+  stroke: var(--barrio-hoja);
+  stroke-width: 3;
+}
+
+.wheel {
+  fill: var(--barrio-figura);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.frame {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 6;
+}
+
+.rider {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+
+.moto {
+  animation: ride 7s linear infinite;
+}
+
+@keyframes ride {
+  from {
+    transform: translateX(-90px);
+  }
+  to {
+    transform: translateX(370px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moto {
+    animation: none;
+    transform: translateX(80px);
+  }
+}

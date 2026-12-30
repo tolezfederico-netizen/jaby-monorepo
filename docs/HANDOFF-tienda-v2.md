@@ -8,15 +8,19 @@
 
 ## Estado en una línea (30/12/2026)
 
-Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Nada pusheado.
+Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Etapa 4 aprobada el 30/12/2026 (commit local). Nada pusheado.
 
 ## Próximo paso
 
-Etapa 4, en un chat nuevo. Las escenas van con Opus.
+Etapa 5: seguimiento (las escenas van con Opus).
 
 Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
 
 En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
+
+De la etapa 4: las dos portadas comparten `home/StoreHero.tsx` (estado del local y botones) y `home/StoreData.tsx` (entrega, pago, horario y mapa al tocar). La cuadra quieta es `home/Cuadra.tsx` (cielo según la hora, persiana): la etapa 5 la reutiliza en el seguimiento. El recorrido quedó en 4 paradas; salieron la casa, el celular, la esquina, el cierre y el recorrido automático (`useGuidedTour`). Capturas: `etapa4.mjs cel|pc|chico`, `etapa4-paradas.mjs`, `etapa4-extra.mjs a|b`.
+
+Queda para la etapa 6: a 320 px el encabezado de la portada animada corta el nombre del local.
 
 De la etapa 3: con el local cerrado o en pausa se arma la reserva y el botón dice cuándo abre (tampoco rige ahí el horario de alcohol); los datos recordados van en `antojos-express-customer` (`lib/customerStorage.ts`); repetir agrega lo que haya (`lib/repeatOrder.ts`); el total y el botón van en una barra fija, también en computadora. Sus capturas: `etapa3.mjs cel|pc|chico` (opcional, lista de casos).
 
@@ -74,7 +78,7 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 - `grid.mjs`: junta varias en una lámina. `cdp.mjs`: la base común.
 - Clásica: `MSYS_NO_PATHCONV=1 CAT=/ PUERTO=5190 node shop.mjs 375x812 k`. Sin la primera variable, Git Bash convierte la barra en una ruta.
 
-En `home.mjs`, las 6 paradas y las fases del recorrido están escritas adentro: cambian en la etapa 4.
+`home.mjs` es de antes de la etapa 4 (6 paradas): para las portadas, usar `etapa4.mjs`.
 
 ## Sin probar
 

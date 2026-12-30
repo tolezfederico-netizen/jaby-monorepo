@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { getArgentinaNow } from '@jaby/shared'
 import type { CategoryType, ProductType, StoreConfigType } from '@jaby/shared'
 import {
+  getDayMoment,
   getHeroText,
+  getStatusText,
   getPayMoments,
   getQuestions,
   getReturnSteps,
@@ -169,5 +171,32 @@ describe('getStoreFacts', () => {
 
   it('sin delivery no lo nombra, y en pausa no dice horario', () => {
     expect(text({ ...config, delivery_enabled: false })).not.toMatch(/delivery|env[ií]o|Horario/i)
+  })
+})
+
+describe('cómo está el local ahora', () => {
+  const status = { isAppActive: true, isStoreOpen: true, closesAt: null, reopensAt: null }
+
+  it('abierto, cerrado y en pausa', () => {
+    expect(getStatusText({ ...status, closesAt: 'a las 23 hs' })).toBe(
+      'Abierto · cierra a las 23 hs'
+    )
+    expect(getStatusText(status)).toBe('Abierto')
+    expect(getStatusText({ ...status, isStoreOpen: false, reopensAt: 'mañana a las 9 hs' })).toBe(
+      'Cerrado · abre mañana a las 9 hs'
+    )
+    expect(getStatusText({ ...status, isAppActive: false })).toBe('En pausa por ahora')
+  })
+
+  it('el cielo según la hora', () => {
+    const at = (hour: number) => getDayMoment(hour * 60)
+    expect([6, 7, 17, 18, 19, 20].map(at)).toEqual([
+      'noche',
+      'dia',
+      'dia',
+      'atardecer',
+      'atardecer',
+      'noche',
+    ])
   })
 })

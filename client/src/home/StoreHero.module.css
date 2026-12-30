@@ -1,0 +1,136 @@
+.hero {
+  width: 100%;
+  font-family: 'Nunito', sans-serif;
+  color: var(--color-text-primary);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 1rem 1rem 0.5rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--cerrado);
+  background: rgba(255, 155, 138, 0.15);
+  border-radius: 999px;
+}
+
+.status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.status[data-open] {
+  color: var(--abierto);
+  background: rgba(74, 222, 128, 0.15);
+}
+
+.title {
+  font-size: clamp(1.75rem, 7.4vw, 2.875rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.title span {
+  color: var(--color-primary-light);
+  white-space: nowrap;
+}
+
+.lead {
+  max-width: 34rem;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  list-style: none;
+}
+
+/* El botón de arrepentimiento, alineado con el resto */
+.text > a {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.primary,
+.secondary {
+  min-height: 46px;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--color-button-text);
+  background: var(--color-primary);
+  border: 0;
+}
+
+.primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.secondary {
+  color: inherit;
+  background: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid var(--barrio-luz);
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  .withArt {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    align-items: center;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .withArt .art {
+    overflow: hidden;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .withArt .text {
+    padding: 1.5rem 2rem;
+  }
+
+  /* En la clásica, a la par del catálogo */
+  .hero:not(.withArt) .text {
+    padding: 0.5rem 0 0;
+  }
+}

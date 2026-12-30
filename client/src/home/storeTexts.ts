@@ -85,6 +85,32 @@ export function getHeroText(offer: StoreOffer): string {
     : `Elegís acá, mandás la reserva por WhatsApp y pagás ${getPayMoments(offer)}.`
 }
 
+export type DayMoment = 'dia' | 'atardecer' | 'noche'
+
+/** Para el cielo de la cuadra. `now` son los minutos de getArgentinaNow. */
+export function getDayMoment(now: number): DayMoment {
+  const hour = Math.floor((now % DAY) / 60)
+  if (hour >= 7 && hour < 18) return 'dia'
+  return hour >= 18 && hour < 20 ? 'atardecer' : 'noche'
+}
+
+interface StoreStatus {
+  /** Toma reservas: puede estar cerrado por horario y seguir activa. */
+  isAppActive: boolean
+  isStoreOpen: boolean
+  /** "a las 23 hs". Null = no cierra o no está abierto. */
+  closesAt: string | null
+  /** "mañana a las 9 hs". Null = no se sabe. */
+  reopensAt: string | null
+}
+
+/** "Abierto · cierra a las 23 hs", "En pausa · vuelve el lunes a las 9 hs". */
+export function getStatusText({ isAppActive, isStoreOpen, closesAt, reopensAt }: StoreStatus) {
+  if (!isAppActive) return reopensAt ? `En pausa · vuelve ${reopensAt}` : 'En pausa por ahora'
+  if (isStoreOpen) return closesAt ? `Abierto · cierra ${closesAt}` : 'Abierto'
+  return reopensAt ? `Cerrado · abre ${reopensAt}` : 'Cerrado por ahora'
+}
+
 /** Corto: en el celular, abajo están la vidriera y el cartel de cómo se paga. */
 export function getReturnText({ hasDelivery }: StoreOffer): string {
   return `Te avisan cuando está lista: la retirás en el local${hasDelivery ? ' o te la llevan' : ''}.`

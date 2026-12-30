@@ -1,35 +1,24 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import {
-  getArgentinaNow,
-  getDistanceSale,
-  getTodayHours,
-  type CategoryType,
-  type ProductType,
-  type StoreConfigType,
-} from '@jaby/shared'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { getArgentinaNow, type CategoryType, type ProductType } from '@jaby/shared'
+import { useAppStatus } from '../hooks/useAppStatus'
 import { useMediaContent } from '../hooks/useMediaContent'
 import MediaContentCarousel from '../components/MediaContentCarousel'
+import { BannerStrip } from '../components/CatalogParts'
 import Barrio, { type Phase } from './Barrio'
-import { Charla, Cierre, Esquina } from './Vereda'
+import Cuadra from './Cuadra'
+import StoreData from './StoreData'
+import StoreHero from './StoreHero'
+import { Preguntas } from './Vereda'
 import { applyLiteMode, prefersReducedMotion } from './scrollEngine'
-import { useGuidedTour, type TourStatus } from './useGuidedTour'
-import { getPayMoments, getQuestions, getStoreOffer, getTodayDelivery } from './storeTexts'
+import { getDayMoment, getQuestions, getStoreOffer } from './storeTexts'
 import styles from './HomeScene.module.css'
 
 interface HomeSceneProps {
-  config: StoreConfigType
-  isOpen: boolean
-  /** "mañana a las 9 hs". Null = abierto, o no se sabe. */
-  reopensAt: string | null
   sampleProducts: ProductType[]
   categories: CategoryType[]
-  banner: ReactNode
   featured: ReactNode
-  storeInfo: ReactNode
   // Lleva al catálogo, con la categoría elegida (null = todas)
   onShop: (categoryId: string | null) => void
-  // Hasta dónde baja el recorrido guiado
-  getCatalogTop: () => number
 }
 
 // ─── Medidor: el estado del mensaje mientras viaja por la cuadra ──────────────
@@ -40,92 +29,42 @@ const METER_STEPS = [
   { label: 'Leído', ticks: '✓✓', from: 'local' },
 ] as const
 
-const PHASE_ORDER: Phase[] = ['casa', 'celu', 'mensaje', 'cuadra', 'local', 'vuelta']
+const PHASE_ORDER: Phase[] = ['mensaje', 'cuadra', 'local', 'vuelta']
 
 function MessageMeter({ phase, visible }: { phase: Phase; visible: boolean }) {
   const reached = PHASE_ORDER.indexOf(phase)
   const current = METER_STEPS.reduce(
     (last, step, index) => (reached >= PHASE_ORDER.indexOf(step.from) ? index : last),
-    -1
+    0
   )
 
   return (
     <aside className={`${styles.meter} ${visible ? styles.meterVisible : ''}`} aria-hidden="true">
       <span className={styles.meterHead}>Tu mensaje</span>
-      {current < 0 ? (
-        <span className={styles.meterTyping}>Escribiendo…</span>
-      ) : (
-        <ol className={styles.meterSteps}>
-          {METER_STEPS.map((step, index) => (
-            <li
-              key={step.label}
-              className={`${styles.meterStep} ${index <= current ? styles.meterDone : ''} ${
-                index === 2 && current === 2 ? styles.meterRead : ''
-              }`}
-            >
-              {step.label} <span className={styles.meterTicks}>{step.ticks}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <ol className={styles.meterSteps}>
+        {METER_STEPS.map((step, index) => (
+          <li
+            key={step.label}
+            className={`${styles.meterStep} ${index <= current ? styles.meterDone : ''} ${
+              index === 2 && current === 2 ? styles.meterRead : ''
+            }`}
+          >
+            {step.label} <span className={styles.meterTicks}>{step.ticks}</span>
+          </li>
+        ))}
+      </ol>
     </aside>
   )
 }
 
-// ─── Control flotante del recorrido guiado ─────────────────────────────────────
-
-interface TourControlProps {
-  status: TourStatus
-  onPause: () => void
-  onResume: () => void
-  onFinish: () => void
-}
-
-function TourControl({ status, onPause, onResume, onFinish }: TourControlProps) {
-  if (status === 'idle') return null
-
-  return (
-    <div className={styles.tour} data-tour-control role="group" aria-label="Recorrido guiado">
-      <span className={styles.tourLabel}>
-        {status === 'running' ? 'Recorriendo la cuadra…' : 'Recorrido en pausa'}
-      </span>
-      {status === 'running' ? (
-        <button type="button" className={styles.tourButton} onClick={onPause}>
-          Pausar
-        </button>
-      ) : (
-        <button type="button" className={styles.tourButton} onClick={onResume}>
-          Seguir
-        </button>
-      )}
-      <button type="button" className={styles.tourButtonGhost} onClick={onFinish}>
-        Terminar
-      </button>
-    </div>
-  )
-}
-
-// La home como escena: del barrio al mostrador. Primero la cuadra de costado (de la casa del
-// vecino al local) y después un tramo vertical corto. El catálogo está aparte, en /productos.
-function HomeScene({
-  config,
-  isOpen,
-  reopensAt,
-  sampleProducts,
-  categories,
-  banner,
-  featured,
-  storeInfo,
-  onShop,
-  getCatalogTop,
-}: HomeSceneProps) {
+// La portada animada: cómo está el local, lo destacado y, después, cómo viaja una reserva por la
+// cuadra. El catálogo está aparte, en /productos.
+function HomeScene({ sampleProducts, categories, featured, onShop }: HomeSceneProps) {
+  const { isAppActive, isStoreOpen, isDeliveryAvailable, reopensAt, config } = useAppStatus()
   const { data: media } = useMediaContent()
-  const offer = getStoreOffer(config)
-  const now = getArgentinaNow()
-  const tour = useGuidedTour(getCatalogTop)
   const [stageVisible, setStageVisible] = useState(false)
-  const [phase, setPhase] = useState<Phase>('casa')
-  const [canTour] = useState(() => !prefersReducedMotion())
+  const [phase, setPhase] = useState<Phase>('mensaje')
+  const journeyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     applyLiteMode()
@@ -147,45 +86,57 @@ function HomeScene({
   }, [])
 
   const handlePhase = useCallback((next: Phase) => setPhase(next), [])
-  // El medidor acompaña solo la cuadra de costado: al bajar a la vereda desaparece y no tapa nada
+  // El medidor acompaña solo la cuadra de costado: al salir desaparece y no tapa nada
   const handleStageVisible = useCallback((visible: boolean) => setStageVisible(visible), [])
 
-  const shopNow = () => {
-    tour.finish()
-    onShop(null)
-  }
+  if (!config) return null
+
+  const isOpen = isAppActive && isStoreOpen
+  const moment = getDayMoment(getArgentinaNow())
+
+  const showJourney = () =>
+    journeyRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
 
   return (
-    <div className={styles.scene} data-anim>
-      <Barrio
-        storeName={config.store_name}
-        isOpen={isOpen}
-        reopensAt={reopensAt}
-        offer={offer}
-        showPrices={config.show_prices}
-        sampleProducts={sampleProducts}
-        showWithdrawal={getDistanceSale(config).applies}
-        categories={categories}
-        banner={banner}
-        featured={featured}
-        onShop={onShop}
-        onShopNow={shopNow}
-        onTour={canTour ? tour.run : null}
-        onPhase={handlePhase}
-        stepper={canTour && tour.status === 'idle'}
-        onStageVisible={handleStageVisible}
-      />
+    <div className={styles.scene}>
+      <div className={styles.top}>
+        <BannerStrip />
+        <StoreHero
+          art={
+            <Cuadra
+              storeName={config.store_name}
+              isOpen={isOpen}
+              moment={moment}
+              hasMoto={isDeliveryAvailable}
+            />
+          }
+          onShop={() => onShop(null)}
+          onHowItWorks={showJourney}
+        />
+        {featured}
+      </div>
 
-      <div className={styles.vereda}>
-        <Esquina
+      <div ref={journeyRef}>
+        <Barrio
           storeName={config.store_name}
           isOpen={isOpen}
-          businessHours={getTodayHours(config.business_schedule, now)}
-          deliveryHours={offer.hasDelivery ? getTodayDelivery(config, now) : null}
-          storeInfo={storeInfo}
+          reopensAt={reopensAt}
+          moment={moment}
+          offer={getStoreOffer(config)}
+          showPrices={config.show_prices}
+          sampleProducts={sampleProducts}
+          categories={categories}
+          onShop={onShop}
+          onPhase={handlePhase}
+          onStageVisible={handleStageVisible}
         />
+      </div>
 
-        <Charla questions={getQuestions(config, categories)} />
+      <div className={styles.vereda}>
+        <StoreData />
+        <Preguntas questions={getQuestions(config, categories)} />
 
         {/* El carrusel trae su propio título; solo aparece si hay videos activos */}
         {media && media.length > 0 && (
@@ -193,17 +144,9 @@ function HomeScene({
             <MediaContentCarousel />
           </div>
         )}
-
-        <Cierre payMoments={getPayMoments(offer)} onShop={shopNow} />
       </div>
 
-      <MessageMeter phase={phase} visible={stageVisible && tour.status === 'idle'} />
-      <TourControl
-        status={tour.status}
-        onPause={tour.pause}
-        onResume={tour.run}
-        onFinish={tour.finish}
-      />
+      <MessageMeter phase={phase} visible={stageVisible} />
     </div>
   )
 }

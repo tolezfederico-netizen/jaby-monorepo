@@ -1,0 +1,45 @@
+.data {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  font-family: 'Nunito', sans-serif;
+}
+
+.list {
+  margin: 0 1rem;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.list li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.list strong {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.list span {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.toggle {
+  display: block;
+  min-height: 44px;
+  margin: 0.25rem 1rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-primary-light);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* El mapa abre dentro de esta columna, sin las dos columnas de escritorio */
+.data > div > div {
+  grid-template-columns: 1fr;
+}

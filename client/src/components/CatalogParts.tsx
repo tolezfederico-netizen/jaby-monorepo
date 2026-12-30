@@ -160,7 +160,6 @@ export function ProductActions({ product, availableFrom, onAdded, onShare }: Pro
 interface ProductCardProps {
   product: ProductType
   showPrice: boolean
-  featured?: boolean
   isNew: boolean
   /** Desde qué hora se puede reservar. Null = ahora. */
   availableFrom: string | null
@@ -174,7 +173,6 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   showPrice,
-  featured,
   isNew,
   availableFrom,
   cardId,
@@ -192,7 +190,7 @@ export function ProductCard({
   return (
     <div
       id={cardId}
-      className={`${styles.productCard} ${!isAvailable ? styles.productCardUnavailable : ''} ${isOutOfStock ? styles.productCardOutOfStock : ''} ${featured ? styles.featuredCard : ''}`}
+      className={`${styles.productCard} ${!isAvailable ? styles.productCardUnavailable : ''} ${isOutOfStock ? styles.productCardOutOfStock : ''}`}
     >
       <button
         type="button"
@@ -356,7 +354,7 @@ function ScheduleLines({ schedule }: { schedule: WeeklyScheduleType }) {
   ))
 }
 
-export function StoreInfoBanner() {
+export function StoreInfoBanner({ alwaysOpen }: { alwaysOpen?: boolean }) {
   const { data: config } = useStoreConfig()
   const { isDeliveryAvailable, deliveryOpensAt, deliveryClosesAt } = useAppStatus()
   const [showCoverageZones, setShowCoverageZones] = useState(false)
@@ -378,46 +376,50 @@ export function StoreInfoBanner() {
     : ''
 
   return (
-    <div className={`${styles.storeInfoBanner} ${expanded ? '' : styles.storeInfoCollapsed}`}>
-      <button
-        type="button"
-        className={styles.storeInfoToggle}
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-      >
-        <span className={styles.storeInfoIcon}>
-          <PinIcon />
-        </span>
-        <span className={styles.storeInfoToggleText}>
-          <span className={styles.storeInfoLabel}>Horarios y ubicación</span>
-          {config?.delivery_enabled && (
-            <span className={styles.storeInfoSub}>
-              Delivery{' '}
-              <span
-                className={
-                  isDeliveryAvailable ? styles.storeInfoStatusOpen : styles.storeInfoStatusClosed
-                }
-              >
-                {isDeliveryAvailable ? 'abierto ahora' : 'cerrado ahora'}
-              </span>
-            </span>
-          )}
-        </span>
-        <svg
-          className={`${styles.storeInfoChevron} ${expanded ? styles.storeInfoChevronOpen : ''}`}
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+    <div
+      className={`${styles.storeInfoBanner} ${expanded || alwaysOpen ? '' : styles.storeInfoCollapsed}`}
+    >
+      {!alwaysOpen && (
+        <button
+          type="button"
+          className={styles.storeInfoToggle}
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
         >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
+          <span className={styles.storeInfoIcon}>
+            <PinIcon />
+          </span>
+          <span className={styles.storeInfoToggleText}>
+            <span className={styles.storeInfoLabel}>Horarios y ubicación</span>
+            {config?.delivery_enabled && (
+              <span className={styles.storeInfoSub}>
+                Delivery{' '}
+                <span
+                  className={
+                    isDeliveryAvailable ? styles.storeInfoStatusOpen : styles.storeInfoStatusClosed
+                  }
+                >
+                  {isDeliveryAvailable ? 'abierto ahora' : 'cerrado ahora'}
+                </span>
+              </span>
+            )}
+          </span>
+          <svg
+            className={`${styles.storeInfoChevron} ${expanded ? styles.storeInfoChevronOpen : ''}`}
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      )}
       <div className={styles.storeInfoGrid}>
         <div className={styles.storeInfoItems}>
           <div className={styles.storeInfoItem}>
@@ -642,26 +644,17 @@ export function FeaturedProducts({
   if (!isLoading && !featured?.length) return null
 
   return (
-    <section className={`${styles.section} ${styles.featuredSection}`}>
+    <section className={styles.section}>
       <h2 className={styles.sectionTitle}>Destacados</h2>
       {isLoading ? (
-        <div
-          className={styles.featuredGrid}
-          aria-label="Cargando productos destacados"
-          aria-busy="true"
-        >
-          {Array.from({ length: 3 }, (_, index) => (
-            <ProductCardSkeleton key={index} />
-          ))}
-        </div>
+        <ProductSkeletonGrid count={4} />
       ) : (
-        <div className={styles.featuredGrid}>
+        <div className={styles.productsGrid}>
           {featured?.map((product) => (
             <ProductCard
               key={product.id}
               product={product}
               showPrice={showPrices}
-              featured
               isNew={newProductIds.has(product.id)}
               availableFrom={getAvailableFrom(product)}
               onAdded={handleProductAdded}

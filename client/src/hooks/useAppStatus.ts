@@ -24,6 +24,7 @@ export function useAppStatus() {
       isStoreOpen: false,
       isDeliveryAvailable: false,
       reopensAt: null,
+      closesAt: null,
       deliveryOpensAt: null,
       deliveryClosesAt: null,
       showPrices: true,
@@ -53,6 +54,7 @@ export function useAppStatus() {
   const deliveryFrom = isAppActive ? now : reopening
   const nextDelivery =
     config.delivery_enabled && deliveryFrom !== null ? getNextDelivery(config, deliveryFrom) : null
+  const closing = isAppActive && isStoreOpen ? getNextClosing([business], now) : null
   const deliveryClosing = isDeliveryAvailable ? getNextClosing([business, delivery], now) : null
 
   return {
@@ -63,6 +65,8 @@ export function useAppStatus() {
     /** "mañana a las 9 hs". Null si está abierta o si no se sabe. */
     reopensAt:
       (isAppActive && isStoreOpen) || reopening === null ? null : formatMoment(reopening, now),
+    /** "a las 23 hs". Null si está cerrada o no cierra. */
+    closesAt: closing === null ? null : formatClosing(closing, now),
     deliveryOpensAt:
       isDeliveryAvailable || nextDelivery === null ? null : formatMoment(nextDelivery, now),
     deliveryClosesAt: deliveryClosing === null ? null : formatClosing(deliveryClosing, now),

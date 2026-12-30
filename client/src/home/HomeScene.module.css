@@ -5,28 +5,34 @@
   color: var(--color-text-primary);
 }
 
-/* El tramo vertical: la vereda de noche que baja hasta el catálogo */
+/* La presentación y los destacados, debajo del header fijo */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: var(--header-h) 0 2rem;
+}
+
+/* Los destacados, con el ancho del catálogo */
+.top > section:not(:first-of-type) {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* Lo que sigue al recorrido */
 .vereda {
   display: flex;
   flex-direction: column;
-  gap: 3rem;
-  padding: 3.5rem 0.75rem 1rem;
-  background:
-    linear-gradient(to bottom, var(--barrio-cordon) 0 4px, transparent 4px),
-    linear-gradient(to bottom, var(--barrio-cielo-3) 0, var(--color-bg) 420px);
+  gap: 2rem;
+  padding: 2rem 0 1.5rem;
+  border-top: 4px solid var(--barrio-cordon);
 }
 
 .media {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-}
-
-@media (min-width: 768px) {
-  .vereda {
-    gap: 4rem;
-    padding: 4.5rem 1.5rem 1.5rem;
-  }
 }
 
 /* ─── Medidor: estado del mensaje ──────────────────────────────────────────── */
@@ -74,11 +80,6 @@
   color: var(--wa-verde);
 }
 
-.meterTyping {
-  font-style: italic;
-  color: var(--wa-tilde-gris);
-}
-
 .meterSteps {
   display: flex;
   flex-direction: column;
@@ -104,63 +105,4 @@
 
 .meterRead .meterTicks {
   color: var(--wa-tilde-azul);
-}
-
-/* ─── Control del recorrido guiado ─────────────────────────────────────────── */
-.tour {
-  position: fixed;
-  left: 50%;
-  bottom: 5.25rem;
-  z-index: 260;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100% - 2rem);
-  padding: 0.45rem 0.5rem 0.45rem 0.9rem;
-  background: var(--barrio-panel);
-  border: 1px solid var(--barrio-panel-borde);
-  border-radius: 999px;
-  box-shadow: 0 12px 28px var(--barrio-sombra);
-  transform: translateX(-50%);
-}
-
-.tourLabel {
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--barrio-texto-suave);
-}
-
-.tourButton,
-.tourButtonGhost {
-  padding: 0.4rem 0.85rem;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.tourButton {
-  color: var(--color-button-text);
-  background: var(--color-primary);
-  border: 0;
-}
-
-.tourButtonGhost {
-  color: var(--color-text-primary);
-  background: transparent;
-  border: 1px solid var(--barrio-panel-borde);
-}
-
-@media (min-width: 768px) {
-  .tour {
-    bottom: 1.5rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .tourLabel {
-    display: none;
-  }
 }

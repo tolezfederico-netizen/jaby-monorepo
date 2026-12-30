@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import type { CategoryType, ProductType } from '@jaby/shared'
 import { formatPrice } from '@jaby/shared'
 import {
-  getHeroText,
   getPayMoments,
   getReturnSteps,
   getReturnText,
+  type DayMoment,
   type StoreOffer,
 } from './storeTexts'
+import { useCart } from '../context/CartContext'
 import { useScene } from './useScene'
 import { prefersReducedMotion } from './scrollEngine'
 import {
@@ -16,7 +16,6 @@ import {
   Cables,
   Caminante,
   Casa,
-  CasaVecino,
   Colectivo,
   FarCity,
   Moto,
@@ -29,18 +28,16 @@ import styles from './Barrio.module.css'
 // invisible: el que cruza el centro de la pantalla define qué se puede tocar y qué dice el medidor.
 // Los mismos números están en los sub-tramos de Barrio.module.css: si cambia uno, revisar el otro.
 export const PHASES = [
-  { id: 'casa', a: 0, b: 0.05 },
-  { id: 'celu', a: 0.05, b: 0.25 },
-  { id: 'mensaje', a: 0.25, b: 0.44 },
-  { id: 'cuadra', a: 0.44, b: 0.6 },
-  { id: 'local', a: 0.6, b: 0.8 },
-  { id: 'vuelta', a: 0.8, b: 1 },
+  { id: 'mensaje', a: 0, b: 0.2 },
+  { id: 'cuadra', a: 0.2, b: 0.43 },
+  { id: 'local', a: 0.43, b: 0.7 },
+  { id: 'vuelta', a: 0.7, b: 1 },
 ] as const
 
 export type Phase = (typeof PHASES)[number]['id']
 
 // Paradas del botón "Continuar" (--p donde cada escena queda armada y quieta), una por tramo
-const STOPS = [0, 0.2, 0.4, 0.58, 0.76, 1]
+const STOPS = [0.07, 0.37, 0.65, 1]
 
 // Scroll suave con duración propia (el nativo es demasiado rápido para ver la cámara moverse).
 // Se corta si la persona usa la rueda, toca la pantalla o el teclado, o con un toque nuevo.
@@ -151,21 +148,15 @@ interface BarrioProps {
   isOpen: boolean
   /** "mañana a las 9 hs". Null = abierto, o no se sabe. */
   reopensAt: string | null
+  /** Para el cielo. */
+  moment: DayMoment
   offer: StoreOffer
   showPrices: boolean
   /** Los del ejemplo del mensaje. */
   sampleProducts: ProductType[]
-  /** El botón de arrepentimiento, si corresponde: a simple vista desde que se entra. */
-  showWithdrawal: boolean
   categories: CategoryType[]
-  banner: ReactNode
-  featured: ReactNode
   onShop: (categoryId: string | null) => void
-  onShopNow: () => void
-  onTour: (() => void) | null
   onPhase: (phase: Phase) => void
-  // Muestra el botón Continuar / Bajar (no durante el recorrido guiado)
-  stepper: boolean
   // Si la cuadra de costado está en pantalla (para el medidor)
   onStageVisible: (visible: boolean) => void
 }
@@ -180,28 +171,24 @@ const CASAS: Array<{ variant: 0 | 1 | 2; group: 'A' | 'B' | 'C' }> = [
   { variant: 0, group: 'B' },
 ]
 
-// La cuadra de costado: el scroll vertical mueve la cámara de la casa del vecino al local.
+// La cuadra de costado: el scroll vertical mueve la cámara de la ventana del vecino al local.
 function Barrio({
   storeName,
   isOpen,
   reopensAt,
+  moment,
   offer,
   showPrices,
   sampleProducts,
-  showWithdrawal,
   categories,
-  banner,
-  featured,
   onShop,
-  onShopNow,
-  onTour,
   onPhase,
-  stepper,
   onStageVisible,
 }: BarrioProps) {
   const ref = useScene<HTMLElement>({ progress: 'exit', pause: true })
   const marksRef = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<Phase>('casa')
+  const [phase, setPhase] = useState<Phase>('mensaje')
+  const { totalItems } = useCart()
 
   // El marcador que cruza el centro de la pantalla define la parada actual
   useEffect(() => {
@@ -256,7 +243,12 @@ function Barrio({
     const mark = marksRef.current?.querySelector<HTMLElement>(`[data-mark="${target}"]`)
     const section = ref.current
     if (!mark || !section) return
-    const top = section.offsetTop + mark.offsetTop + mark.offsetHeight / 2 - window.innerHeight / 2
+    const top =
+      section.getBoundingClientRect().top +
+      window.scrollY +
+      mark.offsetTop +
+      mark.offsetHeight / 2 -
+      window.innerHeight / 2
     window.scrollTo({ top: Math.max(0, top) })
   }
 
@@ -281,7 +273,8 @@ function Barrio({
       className={styles.barrio}
       data-anim
       data-closed={isOpen ? undefined : ''}
-      aria-labelledby="hero-title"
+      data-moment={moment}
+      aria-label="Cómo funciona la reserva"
     >
       <div ref={marksRef} className={styles.marks} aria-hidden="true">
         {PHASES.map((mark) => (
@@ -294,7 +287,7 @@ function Barrio({
         ))}
       </div>
 
-      <div className={styles.stage} data-phase={phase}>
+      <div className={styles.stage} data-phase={phase} data-cart={totalItems > 0 ? '' : undefined}>
         <div className={styles.sky} aria-hidden="true">
           <span className={styles.moon} />
           <span className={styles.stars} />
@@ -313,74 +306,7 @@ function Barrio({
             <div className={styles.ground} aria-hidden="true" />
             <Cables />
 
-            {/* 1 · La casa */}
-            <div className={`${styles.loc} ${styles.locCasa}`} data-loc="casa">
-              <div className={styles.casaArt}>
-                <CasaVecino />
-              </div>
-              <div className={styles.heroPhone}>
-                <div className={styles.phoneNotch} aria-hidden="true" />
-                <div className={styles.heroScreen}>
-                  {banner && <div className={styles.banner}>{banner}</div>}
-                  <p className={styles.kicker}>
-                    <span className={styles.statusDot} />
-                    {isOpen
-                      ? 'Reservá desde tu casa'
-                      : reopensAt
-                        ? `Cerrado · volvemos ${reopensAt}`
-                        : 'Cerrado por ahora'}
-                  </p>
-                  <h1 id="hero-title" className={styles.title}>
-                    Tu local del barrio, <span>a un mensaje</span>
-                  </h1>
-                  <p className={styles.lead}>{getHeroText(offer)}</p>
-                  <div className={styles.actions}>
-                    <button type="button" className={styles.primary} onClick={onShopNow}>
-                      Ver productos
-                    </button>
-                    {onTour && (
-                      <button type="button" className={styles.secondary} onClick={onTour}>
-                        Ver el recorrido
-                      </button>
-                    )}
-                  </div>
-                  {showWithdrawal && (
-                    <Link to="/arrepentimiento" className={styles.withdrawal}>
-                      Botón de arrepentimiento
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 2 · Elegís desde tu casa: la cámara se acerca al celu */}
-            <div className={`${styles.loc} ${styles.locCelu}`} data-loc="celu">
-              <div className={styles.bigPhone}>
-                <div className={styles.bigPhoneHead}>
-                  <span className={styles.captionStep} aria-hidden="true">
-                    1
-                  </span>
-                  <div>
-                    <h2 className={styles.captionTitle}>Elegís desde tu casa</h2>
-                    <p className={styles.captionText}>
-                      Mirá lo destacado y sumalo a tu reserva. Todo lo demás está en el catálogo.
-                    </p>
-                  </div>
-                </div>
-                <div className={styles.bigPhoneScreen}>
-                  {featured ?? (
-                    <div className={styles.noFeatured}>
-                      <p>Todo el catálogo está a un toque.</p>
-                      <button type="button" className={styles.primary} onClick={onShopNow}>
-                        Ver productos
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 3 · El mensaje sale por la ventana */}
+            {/* 1 · El mensaje sale por la ventana */}
             <div className={`${styles.loc} ${styles.locMensaje}`} data-loc="mensaje">
               <div className={styles.casas} aria-hidden="true">
                 {CASAS.slice(0, 4).map((casa, index) => (
@@ -390,13 +316,13 @@ function Barrio({
               <div className={styles.reducedOnly} aria-hidden="true">
                 <GloboPedido items={items} total={total} className={styles.globoStatic} />
               </div>
-              <Caption step={2} title="Mandás la reserva" className={styles.captionBottom}>
+              <Caption step={1} title="Mandás la reserva" className={styles.captionBottom}>
                 Al confirmar se abre WhatsApp con tu reserva ya escrita. La mandás y listo.
                 {offer.paysOnline && ' O la pagás en el momento con Mercado Pago.'}
               </Caption>
             </div>
 
-            {/* 4 · La cuadra */}
+            {/* 2 · La cuadra */}
             <div className={`${styles.loc} ${styles.locCuadra}`} data-loc="cuadra">
               <div className={styles.casas} aria-hidden="true">
                 {CASAS.slice(3).map((casa, index) => (
@@ -412,13 +338,13 @@ function Barrio({
               <div className={`${styles.lane} ${styles.laneBus}`} aria-hidden="true">
                 <Colectivo />
               </div>
-              <Caption step={3} title="Viaja por la cuadra" className={styles.captionBottom}>
+              <Caption step={2} title="Viaja por la cuadra" className={styles.captionBottom}>
                 Llega directo al WhatsApp del local. Y a vos te queda un enlace para seguir tu
                 reserva.
               </Caption>
             </div>
 
-            {/* 5 · Llega al local: las categorías pegadas en la vidriera */}
+            {/* 3 · Llega al local: las categorías pegadas en la vidriera */}
             <div className={`${styles.loc} ${styles.locLocal}`} data-loc="local">
               <div className={styles.shop}>
                 <div className={styles.shopSign}>
@@ -435,7 +361,7 @@ function Barrio({
                       <span className={styles.replyTicks}>✓✓</span>
                     </div>
                     <h2 className={styles.vidrieraTitle}>
-                      <span className={styles.vidrieraStep}>4</span> Llega al local: ¿qué estás
+                      <span className={styles.vidrieraStep}>3</span> Llega al local: ¿qué estás
                       buscando?
                     </h2>
                     {categories.length > 0 ? (
@@ -474,7 +400,7 @@ function Barrio({
                         </li>
                       </ul>
                     ) : (
-                      <button type="button" className={styles.primary} onClick={onShopNow}>
+                      <button type="button" className={styles.primary} onClick={() => onShop(null)}>
                         Ver productos
                       </button>
                     )}
@@ -486,9 +412,9 @@ function Barrio({
               </div>
             </div>
 
-            {/* 6 · La vuelta: retirás (con delivery sale la moto; con pago online, la bolsa va paga) */}
+            {/* 4 · La vuelta: retirás (con delivery sale la moto; con pago online, la bolsa va paga) */}
             <div className={`${styles.loc} ${styles.locVuelta}`} data-loc="vuelta">
-              <Caption step={5} title="La vuelta" className={styles.captionTop}>
+              <Caption step={4} title="La vuelta" className={styles.captionTop}>
                 {getReturnText(offer)}
                 <span className={styles.captionSteps}>
                   {getReturnSteps(offer).map((label) => (
@@ -593,17 +519,15 @@ function Barrio({
           </div>
         </div>
 
-        {stepper && (
-          <button type="button" className={styles.stepper} onClick={handleStep}>
-            {phase === 'vuelta' ? 'Bajar' : 'Continuar'}
-            <span
-              className={`${styles.stepperArrow} ${phase === 'vuelta' ? styles.stepperDown : ''}`}
-              aria-hidden="true"
-            >
-              {phase === 'vuelta' ? '↓' : '→'}
-            </span>
-          </button>
-        )}
+        <button type="button" className={styles.stepper} onClick={handleStep}>
+          {phase === 'vuelta' ? 'Bajar' : 'Continuar'}
+          <span
+            className={`${styles.stepperArrow} ${phase === 'vuelta' ? styles.stepperDown : ''}`}
+            aria-hidden="true"
+          >
+            {phase === 'vuelta' ? '↓' : '→'}
+          </span>
+        </button>
       </div>
     </section>
   )

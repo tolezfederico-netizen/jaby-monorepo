@@ -23,11 +23,12 @@ import {
   ProductCard,
   ProductSkeletonGrid,
   ScrollToTopBtn,
-  StoreInfoBanner,
   WithdrawalLink,
 } from '../components/CatalogParts'
 import { MacetaCorazon, PerroOlfateando } from '../components/animations/Esperas'
 import { IS_CLASSIC } from '../lib/storefront'
+import StoreData from '../home/StoreData'
+import StoreHero from '../home/StoreHero'
 import { getMaxQuantity, searchProducts } from '@jaby/shared'
 import { getBrands, isSortOrder, sortProducts } from '../lib/catalog'
 import styles from './CatalogPage.module.css'
@@ -42,8 +43,8 @@ const TOOLS_FROM = 9
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 // El catálogo completo. La categoría va en la dirección, para compartir el enlace y volver atrás.
-// En la portada clásica es también el inicio: suma los destacados, la información y los videos,
-// que en la animada están en la escena.
+// En la portada clásica es también el inicio: suma la presentación, los destacados, la información
+// y los videos, que en la animada están en la portada.
 function CatalogPage() {
   useProductsRealtime()
   const { isAppActive, isStoreOpen, reopensAt, showPrices, config, isLoading } = useAppStatus()
@@ -189,6 +190,9 @@ function CatalogPage() {
     )
   }
 
+  // Buscando, los resultados van arriba de todo
+  const showHero = IS_CLASSIC && !query && config !== null
+
   if (isLoading) {
     return <CatalogLoadingState />
   }
@@ -205,16 +209,17 @@ function CatalogPage() {
         {/* Banner promocional (antes quedaba oculto detras del header fijo) */}
         <BannerStrip />
 
-        {/* Aviso de cierre */}
-        {!(isAppActive && isStoreOpen) && <ClosedNotice reopensAt={reopensAt} />}
-
-        {IS_CLASSIC && !query && (
+        {showHero ? (
+          <StoreHero
+            onShop={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+          />
+        ) : (
           <>
-            <FeaturedProducts {...productActions} />
-            <StoreInfoBanner />
+            {/* Aviso de cierre */}
+            {!(isAppActive && isStoreOpen) && <ClosedNotice reopensAt={reopensAt} />}
+            <WithdrawalLink />
           </>
         )}
-        <WithdrawalLink />
 
         {/* Filtros */}
         <div className={styles.filters}>
@@ -264,6 +269,8 @@ function CatalogPage() {
           <CartDesktopButton isBumped={cartBumped} />
           <LastOrderSummary onRepeatSuccess={handleRepeatedOrder} />
         </div>
+
+        {showHero && selectedCategory === null && <FeaturedProducts {...productActions} />}
 
         {/* Catálogo */}
         <section className={styles.section} ref={catalogSectionRef}>
@@ -374,6 +381,8 @@ function CatalogPage() {
             </>
           )}
         </section>
+
+        {showHero && <StoreData />}
 
         <StickyCartBar />
       </div>
