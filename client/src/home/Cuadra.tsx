@@ -1,3 +1,4 @@
+import type { TrackingScene } from '../lib/orderTracking'
 import type { DayMoment } from './storeTexts'
 import styles from './Cuadra.module.css'
 
@@ -6,7 +7,28 @@ interface CuadraProps {
   isOpen: boolean
   moment: DayMoment
   /** Hay delivery ahora: pasa la moto. */
-  hasMoto: boolean
+  hasMoto?: boolean
+  /** En el seguimiento, por dónde va la reserva. Sin esto, es la cuadra de la portada. */
+  scene?: TrackingScene
+}
+
+const SCENE_LABELS: Record<TrackingScene, string> = {
+  recibida: 'llegó tu mensaje',
+  preparando: 'tu bolsa se está preparando',
+  camino: 'la moto sale con tu bolsa',
+  lista: 'tu bolsa espera en la puerta',
+  entregada: 'ya tenés tu bolsa',
+}
+
+function Bag({ x, y, scale }: { x: number; y: number; scale: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path className={styles.bagHandle} d="M9 4C9-8 27-8 27 4" />
+      <path className={styles.bag} d="M0 4h36l-3 30H3z" />
+      <rect className={styles.bagTag} x="7" y="13" width="22" height="10" rx="2" />
+      <path className={styles.bagText} d="M11 18h14" />
+    </g>
+  )
 }
 
 const STARS = [
@@ -18,15 +40,17 @@ const STARS = [
 ]
 
 // La cuadra del local ahora: el cielo según la hora y, cerrado, la persiana baja
-function Cuadra({ storeName, isOpen, moment, hasMoto }: CuadraProps) {
+function Cuadra({ storeName, isOpen, moment, hasMoto = false, scene }: CuadraProps) {
   const name = (storeName || 'El local').toUpperCase()
+  const store = `La cuadra del local, ${isOpen ? 'abierto' : 'con la persiana baja'}`
+  const showsMoto = scene ? scene === 'camino' : isOpen && hasMoto
 
   return (
     <div className={styles.cuadra} data-moment={moment} data-open={isOpen ? '' : undefined}>
       <svg
         viewBox="0 0 360 230"
         role="img"
-        aria-label={`La cuadra del local, ${isOpen ? 'abierto' : 'con la persiana baja'}`}
+        aria-label={scene ? `${store}: ${SCENE_LABELS[scene]}` : store}
       >
         <defs>
           <linearGradient id="cuadra-cielo" x2="0" y2="1">
@@ -92,14 +116,32 @@ function Cuadra({ storeName, isOpen, moment, hasMoto }: CuadraProps) {
         <rect className={styles.road} y="206" width="360" height="24" />
         <path className={styles.lines} d="M10 218h40M90 218h40M170 218h40M250 218h40M330 218h30" />
 
-        {isOpen && (
-          <g transform="translate(204 148) scale(0.7)">
-            <path className={styles.bagHandle} d="M9 4C9-8 27-8 27 4" />
-            <path className={styles.bag} d="M0 4h36l-3 30H3z" />
-            <rect className={styles.bagTag} x="7" y="13" width="22" height="10" rx="2" />
+        {/* En la vidriera: con la persiana baja no se ve */}
+        {isOpen && (!scene || scene === 'preparando') && <Bag x={204} y={148} scale={0.7} />}
+        {scene === 'recibida' && (
+          <g className={styles.arrives}>
+            <g transform="translate(66 64)">
+              <path
+                className={styles.message}
+                d="M8 0h78q8 0 8 8v28q0 8-8 8H34L20 58l2-14H8q-8 0-8-8V8q0-8 8-8z"
+              />
+              <path className={styles.messageText} d="M12 14h58M12 25h40" />
+              <path className={styles.ticks} d="M66 33l5 5 9-11M74 35l3 3 9-11" />
+            </g>
           </g>
         )}
-        {isOpen && hasMoto && (
+        {scene === 'lista' && <Bag x={110} y={150} scale={1.15} />}
+        {scene === 'entregada' && (
+          <>
+            <g transform="translate(74 132)">
+              <circle className={styles.head} cx="20" cy="6" r="10" />
+              <path className={styles.body} d="M8 58V26q0-8 12-8t12 8v32" />
+              <path className={styles.arm} d="M30 28l14 10" />
+            </g>
+            <Bag x={106} y={160} scale={0.85} />
+          </>
+        )}
+        {showsMoto && (
           <g className={styles.moto}>
             <g transform="translate(0 176)">
               <circle className={styles.wheel} cx="12" cy="30" r="8" />

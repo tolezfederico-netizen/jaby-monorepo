@@ -12,6 +12,7 @@ import StickyCartBar from '../components/StickyCartBar'
 import Header from '../components/Header'
 import WhatsAppFloatButton from '../components/WhatsAppFloatButton'
 import LastOrderSummary from '../components/LastOrderSummary'
+import OrderInProgress from '../components/OrderInProgress'
 import {
   BannerStrip,
   CartDesktopButton,
@@ -208,6 +209,7 @@ function CatalogPage() {
       <div className={styles.page}>
         {/* Banner promocional (antes quedaba oculto detras del header fijo) */}
         <BannerStrip />
+        <OrderInProgress />
 
         {showHero ? (
           <StoreHero

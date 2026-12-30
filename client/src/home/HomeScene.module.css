@@ -13,6 +13,11 @@
   padding: var(--header-h) 0 2rem;
 }
 
+/* El aviso de la reserva en curso, despegado del header */
+.top > a:first-child {
+  margin-top: 1rem;
+}
+
 /* Los destacados, con el ancho del catálogo */
 .top > section:not(:first-of-type) {
   width: 100%;

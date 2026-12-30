@@ -156,6 +156,44 @@
   stroke-width: 3;
 }
 
+.bagText {
+  fill: none;
+  stroke: var(--barrio-cartel-tinta);
+  stroke-width: 2;
+}
+
+/* El mensaje de la reserva recién recibida */
+.message {
+  fill: var(--wa-globo-out);
+}
+
+.messageText {
+  stroke: var(--wa-texto);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.ticks {
+  fill: none;
+  stroke: var(--wa-tilde-azul);
+  stroke-width: 2.5;
+}
+
+.arrives {
+  animation: arrive 0.6s ease-out;
+}
+
+/* Quien ya tiene su bolsa */
+.body {
+  fill: var(--color-primary);
+}
+
+.arm {
+  stroke: var(--color-primary);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
 .wheel {
   fill: var(--barrio-figura);
   stroke: #ffffff;
@@ -188,7 +226,18 @@
   }
 }
 
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .arrives {
+    animation: none;
+  }
+
   .moto {
     animation: none;
     transform: translateX(80px);

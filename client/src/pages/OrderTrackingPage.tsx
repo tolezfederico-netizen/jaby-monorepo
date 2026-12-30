@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { formatPrice, getOrderAmounts } from '@jaby/shared'
+import { formatPrice, getArgentinaNow, getOrderAmounts } from '@jaby/shared'
 import type { OrderTrackingType } from '@jaby/shared'
 import Footer from '../components/Footer'
 import PageHeader from '../components/PageHeader'
@@ -10,14 +10,19 @@ import {
   PerroOlfateando,
   ReservaRegistrada,
 } from '../components/animations/Esperas'
+import Cuadra from '../home/Cuadra'
+import { getDayMoment } from '../home/storeTexts'
+import { useAppStatus } from '../hooks/useAppStatus'
 import { useOrderTracking } from '../hooks/useOrderTracking'
+import { useRepeatOrder } from '../hooks/useRepeatOrder'
 import { useStartPayment } from '../hooks/useStartPayment'
-import { useStoreConfig } from '../hooks/useStoreConfig'
-import { canStartPayment } from '../lib/onlinePayment'
+import { readLastOrder, type LastOrderItem } from '../lib/orderStorage'
 import {
   getPaymentLabel,
+  getTrackingAction,
   getTrackingHeadline,
   getTrackingPath,
+  getTrackingScene,
   getTrackingSteps,
   isUuid,
   type TrackingState,
@@ -28,17 +33,19 @@ import {
   getStoreWhatsAppUrl,
   padOrderNumber,
 } from '../lib/reservationMessage'
-import { CATALOG_PATH } from '../lib/storefront'
+import { CATALOG_PATH, IS_CLASSIC } from '../lib/storefront'
 import styles from './OrderTrackingPage.module.css'
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('es-AR', {
-    day: 'numeric',
-    month: 'short',
+/** Hoy, la hora; otro día, también la fecha. */
+function formatStepDate(iso: string): string {
+  const date = new Date(iso)
+  const time = date.toLocaleTimeString('es-AR', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   })
+  if (date.toDateString() === new Date().toDateString()) return time
+  return `${date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}, ${time}`
 }
 
 /**
@@ -99,7 +106,7 @@ function useCleanReturnUrl(id: string | undefined, token: string | null) {
   }, [id, token, searchParams, navigate])
 }
 
-const SEND_LABEL = 'Enviar reserva por WhatsApp'
+const SEND_LABEL = 'Mandar por WhatsApp'
 
 function WhatsAppLink({
   url,
@@ -123,7 +130,47 @@ function WhatsAppLink({
   )
 }
 
+/** Vuelve a armar la misma reserva y la lleva a confirmar. */
+function RepeatButton({ items }: { items: LastOrderItem[] }) {
+  const navigate = useNavigate()
+  const { repeat, message, isPartial } = useRepeatOrder()
+
+  const handleClick = () => {
+    if (isPartial || repeat(items).isComplete) void navigate('/checkout')
+  }
+
+  return (
+    <>
+      {message && (
+        <p className={styles.notice} role="alert">
+          {message}
+        </p>
+      )}
+      <button type="button" className={styles.primaryButton} onClick={handleClick}>
+        {isPartial ? 'Ver mi reserva' : 'Repetir esta reserva'}
+      </button>
+    </>
+  )
+}
+
+/** En el dispositivo donde se hizo están los productos exactos; con el enlace, solo los nombres. */
+function getRepeatItems(orderId: string | undefined, order: OrderTrackingType): LastOrderItem[] {
+  const saved = readLastOrder()
+  if (saved && saved.order_id === orderId) return saved.items
+  return order.items.map((item) => ({
+    name: item.product_name,
+    quantity: item.quantity,
+    price: null,
+  }))
+}
+
+function getDirectionsUrl(place: Array<string | null | undefined>): string {
+  const destination = encodeURIComponent(place.filter(Boolean).join(', '))
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}`
+}
+
 interface OrderDetailProps {
+  id: string | undefined
   order: OrderTrackingType
   /** Cuándo se consultó. */
   updatedAt: number
@@ -131,19 +178,30 @@ interface OrderDetailProps {
   payment: { start: () => void; isStarting: boolean; error: string | null }
 }
 
-function OrderDetail({ order, updatedAt, state, payment }: OrderDetailProps) {
-  const { data: config } = useStoreConfig()
+function OrderDetail({ id, order, updatedAt, state, payment }: OrderDetailProps) {
+  const { config, isLoading, isAppActive, isStoreOpen, closesAt, reopensAt } = useAppStatus()
   // Hasta que llega la configuración no se sabe si los precios se muestran
   const showPrices = config?.show_prices ?? false
+  const isOpen = isAppActive && isStoreOpen
   const isDelivery = order.modality === 'delivery'
   const { subtotal, deliveryCost, total } = getOrderAmounts(order)
   const returnedPaid = state?.returnedPaid ?? false
-  const headline = getTrackingHeadline(order, updatedAt, returnedPaid)
-  const canPay = canStartPayment(order, updatedAt) && !returnedPaid
+  const headline = getTrackingHeadline(
+    order,
+    updatedAt,
+    returnedPaid,
+    config ? { address: config.address, isOpen, closesAt, reopensAt } : undefined
+  )
   const paymentLabel = getPaymentLabel(order, returnedPaid)
+  // En la clásica no hay escenas
+  const scene = IS_CLASSIC ? null : getTrackingScene(order)
 
-  // Quien paga online no tiene que mandar la reserva: el local la recibe con el pago
-  const shouldSend = order.status === 'pending' && order.payment_method === 'on_site'
+  const suggested = getTrackingAction(order, updatedAt, returnedPaid)
+  // Sin la dirección no hay a dónde llevar, y a un local cerrado no se manda a nadie
+  const canGo = isOpen && !!config?.address
+  const action = suggested === 'directions' && !canGo ? 'write' : suggested
+  const canPay = action === 'pay'
+  const shouldSend = action === 'send'
   const whatsappUrl = shouldSend
     ? (state?.whatsappUrl ??
       getStoreWhatsAppUrl(
@@ -162,25 +220,44 @@ function OrderDetail({ order, updatedAt, state, payment }: OrderDetailProps) {
   return (
     <>
       <section className={styles.card}>
-        <p className={styles.orderNumber}>Reserva #{padOrderNumber(order.order_number)}</p>
-        <div role="status">
-          <h2 className={styles.headline}>{headline.title}</h2>
-          {headline.text && <p className={styles.text}>{headline.text}</p>}
-        </div>
+        {scene && (isLoading || config) && (
+          <div className={styles.scene}>
+            {config && (
+              <Cuadra
+                storeName={config.store_name}
+                isOpen={isOpen}
+                moment={getDayMoment(getArgentinaNow())}
+                scene={scene}
+              />
+            )}
+          </div>
+        )}
 
         <ol className={styles.steps}>
-          {getTrackingSteps(order).map((step) => (
-            <li key={step.label} className={`${styles.step} ${step.isDone ? styles.stepDone : ''}`}>
-              <span className={styles.stepLabel}>
+          {getTrackingSteps(order).map((step, index, steps) => (
+            <li
+              key={step.label}
+              className={`${styles.step} ${step.isDone ? styles.stepDone : ''} ${
+                order.status === 'cancelled' && index === steps.length - 1
+                  ? styles.stepCancelled
+                  : ''
+              }`}
+            >
+              <span>
                 {step.label}
                 {!step.isDone && <span className={styles.srOnly}> (falta)</span>}
               </span>
               {step.isDone && step.at && (
-                <span className={styles.stepDate}>{formatDateTime(step.at)}</span>
+                <span className={styles.stepDate}>{formatStepDate(step.at)}</span>
               )}
             </li>
           ))}
         </ol>
+
+        <div role="status">
+          <h2 className={styles.headline}>{headline.title}</h2>
+          {headline.text && <p className={styles.text}>{headline.text}</p>}
+        </div>
 
         {canPay && (
           <>
@@ -200,17 +277,32 @@ function OrderDetail({ order, updatedAt, state, payment }: OrderDetailProps) {
           </>
         )}
 
+        {action === 'directions' && (
+          <a
+            className={styles.primaryButton}
+            href={getDirectionsUrl([config?.address, config?.neighborhood, config?.municipality])}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Cómo llegar
+          </a>
+        )}
+        {action === 'repeat' && <RepeatButton items={getRepeatItems(id, order)} />}
+
         {whatsappUrl && (
           <WhatsAppLink
             url={whatsappUrl}
-            label={shouldSend ? SEND_LABEL : 'Consultar por WhatsApp'}
-            isSecondary={canPay}
+            label={shouldSend ? SEND_LABEL : 'Escribirle al local'}
+            isSecondary={!shouldSend && action !== 'write'}
           />
         )}
       </section>
 
       <section className={styles.card}>
-        <h2 className={styles.sectionTitle}>{isDelivery ? 'Delivery' : 'Retiro en local'}</h2>
+        <h2 className={styles.sectionTitle}>
+          Reserva #{padOrderNumber(order.order_number)}
+          <span className={styles.modality}>{isDelivery ? 'Delivery' : 'Retiro en local'}</span>
+        </h2>
         {!isDelivery && config?.address && <p className={styles.text}>{config.address}</p>}
 
         <ul className={styles.items}>
@@ -269,9 +361,10 @@ function OrderTrackingPage() {
   return (
     <div className={styles.layout}>
       <PageHeader title="Tu reserva" backTo={CATALOG_PATH} />
-      <main className={styles.page}>
+      <main className={`${styles.page} ${order ? styles.pageWithOrder : ''}`}>
         {order ? (
           <OrderDetail
+            id={id}
             order={order}
             updatedAt={dataUpdatedAt}
             state={state}

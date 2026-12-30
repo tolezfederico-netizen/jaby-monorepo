@@ -4,6 +4,7 @@ import { useAppStatus } from '../hooks/useAppStatus'
 import { useMediaContent } from '../hooks/useMediaContent'
 import MediaContentCarousel from '../components/MediaContentCarousel'
 import { BannerStrip } from '../components/CatalogParts'
+import OrderInProgress from '../components/OrderInProgress'
 import Barrio, { type Phase } from './Barrio'
 import Cuadra from './Cuadra'
 import StoreData from './StoreData'
@@ -103,6 +104,7 @@ function HomeScene({ sampleProducts, categories, featured, onShop }: HomeScenePr
     <div className={styles.scene}>
       <div className={styles.top}>
         <BannerStrip />
+        <OrderInProgress />
         <StoreHero
           art={
             <Cuadra

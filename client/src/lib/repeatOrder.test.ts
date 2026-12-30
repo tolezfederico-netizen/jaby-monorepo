@@ -32,6 +32,22 @@ describe('repetir la última reserva', () => {
     expect(plan.missing).toEqual(['De papas entraron 2 de 4: quedan 3 y ya tenías 1'])
   })
 
+  it('sin el id del producto no adivina entre variantes con el mismo nombre', () => {
+    const products = [product('1', { name: 'Papas' }), product('2', { name: 'Papas' })]
+    const sinId = { name: 'Papas', quantity: 1, price: null }
+
+    expect(planRepeat([sinId], products, [], now)).toEqual({
+      items: [],
+      missing: ['De Papas hay varias opciones: elegila en el catálogo'],
+    })
+    expect(planRepeat([sinId], products.slice(1), [], now).items).toEqual([
+      { product: products[1], quantity: 1 },
+    ])
+    expect(planRepeat([{ ...sinId, product_id: '2' }], products, [], now).items).toEqual([
+      { product: products[1], quantity: 1 },
+    ])
+  })
+
   it('deja afuera lo que todavía no se puede reservar', () => {
     const plan = planRepeat([item('cerveza', 1)], [product('cerveza')], [], () => '10:00')
 

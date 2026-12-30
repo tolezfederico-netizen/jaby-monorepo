@@ -9,14 +9,23 @@ export interface RepeatPlan {
   missing: string[]
 }
 
+const hasName = (item: LastOrderItem) => {
+  const name = item.name.trim().toLocaleLowerCase()
+  return (product: ProductType) => product.name.trim().toLocaleLowerCase() === name
+}
+
 /** El producto de hoy. Las reservas viejas no guardaban el id y se buscan por nombre. */
 export function findCurrentProduct(
   item: LastOrderItem,
   products: ProductType[] | undefined
 ): ProductType | undefined {
   if (item.product_id) return products?.find((product) => product.id === item.product_id)
-  const name = item.name.trim().toLocaleLowerCase()
-  return products?.find((product) => product.name.trim().toLocaleLowerCase() === name)
+  return products?.find(hasName(item))
+}
+
+/** Sin el id no se sabe cuál era: las variantes comparten el nombre. */
+function hasSeveralOptions(item: LastOrderItem, products: ProductType[]): boolean {
+  return products.filter(hasName(item)).length > 1
 }
 
 /** Repite lo que haya: lo que falta se informa y no frena al resto. */
@@ -30,6 +39,10 @@ export function planRepeat(
   const missing: string[] = []
 
   for (const item of lastItems) {
+    if (!item.product_id && hasSeveralOptions(item, products)) {
+      missing.push(`De ${item.name} hay varias opciones: elegila en el catálogo`)
+      continue
+    }
     const product = findCurrentProduct(item, products)
     if (!product || !product.is_active) {
       missing.push(`${item.name} ya no está disponible`)

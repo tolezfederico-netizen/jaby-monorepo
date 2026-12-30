@@ -8,19 +8,25 @@
 
 ## Estado en una línea (30/12/2026)
 
-Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Etapa 4 aprobada el 30/12/2026 (commit local). Nada pusheado.
+Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Etapa 4 aprobada el 30/12/2026 (commit local). Etapa 5 aprobada el 30/12/2026 (commit local). Nada pusheado.
 
 ## Próximo paso
 
-Etapa 5: seguimiento, en un chat nuevo (las escenas van con Opus). En `pages/OrderTrackingPage.tsx`: la cuadra según el estado de la reserva, un botón según el momento y el aviso de reserva en curso en la portada y el catálogo. En la clásica va sin escena. Los cuatro estados dibujados están en la maqueta (`cuadra({ etapa })`); a `home/Cuadra.tsx` le falta esa propiedad.
+Etapa 6: revisión final, en un chat nuevo (Sonnet, esfuerzo medio). Las dos versiones a 320, 375, 1000, 1366 y 1920 px, con movimiento reducido, teclado y fluidez. Lo ya anotado para mirar:
+
+- A 320 px el encabezado de la portada animada corta el nombre del local.
+- Teclado en las portadas de la etapa 4 (el seguimiento ya se probó).
+- Tablet y 1920 px, sin probar en ninguna etapa.
+- Documentos al día: `CLAUDE.md`, `docs/MANUAL-DUENO.md` y `TODO.md`.
+- Le toca al usuario: celular físico, y una reserva y un pago de punta a punta.
+
+De la etapa 5: `lib/orderTracking.ts` decide la escena (`getTrackingScene`), el botón principal (`getTrackingAction`) y el texto del aviso (`getInProgressText`); `Cuadra` recibe `scene`. Esperando el pago y cancelada van sin escena. La persiana es la real del local: cerrado, una reserva lista no ofrece "Cómo llegar". El aviso (`components/OrderInProgress.tsx`) sale de la última reserva o del pago pendiente de este dispositivo y se deja de mostrar a los 3 días. "Repetir" del seguimiento y de "Ver mi última reserva" comparten `hooks/useRepeatOrder.ts`; sin el id del producto (enlace abierto en otro dispositivo) no se adivina entre variantes. Capturas: `etapa5.mjs cel|pc|chico` y `etapa5-extra.mjs` (repetir, avisos, teclado).
 
 Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
 
 En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
 
 De la etapa 4: las dos portadas comparten `home/StoreHero.tsx` (estado del local y botones) y `home/StoreData.tsx` (entrega, pago, horario y mapa al tocar). La cuadra quieta es `home/Cuadra.tsx` (cielo según la hora, persiana): la etapa 5 la reutiliza en el seguimiento. El recorrido quedó en 4 paradas; salieron la casa, el celular, la esquina, el cierre y el recorrido automático (`useGuidedTour`). Capturas: `etapa4.mjs cel|pc|chico`, `etapa4-paradas.mjs`, `etapa4-extra.mjs a|b`.
-
-Queda para la etapa 6: a 320 px el encabezado de la portada animada corta el nombre del local.
 
 De la etapa 3: con el local cerrado o en pausa se arma la reserva y el botón dice cuándo abre (tampoco rige ahí el horario de alcohol); los datos recordados van en `antojos-express-customer` (`lib/customerStorage.ts`); repetir agrega lo que haya (`lib/repeatOrder.ts`); el total y el botón van en una barra fija, también en computadora. Sus capturas: `etapa3.mjs cel|pc|chico` (opcional, lista de casos).
 
@@ -89,7 +95,7 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 
 ## Sin probar
 
-Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. Las portadas de la etapa 4 no se probaron con teclado.
+Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. Las portadas de la etapa 4 no se probaron con teclado. El seguimiento se probó solo con reservas simuladas.
 
 ## Límites
 

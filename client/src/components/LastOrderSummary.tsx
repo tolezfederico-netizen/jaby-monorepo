@@ -3,12 +3,11 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { formatPrice } from '@jaby/shared'
 import { useAppStatus } from '../hooks/useAppStatus'
-import { useProductStatus } from '../hooks/useProductStatus'
+import { useLastOrder } from '../hooks/useLastOrder'
 import { useProducts } from '../hooks/useProducts'
-import { useCart } from '../context/CartContext'
-import { readLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
+import { useRepeatOrder } from '../hooks/useRepeatOrder'
 import { getTrackingPath } from '../lib/orderTracking'
-import { findCurrentProduct, planRepeat } from '../lib/repeatOrder'
+import { findCurrentProduct } from '../lib/repeatOrder'
 import styles from './LastOrderSummary.module.css'
 
 interface LastOrderSummaryProps {
@@ -16,22 +15,12 @@ interface LastOrderSummaryProps {
 }
 
 function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
-  const [lastOrder, setLastOrder] = useState<LastOrderSnapshot | null>(() => readLastOrder())
+  const lastOrder = useLastOrder()
   const [isOpen, setIsOpen] = useState(false)
-  const [repeatError, setRepeatError] = useState<string | null>(null)
-  // Se repitió una parte: queda a la vista qué faltó
-  const [repeatedPartly, setRepeatedPartly] = useState(false)
   const navigate = useNavigate()
   const { data: products } = useProducts()
-  const { getAvailableFrom } = useProductStatus()
   const { showPrices } = useAppStatus()
-  const { addItem, items: cartItems } = useCart()
-
-  useEffect(() => {
-    const handleStorage = () => setLastOrder(readLastOrder())
-    window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
-  }, [])
+  const { repeat, reset, message: repeatError, isPartial: repeatedPartly } = useRepeatOrder()
 
   useEffect(() => {
     if (!isOpen) return
@@ -47,33 +36,9 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
   if (!lastOrder) return null
 
   const repeatOrder = () => {
-    if (!products) {
-      setRepeatError('Todavía estamos cargando el catálogo. Intentá de nuevo en unos segundos.')
-      return
-    }
-
-    const plan = planRepeat(lastOrder.items, products, cartItems, getAvailableFrom)
-    const list = plan.missing.map((item) => `• ${item}`).join('\n')
-
-    if (plan.items.length === 0) {
-      setRepeatError(`No se pudo repetir la reserva:\n${list}`)
-      return
-    }
-
-    plan.items.forEach(({ product, quantity }) => {
-      for (let index = 0; index < quantity; index += 1) {
-        addItem(product)
-      }
-    })
-    onRepeatSuccess?.(plan.items.reduce((total, item) => total + item.quantity, 0))
-
-    if (plan.missing.length > 0) {
-      setRepeatedPartly(true)
-      setRepeatError(`Agregamos lo que había. Quedó afuera:\n${list}`)
-      return
-    }
-    setIsOpen(false)
-    setRepeatError(null)
+    const result = repeat(lastOrder.items)
+    if (result.added > 0) onRepeatSuccess?.(result.added)
+    if (result.isComplete) setIsOpen(false)
   }
 
   const confirmedDate = new Date(lastOrder.confirmedAt)
@@ -94,8 +59,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
         type="button"
         className={styles.trigger}
         onClick={() => {
-          setRepeatError(null)
-          setRepeatedPartly(false)
+          reset()
           setIsOpen(true)
         }}
       >

@@ -77,6 +77,102 @@ export function getTrackingSteps(order: OrderTrackingType): TrackingStep[] {
   }))
 }
 
+/** Lo que se ve en la cuadra. */
+export type TrackingScene = 'recibida' | 'preparando' | 'camino' | 'lista' | 'entregada'
+
+/** null sin escena: esperando el pago todavía no le llegó al local, y una cancelada no sigue. */
+export function getTrackingScene({
+  status,
+  modality,
+}: Pick<OrderTrackingType, 'status' | 'modality'>): TrackingScene | null {
+  switch (status) {
+    case 'pending':
+      return 'recibida'
+    case 'confirmed':
+      return 'preparando'
+    case 'in_progress':
+      return modality === 'delivery' ? 'camino' : 'lista'
+    case 'completed':
+      return 'entregada'
+    default:
+      return null
+  }
+}
+
+/** Lo que conviene hacer ahora: es el botón principal. */
+export type TrackingAction = 'pay' | 'send' | 'write' | 'directions' | 'repeat'
+
+/** `now`: cuándo se consultó la reserva. */
+export function getTrackingAction(
+  order: OrderTrackingType,
+  now: number,
+  returnedPaid = false
+): TrackingAction {
+  switch (order.status) {
+    case 'pending_payment':
+      return canStartPayment(order, now) && !returnedPaid ? 'pay' : 'write'
+    case 'pending':
+      // Quien paga online no tiene que mandar la reserva: el local la recibe con el pago
+      return order.payment_method === 'on_site' ? 'send' : 'write'
+    case 'in_progress':
+      return order.modality === 'pickup' ? 'directions' : 'write'
+    case 'completed':
+      return 'repeat'
+    case 'cancelled':
+      // No llegó a pagarse: se puede hacer de nuevo. Con un pago de por medio, primero el local
+      return order.payment_status === 'pending' || order.payment_status === 'rejected'
+        ? 'repeat'
+        : 'write'
+    default:
+      return 'write'
+  }
+}
+
+/** El aviso de la portada y el catálogo. null si ya no hay nada que seguir. */
+export function getInProgressText(
+  order: Pick<OrderTrackingType, 'status' | 'modality' | 'payment_expires_at'>,
+  now: number
+): string | null {
+  switch (order.status) {
+    case 'pending_payment':
+      return canStartPayment(order, now) ? 'espera el pago' : null
+    case 'pending':
+      return 'fue recibida'
+    case 'confirmed':
+      return 'está confirmada'
+    case 'in_progress':
+      return order.modality === 'delivery' ? 'está en camino' : 'está lista para retirar'
+    default:
+      return null
+  }
+}
+
+/** Una reserva que el local nunca cerró no se avisa para siempre. */
+const NOTICE_MAX_AGE_MS = 3 * 24 * 60 * 60_000
+
+export function isRecentOrder(confirmedAt: string, now: number): boolean {
+  return now - Date.parse(confirmedAt) < NOTICE_MAX_AGE_MS
+}
+
+/** Dónde se retira y si el local está abierto ahora. */
+export interface PickupPlace {
+  address: string
+  isOpen: boolean
+  /** "a las 23 hs". Null = no cierra o no está abierto. */
+  closesAt: string | null
+  /** "mañana a las 9 hs". Null = no se sabe. */
+  reopensAt: string | null
+}
+
+function getPickupText({ address, isOpen, closesAt, reopensAt }: PickupPlace): string {
+  const place = address ? `Pasá a buscarla por ${address}` : 'Ya podés pasar a buscarla'
+  if (isOpen) return closesAt ? `${place}: cierra ${closesAt}.` : `${place}.`
+  const where = address ? `Te espera en ${address}. ` : ''
+  return reopensAt
+    ? `${where}Ahora está cerrado: abre ${reopensAt}.`
+    : `${where}Ahora está cerrado: escribile al local antes de ir.`
+}
+
 interface Headline {
   title: string
   text: string
@@ -146,7 +242,8 @@ function getCancelledHeadline(order: OrderTrackingType): Headline {
 export function getTrackingHeadline(
   order: OrderTrackingType,
   now: number,
-  returnedPaid = false
+  returnedPaid = false,
+  pickup?: PickupPlace
 ): Headline {
   const isDelivery = order.modality === 'delivery'
   const isPaid = order.payment_status === 'approved'
@@ -185,7 +282,7 @@ export function getTrackingHeadline(
           }
         : {
             title: 'Tu reserva está lista',
-            text: `Ya podés pasar a buscarla. ${isPaid ? 'Ya está paga.' : 'Pagás al retirarla.'}`,
+            text: `${pickup ? getPickupText(pickup) : 'Ya podés pasar a buscarla.'} ${isPaid ? 'Ya está paga.' : 'Pagás al retirarla.'}`,
           }
     case 'completed':
       return {

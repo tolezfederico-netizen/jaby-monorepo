@@ -1095,6 +1095,8 @@
 
 @media (min-width: 768px) {
   .page {
+    --notice-gutter: 0px;
+    --notice-max: none;
     width: 100%;
     max-width: 100%;
     padding: 3.9rem 1.5rem 3rem;
