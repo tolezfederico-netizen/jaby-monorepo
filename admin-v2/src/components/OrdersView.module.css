@@ -1,0 +1,22 @@
+.search {
+  max-width: 21rem;
+}
+
+.filters {
+  margin-top: 0.875rem;
+}
+
+.content {
+  margin-top: 1rem;
+}
+
+.message {
+  padding: 1.25rem 0;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 860px) {
+  .search {
+    max-width: none;
+  }
+}

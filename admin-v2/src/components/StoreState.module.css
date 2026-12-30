@@ -1,0 +1,19 @@
+.state {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-primary);
+}
+
+.dot {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  flex: none;
+  margin-top: 0.3125rem;
+  border-radius: 50%;
+  background: var(--color-error);
+}
+
+.dotOn {
+  background: var(--color-success);
+}

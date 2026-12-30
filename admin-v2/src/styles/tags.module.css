@@ -1,0 +1,34 @@
+/* Para lo que se sale de lo común; el estado va en el título del bloque */
+.tag {
+  display: inline-block;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.attention,
+.outline,
+.danger {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.attention {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+
+.outline {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.danger {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.ok {
+  color: var(--color-success);
+}

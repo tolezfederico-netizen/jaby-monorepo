@@ -1,0 +1,105 @@
+/* Solo el juego latino, y de peso variable: un archivo de 36 KB. Va en el paquete para no abrir la
+   política de contenido a Google Fonts. No importar el index.css de @fontsource: trae archivos tan
+   chicos que Vite los incrusta como data:, y font-src los bloquea. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+/* Estilo «Calma» (docs/HANDOFF-admin-v2.md): una hoja blanca sobre gris, con líneas finas. El rosa
+   quiere decir "esto te toca a vos". No escribir colores en los .module.css. */
+:root {
+  /* Colores del negocio: al instalar otro comercio se cambian estos dos, y el resto se calcula */
+  --color-primary: #e91e8c;
+  --color-brand-dark: #1a1a2e;
+
+  /* Fondo con letra blanca (botones, contador). El de marca da 4,18 de contraste y hacen falta 4,5;
+     al 90 % da 5. Con otro color de marca, volver a medirlo */
+  --color-button: color-mix(in srgb, var(--color-primary) 90%, black);
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 78%, black);
+  --color-button-text: #ffffff;
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 10%, white);
+  --color-primary-text: color-mix(in srgb, var(--color-primary) 62%, black);
+
+  --color-surface: #ffffff;
+  /* Atrás de la hoja: menú y barra de abajo */
+  --color-bg: color-mix(in srgb, var(--color-brand-dark) 6%, white);
+  /* Botones comunes y cajas de consulta */
+  --color-muted: color-mix(in srgb, var(--color-brand-dark) 5%, white);
+  --color-border: color-mix(in srgb, var(--color-brand-dark) 11%, white);
+  /* Contorno de un campo */
+  --color-border-strong: color-mix(in srgb, var(--color-brand-dark) 24%, white);
+  /* Punto de un bloque de reservas: para preparar y sin apuro */
+  --color-dot-prepare: #d98a00;
+  --color-dot-other: #8b8b99;
+  --color-chart: color-mix(in srgb, var(--color-brand-dark) 26%, white);
+
+  --color-text-primary: #1d1d29;
+  --color-text-secondary: #666673;
+
+  --color-error: #b3261e;
+  --color-error-bg: #fdeceb;
+  --color-error-border: #f6c9c5;
+
+  --color-success: #17794a;
+  --color-success-bg: #e3f5ec;
+  --color-success-border: #b9e3cd;
+
+  --color-warning: #7a4b00;
+  --color-warning-bg: #fff3d6;
+  --color-warning-border: #f3dca4;
+
+  --color-focus: #8ab4ff;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-sheet: 18px;
+
+  /* Suave, y solo en lo que flota */
+  --shadow-md: 0 4px 14px color-mix(in srgb, var(--color-brand-dark) 8%, transparent);
+  --shadow-float: 0 18px 48px color-mix(in srgb, var(--color-brand-dark) 28%, transparent);
+
+  /* Alto de la barra de abajo: lo que se fija al pie se apoya sobre ella. En escritorio no hay */
+  --bottom-bar: 0px;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --bottom-bar: calc(3.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Reset base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Hanken Grotesk', system-ui, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}

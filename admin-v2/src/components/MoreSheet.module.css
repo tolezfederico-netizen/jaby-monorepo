@@ -1,0 +1,46 @@
+.sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 90vh;
+  margin: auto 0 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface);
+  color: inherit;
+  overflow-y: auto;
+  animation: sheetIn 0.2s ease-out;
+}
+
+.sheet::backdrop {
+  background: color-mix(in srgb, var(--color-brand-dark) 45%, transparent);
+}
+
+.content {
+  padding: 0.75rem 1.125rem calc(1.125rem + env(safe-area-inset-bottom));
+}
+
+.close {
+  width: 100%;
+  min-height: 2.875rem;
+  margin-top: 1rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-muted);
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes sheetIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}

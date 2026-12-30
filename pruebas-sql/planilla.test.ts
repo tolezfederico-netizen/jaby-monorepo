@@ -2,6 +2,8 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { brandKey } from '../admin/src/lib/brands'
 import { productKey } from '../admin/src/lib/catalogSheet'
+import { brandKey as brandKeyV2 } from '../admin-v2/src/lib/brands'
+import { productKey as productKeyV2 } from '../admin-v2/src/lib/catalogSheet'
 import { cargarUsuarios, como, crearBase, type Rol } from './base'
 
 const CATEGORIA = '00000000-0000-0000-0000-0000000000c1'
@@ -243,7 +245,7 @@ it('el historial no acepta un porcentaje sin redondeo', async () => {
   ).rejects.toThrow('price_changes_sheet_check')
 })
 
-it('las claves de producto y de marca son iguales en el admin y en la base', async () => {
+it('las claves de producto y de marca son iguales en los dos admin y en la base', async () => {
   const textos = ['Coca-Cola  1.5L', ' coca cola 15l', 'Ñandú\tÑ', 'ÁÉÍÓÚ üç', '¡!', '100% ñoño']
   for (const texto of textos) {
     const { rows } = await db.query<{ producto: string; sola: string; marca: string }>(
@@ -251,10 +253,15 @@ it('las claves de producto y de marca son iguales en el admin y en la base', asy
         brand_key($1) as marca`,
       [texto, ` ${texto} x`]
     )
-    expect(rows[0]).toEqual({
-      producto: productKey(texto, ` ${texto} x`),
-      sola: productKey(texto, null),
-      marca: brandKey(texto),
-    })
+    for (const [producto, marca] of [
+      [productKey, brandKey],
+      [productKeyV2, brandKeyV2],
+    ] as const) {
+      expect(rows[0]).toEqual({
+        producto: producto(texto, ` ${texto} x`),
+        sola: producto(texto, null),
+        marca: marca(texto),
+      })
+    }
   }
 })

@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: [
-      '{client,admin}/src/**/*.test.{ts,tsx}',
+      '{client,admin,admin-v2}/src/**/*.test.{ts,tsx}',
       'shared/**/*.test.ts',
       'pruebas-sql/**/*.test.ts',
     ],

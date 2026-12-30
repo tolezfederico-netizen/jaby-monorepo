@@ -1,0 +1,17 @@
+/* Mismo degradé que el banner de la tienda */
+.preview {
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-brand-dark) 100%);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.off {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}

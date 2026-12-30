@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getAdjustedPrice, ROUNDINGS } from '../admin/src/lib/prices'
+import { getAdjustedPrice as getAdjustedPriceV2 } from '../admin-v2/src/lib/prices'
 import { cargarUsuarios, como, crearBase, type Rol } from './base'
 
 const CATEGORIA = '00000000-0000-0000-0000-0000000000c1'
@@ -88,9 +89,11 @@ it('la base y la vista previa dan lo mismo', async () => {
      order by c.orden`,
     [JSON.stringify(casos)]
   )
-  expect(rows.map((r) => Number(r.n))).toEqual(
-    casos.map((c) => getAdjustedPrice(c.precio, c.porcentaje, c.redondeo))
-  )
+  for (const calcular of [getAdjustedPrice, getAdjustedPriceV2]) {
+    expect(rows.map((r) => Number(r.n))).toEqual(
+      casos.map((c) => calcular(c.precio, c.porcentaje, c.redondeo))
+    )
+  }
 })
 
 describe('change_prices', () => {

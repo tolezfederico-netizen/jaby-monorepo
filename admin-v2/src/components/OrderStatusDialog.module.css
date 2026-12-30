@@ -1,0 +1,12 @@
+/* Como un globo de WhatsApp */
+.message {
+  padding: 0.6875rem 0.8125rem;
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  white-space: pre-wrap;
+}
+
+.soft {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

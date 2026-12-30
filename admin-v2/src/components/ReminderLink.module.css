@@ -1,0 +1,9 @@
+.wrapper {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.date {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}

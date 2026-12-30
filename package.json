@@ -7,17 +7,20 @@
   "workspaces": [
     "shared",
     "client",
-    "admin"
+    "admin",
+    "admin-v2"
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=client\" \"npm run dev --workspace=admin\"",
+    "dev:admin-v2": "npm run dev --workspace=admin-v2",
     "build": "npm run build --workspace=client && npm run build --workspace=admin",
     "build:client": "npm run build --workspace=client",
     "build:admin": "npm run build --workspace=admin",
+    "build:admin-v2": "npm run build --workspace=admin-v2",
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin && npm exec --workspace=client -- tsc -p ../pruebas-sql",
+    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin && npm run typecheck --workspace=admin-v2 && npm exec --workspace=client -- tsc -p ../pruebas-sql",
     "test": "vitest run"
   },
   "devDependencies": {

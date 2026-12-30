@@ -1,0 +1,47 @@
+.intro {
+  max-width: 46rem;
+  margin: 0.875rem 0;
+  color: var(--color-text-secondary);
+}
+
+.empty {
+  padding: 1.25rem 0;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  margin-top: 0.75rem;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data {
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.soft {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.soft a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -1,0 +1,9 @@
+# Headers de Cloudflare Pages. Vercel usa admin-v2/vercel.json y no lee este archivo.
+# Si el panel suma un dominio externo (imagen, fuente, API), agregarlo acá: el navegador lo bloquea
+# aunque en local funcione.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Robots-Tag: noindex, nofollow

@@ -39,6 +39,7 @@ Para gastar menos: buscar y leer por partes, resumir las salidas de comandos y u
 
 - `client/` tienda pública (React 18 + Vite 5 + TS). Tema **oscuro**. Puerto dev por defecto de Vite.
 - `admin/` panel de administración (mismo stack). Tema **claro**. Dev en puerto 5174. Deploy en Cloudflare Pages (y todavía en Vercel).
+- `admin-v2/` el admin nuevo, en construcción en la rama `admin-v2` (sin publicar). Dev en puerto 5178. Mientras dure, `admin/` no se toca.
 - `shared/` paquete `@jaby/shared`: schemas Zod, tipos, utils, `lib/media-*`, `supabase.ts`. Se consume como TypeScript fuente (sin build); los subpaths expuestos están en `shared/package.json` (`exports`): si agregás un archivo importable por ruta, agregalo ahí.
 - `supabase/` migraciones SQL y Edge Functions (`create-order`, `fetch-media-thumbnail`, `notify-new-order`, `mp-create-preference`, `mp-webhook`, Deno). `supabase/config.toml`: `verify_jwt` de las funciones (afecta al deploy); el resto es solo local. **Nunca `supabase config push`.**
 
@@ -47,7 +48,7 @@ Rutas: client `/` (portada animada, `HomePage.tsx`), `/productos` (catálogo, `?
 ## Comandos (desde la raíz)
 
 - `npm install` (Node 24: ver `.nvmrc`; engines `24.x`. Vercel ya no construye con Node 20)
-- `npm run dev` levanta client + admin. `npm run build:client` / `build:admin` / `build`.
+- `npm run dev` levanta client + admin. `npm run build:client` / `build:admin` / `build`. El admin v2 va aparte: `dev:admin-v2` y `build:admin-v2`.
 - Los builds de las dos apps corren `tsc -p tsconfig.build.json && vite build` (fallan ante errores de tipos). Ese tsconfig deja afuera los tests: Vercel no instala Vitest.
 - `npm run typecheck` (cada app con su TypeScript 5.9; no usar `npx tsc` en la raíz) y `npm test` (Vitest, config en `vitest.config.ts`).
 - `npm run lint`, `npm run format:check`, `npm run format`. Prettier: sin punto y coma, comillas simples, 2 espacios, 100 columnas.
