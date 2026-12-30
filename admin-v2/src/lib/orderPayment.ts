@@ -52,6 +52,13 @@ export function getCharge(order: PaymentOrder): 'collect' | 'paid' | null {
   return order.payment_status === 'approved' ? 'paid' : null
 }
 
+/** Aviso al confirmar o avanzar una reserva cuyo pago online se devolvió: ya no está paga. */
+export function getRefundedWarning(order: PaymentOrder): string {
+  return order.payment_method === 'mercadopago' && order.payment_status === 'refunded'
+    ? 'El pago online se devolvió: esta reserva no está paga. Si la vas a entregar igual, arreglá antes el cobro con el cliente.'
+    : ''
+}
+
 /** Aviso que se suma al confirmar una cancelación si hay plata cobrada. */
 export function getCancelPaymentWarning(order: PaymentOrder, hasReview: boolean): string {
   if (order.payment_method !== 'mercadopago') return ''

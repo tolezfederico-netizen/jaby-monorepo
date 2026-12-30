@@ -206,7 +206,8 @@ function OrderDetail({ order, onDeleted }: { order: OrderWithItemsType; onDelete
           {isOpen && document.check(order) && (
             <p className={`${notices.notice} ${notices.warning}`}>
               <span>
-                <strong>Pedir documento al entregar.</strong> Lleva productos para mayores de 18.
+                <strong>Pedir documento al {isDelivery ? 'entregar' : 'retirar'}.</strong> Lleva
+                productos para mayores de 18.
               </span>
             </p>
           )}

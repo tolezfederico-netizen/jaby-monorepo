@@ -9,7 +9,7 @@ import {
   getOrderMessageUrl,
   type CancelReason,
 } from '../lib/orderMessages'
-import { getCancelPaymentWarning } from '../lib/orderPayment'
+import { getCancelPaymentWarning, getRefundedWarning } from '../lib/orderPayment'
 import { getStatusLabel } from '../lib/orderStatus'
 import buttons from '../styles/buttons.module.css'
 import chips from '../styles/chips.module.css'
@@ -45,10 +45,12 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
   const busy = updateStatus.isPending
   // El motivo solo completa el mensaje: sin mensaje no hace falta
   const needsReason = isCancelling && !!url && !reason
-  const paymentWarning = getCancelPaymentWarning(
-    order,
-    reviews.some((review) => review.order_id === order.id)
-  )
+  const paymentWarning = isCancelling
+    ? getCancelPaymentWarning(
+        order,
+        reviews.some((review) => review.order_id === order.id)
+      )
+    : getRefundedWarning(order)
 
   const handleClose = () => {
     if (!busy) onClose()
@@ -149,9 +151,7 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
         </>
       }
     >
-      {paymentWarning && isCancelling && (
-        <p className={`${notices.notice} ${notices.danger}`}>{paymentWarning}</p>
-      )}
+      {paymentWarning && <p className={`${notices.notice} ${notices.danger}`}>{paymentWarning}</p>}
 
       {isCancelling && url && (
         <>

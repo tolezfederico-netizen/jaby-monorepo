@@ -28,6 +28,9 @@ const SORTS: { sort: CustomerSort; param: string | null; label: string }[] = [
   { sort: 'name', param: 'nombre', label: 'Por nombre' },
 ]
 
+// La base no cuenta las reservas con pago online que no se llegaron a pagar
+const getOrdersText = (count: number) =>
+  count === 0 ? 'No terminó de pagar' : count === 1 ? '1 reserva' : `${count} reservas`
 const customersText = (count: number) => (count === 1 ? '1 cliente' : `${count} clientes`)
 
 /** Buscar a alguien y llegar a su ficha. */
@@ -146,13 +149,9 @@ function CustomersPage() {
                     {customer.marketing_consent && 'Acepta promociones'}
                   </span>
                   <div className={styles.numbers}>
-                    <span>
-                      {customer.total_orders === 1
-                        ? '1 reserva'
-                        : `${customer.total_orders} reservas`}
-                    </span>
+                    <span>{getOrdersText(customer.total_orders)}</span>
                     <span className={rows.soft}>
-                      {customer.total_orders === 1 ? '' : 'la última '}
+                      {customer.total_orders > 1 && 'la última '}
                       {timeAgo(customer.last_seen_at, now)}
                     </span>
                   </div>
