@@ -6,7 +6,7 @@ Leer `CLAUDE.md`, este archivo y, de [PLAN-renovacion.md](PLAN-renovacion.md), s
 
 ## Estado en una línea
 
-**27/12/2026:** etapas 0 a 6 completas y publicadas.
+**27/12/2026:** etapas 0 a 6 completas y publicadas. Desde el 30/12/2026 sigue la tienda renovada: [HANDOFF-tienda-v2.md](HANDOFF-tienda-v2.md).
 
 ## Próximo paso
 

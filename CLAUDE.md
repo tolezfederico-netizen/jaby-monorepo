@@ -8,6 +8,8 @@ Se vende como **Tienda Express** a comercios de barrio de productos variados: lo
 
 **Admin nuevo (desde el 30/12/2026):** la v2 reemplazó al admin viejo en `admin/`. Para trabajar en el panel, leer `docs/HANDOFF-admin-v2.md`. El viejo quedó en la etiqueta `admin-v1`.
 
+**Tienda renovada (en curso desde el 30/12/2026):** para trabajar en `client/`, leer `docs/HANDOFF-tienda-v2.md`. La maqueta aprobada es `docs/mockups/tienda-v2.html`.
+
 ## Forma de trabajo con Claude Code
 
 - **Roles**: Claude analiza, edita, corre lint y build, y se revisa. El usuario aprueba el SQL, corre `supabase db push`, despliega funciones, maneja secrets y credenciales, prueba en el navegador y lanza el push. Claude no usa ni imprime tokens o secretos.

@@ -1,0 +1,81 @@
+# HANDOFF: tienda renovada (portada animada y clásica)
+
+## Para arrancar
+
+1. Leer este archivo y `CLAUDE.md`. La maqueta es [mockups/tienda-v2.html](mockups/tienda-v2.html) (se abre en el navegador y arriba se cambia la configuración).
+2. Servidores: `original-client` (animada, puerto 5173) y `original-clasica` (clásica, puerto 5190) de `.claude/launch.json`, que no se versiona. Para la clásica: `VITE_PORTADA=clasica`.
+3. Referencia: `Grow-diseno-1/docs/HANDOFF-tienda-animada.md`, de solo lectura. Adaptar, no copiar: acá el mundo es la cuadra del barrio, no la planta.
+
+## Estado en una línea (30/12/2026)
+
+Auditoría hecha y **maqueta aprobada por el usuario**. No se tocó código de la tienda.
+
+## Próximo paso
+
+Etapa 1 (arreglos en las dos versiones), en un chat nuevo. Sonnet, esfuerzo medio. Al terminarla, mostrársela al usuario antes de empezar la 2.
+
+Cada push a `master` publica la tienda: conviene trabajar en una rama `tienda-v2` creada desde `admin-v2`, la actual: es `master` más el commit local con este documento, sin pushear.
+
+## Pedido
+
+Hacer con `client/` lo mismo que con el admin: revisar fallas y proponer mejoras con libertad, en la portada animada y en la clásica.
+
+## Fallas encontradas
+
+Comprobadas en el navegador (375 y 1366 px), con la configuración simulada y sin escribir en la base:
+
+1. Celular: el globo de WhatsApp tapa el final de "Ver reserva" y la flecha de subir queda sobre el carrito de esa barra (`WhatsAppFloatButton.module.css`, `.scrollToTop`). También tapan "Agregar" y textos.
+2. Computadora, portada animada: después de agregar un destacado no hay ningún botón para ver la reserva (`StickyCartBar` se oculta desde 768 px y `CartDesktopButton` está solo en el catálogo).
+3. Con los precios ocultos, igual se ven totales en `StickyCartBar`, `CartDesktopButton` y "Tu última reserva".
+4. Con el local cerrado desaparecen los botones de agregar y compartir; la ficha no dice por qué.
+5. Buscador: Enter no hace nada y la lista corta en 8 resultados sin avisar.
+6. Celular: "Agotado" tapa la descripción y el botón de compartir.
+7. `/checkout`: sin nombre accesible en "−", "✕", nombre, dirección y notas. El de "−" y "✕" se repite por producto.
+8. Portada animada: casi 10 pantallas de alto, las preguntas ocupan unas 3 y siempre es de noche. En el celular no hay "Continuar".
+9. Errores 406 en la consola: `shared` pide el banner activo con `.single()` y no hay ninguno. Va `.maybeSingle()`; lo usan las dos apps.
+10. Las categorías del catálogo salen en Arial (el botón no hereda la fuente).
+
+Vistas en el código, sin reproducir:
+
+11. "Repetir reserva" es todo o nada: si falta un producto no agrega ninguno (`LastOrderSummary.tsx`).
+12. Abierto o cerrado se calcula al dibujar: una pestaña quieta no cambia sola a la hora de cierre (`useAppStatus`).
+13. `ProductSheet`: al abrirla el foco no entra ni queda adentro.
+14. Producto sin foto: `<img src="">` en el checkout.
+15. Al entrar directo a `/checkout` se ve un instante "no está tomando reservas" (ya estaba en `TODO.md`).
+
+## Decisiones
+
+- 30/12/2026: el usuario aprobó la maqueta con las seis etapas ("Apruebo") y pidió seguir en otro chat. No opinó sobre cada punto por separado.
+- Entran en esa aprobación, y son cambios de comportamiento: armar la reserva con el local cerrado (se envía recién al abrir; la D5 sigue en "no se reserva cerrado"), recordar los datos en el dispositivo solo si la persona lo marca, y repetir solo lo disponible.
+
+## Etapas
+
+Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, esfuerzo medio; para las escenas de la 4 y la 5, Opus.
+
+1. **Arreglos** en las dos versiones: todas las fallas de arriba salvo 4, 5, 8 y 11.
+2. **Catálogo, buscador y ficha**: dos por fila en celular, `?buscar=`, ordenar y filtrar por marca, variantes con el mismo nombre, entrega y pago, relacionados.
+3. **Confirmar y repetir**: total y botón fijos, datos recordados en el dispositivo si la persona lo marca (actualizar `/privacidad`), repetir lo disponible, armar la reserva con el local cerrado (`create_order` la sigue rechazando hasta que abre).
+4. **Portadas**: animada con cielo y persiana según el local, 4 paradas y preguntas plegadas; clásica con presentación propia.
+5. **Seguimiento** con la cuadra por estado, botón según el momento y aviso de reserva en curso en la portada y el catálogo.
+6. **Revisión final** a 320, 375, 1000, 1366 y 1920 px, movimiento reducido, teclado y fluidez; documentos al día.
+
+## Capturas
+
+`.claude/capturas/` (solo en esta PC, sin versionar) tiene los scripts de Chrome sin ventana. Simulan la configuración y bloquean toda escritura en la base; las imágenes salen en `cap/`. Correrlos desde esa carpeta:
+
+- `home.mjs 375x812`: portada animada entera. `shop.mjs 375x812`: catálogo, ficha y checkout.
+- `casos.mjs`: local cerrado, precios ocultos y estados de `/pedido`. `extra.mjs`: fallas 2, 1, 5 y 7, y movimiento reducido.
+- `grid.mjs`: junta varias en una lámina. `cdp.mjs`: la base común.
+- Clásica: `MSYS_NO_PATHCONV=1 CAT=/ PUERTO=5190 node shop.mjs 375x812 k`. Sin la primera variable, Git Bash convierte la barra en una ruta.
+
+En `home.mjs`, las 6 paradas y las fases del recorrido están escritas adentro: cambian en la etapa 4.
+
+## Sin probar
+
+Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. La portada en pausa tampoco se capturó.
+
+## Límites
+
+- El botón de arrepentimiento sigue a simple vista desde que se entra, cuando corresponde.
+- Los textos salen de la configuración (`home/storeTexts.ts`): lo que el comercio no tiene no se nombra.
+- No quitar "Repetir", favoritos ni los videos.
