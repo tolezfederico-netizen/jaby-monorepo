@@ -12,10 +12,9 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Desde el r
 
 ## Próximo paso
 
-**Que el usuario pruebe el panel publicado**, en la computadora y en un celular de verdad. Claude lo recorrió entero con la sesión y la base reales (escritorio y 375 px simulados), sin guardar. **Falta:**
+Ninguno obligatorio: el reemplazo está cerrado. El usuario probó el panel publicado en su celular el 30/12/2026 y anda todo bien. Quedan, si los pide, la falla 23 y el detalle de los centavos (abajo).
 
-- El ingreso y el aviso de reserva nueva con la app instalada (cambió el `manifest.webmanifest`), y que WhatsApp se abra desde el celular.
-- Guardados: reemplazar una foto, subir una miniatura, ordenar categorías y "Borrar definitivamente" (sirve "PRUEBA paso 4", en Eliminados).
+"PRUEBA paso 4" sigue en Eliminados: "Borrar definitivamente" no se probó con la base real.
 
 **Para volver atrás:** en Cloudflare, "Rollback" al despliegue anterior; en el repo, un revert del commit del reemplazo. Las migraciones no rompen el panel viejo.
 
