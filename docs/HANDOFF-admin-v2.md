@@ -8,12 +8,15 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ah�
 
 ## Estado en una línea
 
-**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer) y 4 (Stock y Productos, con Categorías) programados en la rama `admin-v2`, más Configuración rehecha y el banner en Vidriera (adelantados a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3 y 4 están aplicadas y `schema.sql`, regenerado. Todo está commiteado en la rama. La rama es local, **sin push**. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
+**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer), 4 (Stock y Productos, con Categorías) y 5 (Precios y Vidriera) programados en la rama `admin-v2`, más Configuración rehecha (adelantada a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3 y 4 están aplicadas y `schema.sql`, regenerado. La rama es local, **sin push**. Los pasos 1 a 5 están commiteados. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
 
 ## Próximo paso
 
-1. **Cerrar el paso 4.** La migración (`20270103000000_stock_loads_and_products.sql`) se aplicó el 30/12/2026 y pasan todas las pruebas. Con la base real se probó crear, cargar stock, deshacer y eliminar. Falta que el usuario mire las pantallas.
-2. El **paso 5, Precios y Vidriera**: Sonnet, medio, sin SQL. Una migración nueva necesita un número mayor al del paso 4.
+El **paso 6, Inicio, Clientes y Reportes**, con el corte de delivery (P4): Opus, alto. La P4 lleva SQL (número mayor que `20270103000000`) y toca `client/`: se publica aparte y con su propio OK.
+
+**Falla 23** (los precios cambiados de a uno no quedan en el historial): sigue, porque lleva SQL. Preguntarle al usuario antes de sumarla.
+
+De los pasos 4 y 5 falta que **el usuario mire las pantallas**: puede pedir cambios antes de seguir. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
 
 No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
 
@@ -22,7 +25,7 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 ### Qué dejó el paso 1
 
 - **Menú** en `lib/sections.ts`: secciones, grupos, pestañas y barra del celular salen de ahí. `AdminLayout` pone el título y las pestañas (`SectionHeader`) de todas menos Inicio, Reservas, Stock y Productos; al rehacer una sección que necesite un encabezado propio, sacarla de ahí.
-- **Arrepentimientos y Categorías** ya son pestañas de Reservas y Productos, con la pantalla y la dirección de siempre.
+- **Arrepentimientos y Categorías** son pestañas de Reservas y Productos, con la dirección de siempre.
 - **De paso, hasta el paso 5:** los destacados siguen en Productos.
 - **Número del menú:** `useWaitingOrdersCount` (nuevas y para preparar, sin archivadas). El paso 2 tiene que contar igual. Incluye las abiertas viejas.
 - **Estado de la tienda** al pie del menú y en "Más": `lib/storeState.ts`. Es la frase que va a usar Inicio en el paso 6.
@@ -62,8 +65,16 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Fotos:** al reemplazar una o borrar un producto definitivamente se borra la que no usa nadie (`removeUnusedPhoto`). Una copia comparte la foto del original. Las sueltas de antes siguen en Storage.
 - **"Queda poco"** cuenta lo mismo en Inicio, Stock y Productos (`needsRestock`): incluye los que figuran en 0.
 - **De paso, hasta el paso 5:** `/precios` es una página con el historial y la ventana de siempre. Los elegidos llegan por `state.ids`. Se borraron `StockModal`, `BrandModal` y `CardPrice`.
-- Resuelve las fallas 16 a 22, 24 y 25. La 23 queda para el paso 5.
+- Resuelve las fallas 16 a 22, 24 y 25. La 23 sigue: lleva SQL.
 - Se probó en 375, 1366 y 1920 px con el esquema real y la migración en memoria, y datos inventados: reintentos con la conexión cortada, una reserva en el medio, deshacer, topes y rechazos. Con la base real, Claude creó un producto pausado con stock, le hizo una carga, la deshizo y lo eliminó: quedó en Eliminados como "PRUEBA paso 4". **Falta** ahí el orden de las categorías, subir y reemplazar una foto y borrar un producto definitivamente (sirve ese), y un celular de verdad.
+
+### Qué dejó el paso 5
+
+- **Precios:** `/precios` (`?marca=`, `cat=`) y `/precios/historial`, con `PricesHeader` (pestañas y "Con Excel"). Los elegidos en Productos siguen llegando por `state.ids`. Al aplicar pasa al historial, donde se deshace.
+- **Vidriera:** `FeaturedBlock` (quitar, o sumar con buscador), `BannerBlock` y `VideosBlock`. Los videos se editan en el lugar con `BlockForm`, uno abierto por vez junto con el banner. El proveedor sale del enlace; las reglas están en `lib/videos.ts`, con tests. Subir uno renumera todos.
+- Se borraron `PriceModal` y `MediaContentPage`; los estilos que usaba la planilla pasaron a `SheetModal.module.css`.
+- **Ojo:** un aviso o ventana con botones no va adentro de un `<form>`: en Precios, "Seguir sin guardar" aplicaba el aumento. Se corrigió, y los botones de `ConfirmModal` ahora son `type="button"`.
+- Se probó con un servidor de mentira (esquema real en memoria, datos inventados) en 375, 1366 y 1920 px. **Falta** verlo con la sesión y la base reales, subir una miniatura de verdad y un celular.
 
 ### Qué dejó Configuración (adelantada del paso 6)
 
@@ -73,7 +84,6 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Salir con cambios avisa** (`hooks/useUnsavedWarning.tsx`): otro bloque, pestaña, sección, "atrás", recargar y cerrar sesión. Usarlo en todo formulario nuevo.
 - Los controles antes de guardar están en `lib/settings.ts`, con tests. Instagram acepta el enlace o el usuario.
 - Delivery y "Precios a la vista" se guardan al tocarlos. **Falta del paso 6** el corte de delivery por hoy (P4, con SQL).
-- **Vidriera** (`pages/ShowcasePage.tsx`): banner y videos. Faltan los destacados y rehacer los videos (paso 5).
 
 ### Qué muestra la maqueta
 
@@ -106,6 +116,7 @@ Se busca algo intuitivo para el dueño y genérico dentro del rubro (comercios d
 | 30/12/2026 | Maqueta aprobada completa, con los detalles que fija (arriba)                                                                  |
 | 30/12/2026 | El estilo es **Calma**, elegido entre tres. Descartó Comanda (papeles de mostrador en columnas) y Marca (parecido a la tienda) |
 | 30/12/2026 | Configuración va con bloques cerrados y uno abierto por vez, copiado de Grow en lo que se pueda; el banner pasa a Vidriera     |
+| 30/12/2026 | SQL del paso 4 aprobado, con deshacer una carga de stock. Lo aplicó el usuario; el commit es local                             |
 | 30/12/2026 | **No publicar nada de la v2 sin que lo pida.** Prevalece sobre cualquier permiso general de commit y push                      |
 
 ### Propuesta aprobada el 30/12/2026 ("Aprobar todo")
@@ -329,8 +340,6 @@ La P4 toca también `client/` y, por eso, se publica por separado y con su propi
 
 Al final de cada paso: typecheck, lint, tests, build, prueba en celular (375 px) y escritorio (1366 y 1920 px), y parar para que el usuario lo mire.
 
-En los pasos 1 a 5, Stock, Precios y Vidriera necesitan algo que mostrar antes de rehacerse: Stock y Precios llevan a Productos (con su filtro o su ventana abierta) y Vidriera a Contenido Multimedia.
-
 ### Paso 1, en concreto
 
 - Rama `admin-v2`, desde `master`.
@@ -354,6 +363,7 @@ En los pasos 1 a 5, Stock, Precios y Vidriera necesitan algo que mostrar antes d
 - **"Pedir documento"** sale de la categoría actual del producto (`age_restriction` distinto de `none`), no de la del día de la reserva. Un producto borrado definitivamente no se puede saber.
 - **Avisos por dispositivo:** dependen de la dirección. Si la v2 reemplaza a `admin/` en la misma, siguen andando; si no, hay que activarlos de nuevo.
 - **Al probar, la base es la publicada.** Es de prueba, pero el cambio de estado escribe en el momento. Usar reservas de prueba.
+- **Para probar guardados sin tocar la base:** un servidor HTTP chico sobre `crearBase()` de `pruebas-sql/base.ts`, con datos inventados, y `admin-v2` en otro puerto con `VITE_SUPABASE_URL` apuntando ahí. No quedó en el repo. Después de editar un archivo con un formulario abierto, recargar: la navegación se puede trabar en desarrollo.
 - `docs/MANUAL-DUENO.md` se rehace cuando la v2 reemplace a `admin/`, no antes.
 
 ## Cómo se hizo el diagnóstico

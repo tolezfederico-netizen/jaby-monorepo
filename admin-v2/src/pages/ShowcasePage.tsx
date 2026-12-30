@@ -1,15 +1,17 @@
 import BannerBlock from '../components/BannerBlock'
+import FeaturedBlock from '../components/FeaturedBlock'
+import VideosBlock from '../components/VideosBlock'
 import { useEditing } from '../hooks/useEditing'
-import MediaContentPage from './MediaContentPage'
 
-/** Lo que se destaca en la tienda. Los productos destacados se suman en el paso 5. */
+/** Lo que se destaca en la tienda. */
 function ShowcasePage() {
   const { editing, dialog } = useEditing()
 
   return (
     <>
+      <FeaturedBlock />
       <BannerBlock editing={editing} />
-      <MediaContentPage />
+      <VideosBlock editing={editing} />
       {dialog}
     </>
   )

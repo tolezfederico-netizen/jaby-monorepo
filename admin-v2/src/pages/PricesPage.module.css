@@ -1,0 +1,73 @@
+.form {
+  min-width: 0;
+  border: 0;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  max-width: 52rem;
+  margin-top: 1rem;
+}
+
+.chosen {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.percentage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.number {
+  width: 6rem;
+}
+
+.preview {
+  margin-top: 1.5rem;
+}
+
+.preview h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.item {
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+
+.item input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-brand-dark);
+}
+
+.excluded {
+  color: var(--color-text-secondary);
+}
+
+.price {
+  text-align: right;
+}
+
+.price small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* En el celular, el antes arriba del después no entra de otra forma con nombres largos */
+@media (max-width: 480px) {
+  .price strong {
+    display: block;
+  }
+}

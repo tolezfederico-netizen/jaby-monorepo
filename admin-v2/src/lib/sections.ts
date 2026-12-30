@@ -39,6 +39,14 @@ export const PRODUCTS: Section = {
     { to: '/categories', label: 'Categorías' },
   ],
 }
+export const PRICES: Section = {
+  to: '/precios',
+  label: 'Precios',
+  tabs: [
+    { to: '/precios', label: 'Cambiar' },
+    { to: '/precios/historial', label: 'Historial' },
+  ],
+}
 const SETTINGS: Section = {
   to: '/settings',
   label: 'Configuración',
@@ -54,11 +62,7 @@ export const MENU: readonly { label: string; sections: readonly Section[] }[] = 
   { label: 'Hoy', sections: [HOME, ORDERS, STOCK] },
   {
     label: 'Catálogo',
-    sections: [
-      PRODUCTS,
-      { to: '/precios', label: 'Precios' },
-      { to: '/vidriera', label: 'Vidriera' },
-    ],
+    sections: [PRODUCTS, PRICES, { to: '/vidriera', label: 'Vidriera' }],
   },
   {
     label: 'Negocio',

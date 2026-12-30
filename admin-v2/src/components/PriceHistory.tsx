@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { ProductType } from '@jaby/shared'
 import {
   MAX_PRICE_CHANGES,
@@ -8,11 +7,15 @@ import {
   useUndoPriceChange,
   type PriceChange,
 } from '../hooks/usePriceChanges'
+import { useToast } from '../hooks/useToast'
 import { formatPercentage, formatPrice } from '../lib/prices'
-import ConfirmModal from './ConfirmModal'
-import { AlertIcon } from './icons'
-import base from './Modal.module.css'
-import styles from './PriceModal.module.css'
+import buttons from '../styles/buttons.module.css'
+import fields from '../styles/fields.module.css'
+import rows from '../styles/rows.module.css'
+import tags from '../styles/tags.module.css'
+import Dialog from './Dialog'
+import LoadError from './LoadError'
+import styles from './PriceHistory.module.css'
 
 const pricesText = (count: number) => (count === 1 ? '1 precio' : `${count} precios`)
 
@@ -26,20 +29,22 @@ const formatDate = (iso: string) =>
     hour12: false,
   })
 
-interface PriceHistoryProps {
-  products: ProductType[]
-  onUndone: (restored: number) => void
-}
-
-function PriceHistory({ products, onUndone }: PriceHistoryProps) {
-  const { data: changes, isError } = usePriceChanges()
+function PriceHistory({ products }: { products: ProductType[] }) {
+  const { data: changes, isError, refetch } = usePriceChanges()
   const [openId, setOpenId] = useState<string | null>(null)
 
-  if (isError) return <p className={base.text}>No se pudo cargar el historial.</p>
-  if (!changes) return <p className={base.text}>Cargando...</p>
+  if (!changes) {
+    return isError ? (
+      <LoadError message="No se pudo cargar el historial." onRetry={() => void refetch()} />
+    ) : (
+      <p className={rows.message} role="status">
+        Cargando...
+      </p>
+    )
+  }
   if (changes.length === 0) {
     return (
-      <p className={base.text}>
+      <p className={rows.message}>
         Todavía no hay cambios por porcentaje ni con la planilla. Los precios que editás de a uno no
         aparecen acá.
       </p>
@@ -48,55 +53,52 @@ function PriceHistory({ products, onUndone }: PriceHistoryProps) {
 
   return (
     <>
-      <ul className={styles.changes}>
+      <ul className={rows.list}>
         {changes.map((change) => {
           const isOpen = change.id === openId
           return (
             <li key={change.id} className={styles.change}>
               <button
                 type="button"
-                className={styles.changeSummary}
+                className={styles.summary}
                 aria-expanded={isOpen}
                 onClick={() => setOpenId(isOpen ? null : change.id)}
               >
                 <strong className={change.undone_at ? styles.undone : ''}>
                   {change.percentage === null ? 'Excel' : formatPercentage(change.percentage)}
                 </strong>
-                <span className={styles.changeData}>
+                <span className={rows.main}>
                   {change.scope}
-                  <small>
-                    {formatDate(change.created_at)} · {pricesText(change.product_count)}
-                  </small>
+                  <span className={styles.data}>
+                    {formatDate(change.created_at)}, {pricesText(change.product_count)}
+                  </span>
                 </span>
-                {change.undone_at && <span className={styles.undoneTag}>Deshecho</span>}
+                {change.undone_at && <span className={tags.tag}>Deshecho</span>}
               </button>
-              {isOpen && <ChangeDetail change={change} products={products} onUndone={onUndone} />}
+              {isOpen && <ChangeDetail change={change} products={products} />}
             </li>
           )
         })}
       </ul>
       {changes.length === MAX_PRICE_CHANGES && (
-        <p className={base.hint}>Se muestran los últimos {MAX_PRICE_CHANGES} cambios.</p>
+        <p className={rows.message}>Se muestran los últimos {MAX_PRICE_CHANGES} cambios.</p>
       )}
     </>
   )
 }
 
-interface ChangeDetailProps extends PriceHistoryProps {
-  change: PriceChange
-}
-
-function ChangeDetail({ change, products, onUndone }: ChangeDetailProps) {
+function ChangeDetail({ change, products }: { change: PriceChange; products: ProductType[] }) {
   const { data: items, isError } = usePriceChangeItems(change.id)
   const undo = useUndoPriceChange()
+  const showToast = useToast()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (isError) return <p className={styles.changeDetail}>No se pudo cargar el detalle.</p>
-  if (!items) return <p className={styles.changeDetail}>Cargando...</p>
+  if (isError) return <p className={styles.detail}>No se pudo cargar el detalle.</p>
+  if (!items) return <p className={styles.detail}>Cargando...</p>
 
   const byId = new Map(products.map((product) => [product.id, product]))
-  const rows = items
+  const lines = items
     .flatMap((item) => {
       const product = byId.get(item.product_id)
       if (!product) return []
@@ -105,34 +107,36 @@ function ChangeDetail({ change, products, onUndone }: ChangeDetailProps) {
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
   // Misma regla que undo_price_change: vuelve solo lo que sigue como lo dejó el cambio
-  const restorable = rows.filter((row) => row.current === row.new_price).length
+  const restorable = lines.filter((line) => line.current === line.new_price).length
   const kept = change.product_count - restorable
 
   const handleUndo = async () => {
     setConfirming(false)
     setError(null)
     try {
-      onUndone(await undo.mutateAsync({ id: change.id, expected: restorable }))
+      const count = await undo.mutateAsync({ id: change.id, expected: restorable })
+      showToast(
+        `${count === 1 ? 'Volvió 1 precio' : `Volvieron ${count} precios`} al valor de antes.`
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo deshacer. Intentá de nuevo.')
     }
   }
 
   return (
-    <div className={styles.changeDetail}>
-      <ul className={styles.items}>
-        {rows.map((row) => (
-          <li key={row.product_id} className={styles.item}>
-            <span className={styles.itemName}>
-              {row.name}
-              {row.description && <small>{row.description}</small>}
+    <div className={styles.detail}>
+      <ul className={styles.lines}>
+        {lines.map((line) => (
+          <li key={line.product_id}>
+            <span className={rows.main}>
+              {line.name} <span className={rows.soft}>{line.description}</span>
             </span>
-            <span className={styles.itemPrice}>
-              {formatPrice(row.old_price)} → <strong>{formatPrice(row.new_price)}</strong>
-              {!change.undone_at && row.current !== row.new_price && (
-                <small>
-                  Ahora: {row.current === null ? 'sin precio' : formatPrice(row.current)}
-                </small>
+            <span className={styles.prices}>
+              {formatPrice(line.old_price)} → <strong>{formatPrice(line.new_price)}</strong>
+              {!change.undone_at && line.current !== line.new_price && (
+                <span className={styles.data}>
+                  Ahora: {line.current === null ? 'sin precio' : formatPrice(line.current)}
+                </span>
               )}
             </span>
           </li>
@@ -140,14 +144,14 @@ function ChangeDetail({ change, products, onUndone }: ChangeDetailProps) {
       </ul>
 
       {change.undone_at ? (
-        <p className={base.hint}>
+        <p className={rows.soft}>
           Deshecho el {formatDate(change.undone_at)}: {pricesText(change.restored_count ?? 0)}{' '}
           {change.restored_count === 1 ? 'volvió' : 'volvieron'} al valor anterior.
         </p>
       ) : (
         <>
           {kept > 0 && (
-            <p className={base.hint}>
+            <p className={rows.soft}>
               {restorable === 0
                 ? 'No hay nada para deshacer: estos precios se cambiaron después. Si fue con otro cambio de esta lista, deshacé primero ese.'
                 : kept === 1
@@ -158,7 +162,7 @@ function ChangeDetail({ change, products, onUndone }: ChangeDetailProps) {
           {restorable > 0 && (
             <button
               type="button"
-              className={base.secondary}
+              className={buttons.button}
               onClick={() => setConfirming(true)}
               disabled={undo.isPending}
             >
@@ -169,23 +173,36 @@ function ChangeDetail({ change, products, onUndone }: ChangeDetailProps) {
       )}
 
       {error && (
-        <p className={base.error} role="alert">
-          <AlertIcon size={16} />
+        <p className={fields.error} role="alert">
           {error}
         </p>
       )}
 
-      {confirming &&
-        createPortal(
-          <ConfirmModal
-            title="Deshacer cambio de precios"
-            message={`${pricesText(restorable)} de "${change.scope}" ${restorable === 1 ? 'vuelve' : 'vuelven'} al valor de antes. Las reservas ya hechas no cambian.`}
-            confirmLabel="Deshacer"
-            onConfirm={() => void handleUndo()}
-            onCancel={() => setConfirming(false)}
-          />,
-          document.body
-        )}
+      {confirming && (
+        <Dialog
+          title="Deshacer cambio de precios"
+          onClose={() => setConfirming(false)}
+          actions={
+            <>
+              <button type="button" className={buttons.button} onClick={() => setConfirming(false)}>
+                Volver
+              </button>
+              <button
+                type="button"
+                className={`${buttons.button} ${buttons.primary}`}
+                onClick={() => void handleUndo()}
+              >
+                Deshacer
+              </button>
+            </>
+          }
+        >
+          <p>
+            {pricesText(restorable)} de "{change.scope}" {restorable === 1 ? 'vuelve' : 'vuelven'}{' '}
+            al valor de antes. Las reservas ya hechas no cambian.
+          </p>
+        </Dialog>
+      )}
     </div>
   )
 }

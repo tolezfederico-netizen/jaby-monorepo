@@ -10,6 +10,7 @@ import {
   MENU,
   MORE_SECTIONS,
   ORDERS,
+  PRICES,
   PRODUCTS,
   STOCK,
   type Section,
@@ -20,7 +21,7 @@ import SectionHeader from './SectionHeader'
 import StoreState from './StoreState'
 import styles from './AdminLayout.module.css'
 
-const WITH_HEADER = [ORDERS, STOCK, PRODUCTS]
+const WITH_HEADER = [ORDERS, STOCK, PRODUCTS, PRICES]
 
 function AdminLayout() {
   const [isMoreOpen, setIsMoreOpen] = useState(false)

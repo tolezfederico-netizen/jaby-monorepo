@@ -41,10 +41,11 @@ function ConfirmModal({
         </div>
         <p className={styles.message}>{message}</p>
         <div className={styles.actions}>
-          <button className={styles.cancelButton} onClick={onCancel}>
+          <button type="button" className={styles.cancelButton} onClick={onCancel}>
             {cancelLabel}
           </button>
           <button
+            type="button"
             className={`${styles.confirmButton} ${isDanger ? styles.confirmButtonDanger : ''} ${
               isWarning ? styles.confirmButtonWarning : ''
             }`}

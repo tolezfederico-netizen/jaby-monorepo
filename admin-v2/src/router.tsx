@@ -71,6 +71,10 @@ export const router = createBrowserRouter([
         lazy: page(() => import('./pages/PricesPage')),
       },
       {
+        path: 'precios/historial',
+        lazy: page(() => import('./pages/PriceHistoryPage')),
+      },
+      {
         path: 'vidriera',
         lazy: page(() => import('./pages/ShowcasePage')),
       },
