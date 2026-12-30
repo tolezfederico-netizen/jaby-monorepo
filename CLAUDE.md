@@ -6,6 +6,8 @@ Se vende como **Tienda Express** a comercios de barrio de productos variados: lo
 
 **En curso (desde el 23/12/2026): renovación con lo aprendido en Grow.** Al empezar un chat, leer `docs/HANDOFF-renovacion.md` y, de `docs/PLAN-renovacion.md`, solo la etapa que toque. El porqué está en `docs/ANALISIS-renovacion.md`.
 
+**Admin v2 (desde el 30/12/2026):** para trabajar en el admin nuevo, leer `docs/HANDOFF-admin-v2.md`.
+
 ## Forma de trabajo con Claude Code
 
 - **Roles**: Claude analiza, edita, corre lint y build, y se revisa. El usuario aprueba el SQL, corre `supabase db push`, despliega funciones, maneja secrets y credenciales, prueba en el navegador y lanza el push. Claude no usa ni imprime tokens o secretos.

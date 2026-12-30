@@ -1,0 +1,2583 @@
+<!doctype html>
+<html lang="es-AR" data-e="calma">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maqueta: admin v2</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap"
+    />
+    <style>
+      /* Maqueta de funciones y organización. El estilo es neutro a propósito: se elige después. */
+      :root {
+        --marca: #e91e8c;
+        --marca-osc: #b9146d;
+        --marca-clara: #fde8f3;
+        --oscuro: #1a1a2e;
+        --fondo: #f3f3f6;
+        --hoja: #fff;
+        --suave: #f6f6f9;
+        --linea: #e3e3ea;
+        --texto: #1d1d29;
+        --gris: #62626f;
+        --alerta: #fff3d6;
+        --alerta-t: #7a4b00;
+        --ok: #17794a;
+        --ok-c: #e3f5ec;
+        --mal: #b3261e;
+        --mal-c: #fdeceb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.45 system-ui,
+          'Segoe UI',
+          sans-serif;
+        color: var(--texto);
+        background: var(--fondo);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 0;
+      }
+      h3 {
+        font-size: 0.95rem;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      :focus-visible {
+        outline: 3px solid #8ab4ff;
+        outline-offset: 1px;
+      }
+      .g {
+        color: var(--gris);
+      }
+      .ch {
+        font-size: 0.86rem;
+      }
+      .fila {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .entre {
+        justify-content: space-between;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .crece {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .marco {
+        display: grid;
+        grid-template-columns: 216px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .menu {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 18px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border-right: 1px solid var(--linea);
+        background: var(--fondo);
+      }
+      .menu .local {
+        padding: 0 10px;
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+      .menu .grupo {
+        font-size: 0.74rem;
+        color: var(--gris);
+        padding: 0 10px 4px;
+      }
+      .menu a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 10px;
+        border-radius: 9px;
+        text-decoration: none;
+      }
+      .menu a:hover {
+        background: #e9e9ef;
+      }
+      .menu a.aca {
+        background: var(--oscuro);
+        color: #fff;
+      }
+      .menu .pie {
+        margin-top: auto;
+        padding: 0 10px;
+      }
+      .num {
+        min-width: 22px;
+        padding: 0 7px;
+        border-radius: 11px;
+        background: var(--marca);
+        color: #fff;
+        font-size: 0.78rem;
+        line-height: 22px;
+        text-align: center;
+        font-weight: 700;
+      }
+      main {
+        background: var(--hoja);
+        padding: 24px 32px 120px;
+        min-width: 0;
+      }
+      main > .ancho {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      .barra {
+        display: none;
+      }
+      .cab {
+        display: flex;
+        gap: 14px;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      .b {
+        border: 1px solid var(--linea);
+        background: var(--hoja);
+        border-radius: 9px;
+        padding: 8px 14px;
+        min-height: 38px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        justify-content: center;
+      }
+      .b:hover {
+        background: var(--suave);
+      }
+      .b.p {
+        background: var(--marca);
+        border-color: var(--marca);
+        color: #fff;
+      }
+      .b.p:hover {
+        background: var(--marca-osc);
+      }
+      .b.n {
+        background: var(--oscuro);
+        border-color: var(--oscuro);
+        color: #fff;
+      }
+      .b.mal {
+        color: var(--mal);
+      }
+      .b:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 4px 0;
+        color: var(--marca-osc);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .c {
+        width: 100%;
+        border: 1px solid #c9c9d4;
+        border-radius: 9px;
+        padding: 8px 11px;
+        min-height: 40px;
+        background: #fff;
+      }
+      .c.corto {
+        width: 92px;
+        text-align: right;
+      }
+      label.campo {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      label.campo > span:first-child {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      .pest {
+        display: flex;
+        gap: 22px;
+        border-bottom: 1px solid var(--linea);
+        margin-bottom: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .pest a {
+        padding: 9px 0;
+        text-decoration: none;
+        color: var(--gris);
+        white-space: nowrap;
+        border-bottom: 3px solid transparent;
+      }
+      .pest a.aca {
+        color: var(--texto);
+        font-weight: 700;
+        border-color: var(--marca);
+      }
+      .chips {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid var(--linea);
+        background: #fff;
+        border-radius: 18px;
+        padding: 5px 13px;
+        min-height: 34px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .chip.aca {
+        background: var(--oscuro);
+        color: #fff;
+        border-color: var(--oscuro);
+      }
+      .et {
+        display: inline-block;
+        border-radius: 6px;
+        padding: 1px 8px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--suave);
+        white-space: nowrap;
+      }
+      .et.a {
+        background: var(--alerta);
+        color: var(--alerta-t);
+      }
+      .et.o {
+        background: var(--ok-c);
+        color: var(--ok);
+      }
+      .et.m {
+        background: var(--mal-c);
+        color: var(--mal);
+      }
+      .et.d {
+        background: var(--oscuro);
+        color: #fff;
+      }
+
+      .bloque {
+        margin-top: 22px;
+      }
+      .bloque > h2 {
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .res {
+        display: grid;
+        grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1.6fr) 92px 118px 118px 172px;
+        gap: 14px;
+        align-items: center;
+        padding: 12px 8px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .res:hover {
+        background: #fafafc;
+      }
+      .res .quien {
+        text-decoration: none;
+      }
+      .res .quien strong {
+        text-decoration: underline;
+        text-decoration-color: #c7c7d2;
+        text-underline-offset: 3px;
+      }
+      .res .acc {
+        text-align: right;
+      }
+      .res .acc .b {
+        width: 100%;
+      }
+      .res.tarde {
+        background: #fffbf0;
+      }
+      .lleva {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .tab {
+        border-top: 1px solid var(--linea);
+      }
+      .tab .t {
+        display: grid;
+        gap: 14px;
+        align-items: center;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .tab .t.enc {
+        color: var(--gris);
+        font-size: 0.82rem;
+        padding: 7px 8px;
+      }
+      .t.st {
+        grid-template-columns: minmax(180px, 2fr) 130px 150px 150px;
+      }
+      .t.pr {
+        grid-template-columns: 24px 42px minmax(170px, 2fr) 110px 120px 158px 40px;
+      }
+      .t.ct {
+        grid-template-columns: 84px minmax(140px, 1fr) minmax(210px, 1.2fr) 110px;
+      }
+      .foto {
+        width: 42px;
+        height: 42px;
+        border-radius: 8px;
+        background: #e9e9ef;
+        display: grid;
+        place-items: center;
+        color: var(--gris);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .foto.sin {
+        background: var(--alerta);
+        color: var(--alerta-t);
+      }
+      .editable {
+        border: 1px dashed #b9b9c6;
+        background: none;
+        border-radius: 7px;
+        padding: 4px 9px;
+        min-height: 34px;
+        font-weight: 600;
+      }
+
+      .sw {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: none;
+        border: 0;
+        padding: 4px 0;
+        min-height: 36px;
+      }
+      .sw i {
+        width: 40px;
+        height: 23px;
+        border-radius: 12px;
+        background: #b6b6c3;
+        position: relative;
+        flex: none;
+      }
+      .sw i::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .sw[aria-checked='true'] i {
+        background: var(--ok);
+      }
+      .sw[aria-checked='true'] i::after {
+        left: 20px;
+      }
+
+      .aviso {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--suave);
+      }
+      .aviso.a {
+        background: var(--alerta);
+        color: var(--alerta-t);
+      }
+      .aviso.m {
+        background: var(--mal-c);
+        color: var(--mal);
+      }
+      .estado {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 14px 16px;
+        border: 1px solid var(--linea);
+        border-radius: 12px;
+      }
+      .punto {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--ok);
+        margin-right: 8px;
+      }
+      .punto.no {
+        background: var(--mal);
+      }
+
+      .dos {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 32px;
+        align-items: start;
+      }
+      .caja {
+        background: var(--suave);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .item {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--linea);
+      }
+      .tot {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+      }
+      .tot.f {
+        font-size: 1.15rem;
+        font-weight: 700;
+        border-top: 1px solid var(--linea);
+        padding-top: 9px;
+      }
+      .pasos {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0 18px;
+      }
+      .pasos span {
+        padding: 3px 0;
+        color: var(--gris);
+      }
+      .pasos span.ya {
+        color: var(--texto);
+      }
+      .pasos span.aca {
+        font-weight: 700;
+        color: var(--texto);
+        border-bottom: 3px solid var(--marca);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .barras {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 130px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .barras i {
+        flex: 1;
+        background: #c9c9d6;
+        border-radius: 4px 4px 0 0;
+      }
+      .cifras {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .cifras strong {
+        display: block;
+        font-size: 1.3rem;
+      }
+
+      .fijo {
+        position: fixed;
+        bottom: 0;
+        left: 216px;
+        right: 0;
+        background: #fff;
+        border-top: 1px solid var(--linea);
+        box-shadow: 0 -6px 20px rgb(0 0 0 / 8%);
+        padding: 12px 32px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        z-index: 5;
+      }
+      .velo {
+        position: fixed;
+        inset: 0;
+        background: rgb(20 20 35 / 45%);
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        z-index: 20;
+      }
+      .vent {
+        background: #fff;
+        border-radius: 14px;
+        width: min(480px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .vent .acciones {
+        display: flex;
+        gap: 9px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+      .msj {
+        background: #e7f8dd;
+        border-radius: 10px;
+        padding: 11px 13px;
+        white-space: pre-wrap;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 84px;
+        transform: translateX(-50%);
+        background: var(--oscuro);
+        color: #fff;
+        border-radius: 10px;
+        padding: 11px 16px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        z-index: 30;
+        max-width: calc(100vw - 24px);
+      }
+      .toast button {
+        background: none;
+        border: 0;
+        color: #ff9fd2;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .cartel {
+        background: var(--oscuro);
+        color: #fff;
+        font-size: 0.84rem;
+        padding: 6px 16px;
+        display: flex;
+        gap: 14px;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .cartel button {
+        background: #fff2;
+        color: #fff;
+        border: 0;
+        border-radius: 7px;
+        padding: 4px 11px;
+      }
+      .celu {
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        min-height: calc(100vh - 40px);
+      }
+      .celu iframe {
+        width: 375px;
+        height: 780px;
+        border: 9px solid #111;
+        border-radius: 34px;
+        background: #fff;
+      }
+
+      @media (max-width: 860px) {
+        .marco {
+          display: block;
+        }
+        .menu {
+          display: none;
+        }
+        main {
+          padding: 16px 14px 150px;
+        }
+        .barra {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: #fff;
+          border-top: 1px solid var(--linea);
+          z-index: 6;
+        }
+        .barra a,
+        .barra button {
+          background: none;
+          border: 0;
+          padding: 11px 2px 13px;
+          font-size: 0.8rem;
+          text-align: center;
+          text-decoration: none;
+          color: var(--gris);
+          position: relative;
+          border-top: 3px solid transparent;
+        }
+        .barra .aca {
+          color: var(--texto);
+          font-weight: 700;
+          border-color: var(--marca);
+        }
+        .barra .num {
+          position: absolute;
+          top: 1px;
+          right: 8px;
+          min-width: 18px;
+          line-height: 18px;
+          font-size: 0.7rem;
+          padding: 0 5px;
+        }
+        .fijo {
+          left: 0;
+          bottom: 48px;
+          padding: 10px 14px;
+        }
+        .toast {
+          bottom: 118px;
+          width: calc(100vw - 24px);
+          justify-content: space-between;
+        }
+        .res {
+          grid-template-columns: 1fr auto;
+          gap: 6px 12px;
+          padding: 13px 4px;
+        }
+        .res .prod {
+          grid-column: 1 / -1;
+        }
+        .res .acc {
+          grid-column: 1 / -1;
+          margin-top: 4px;
+        }
+        .res .acc .b {
+          min-height: 44px;
+        }
+        .res .espera {
+          grid-row: 1;
+          grid-column: 2;
+          text-align: right;
+        }
+        .t.enc {
+          display: none !important;
+        }
+        .t.st {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .tab .t.st {
+          gap: 2px 12px;
+        }
+        .t.st .mov {
+          justify-self: end;
+        }
+        .t.pr {
+          grid-template-columns: 24px 42px minmax(0, 1fr) auto;
+        }
+        .tab .t.pr {
+          gap: 2px 10px;
+        }
+        .t.pr .sto {
+          grid-column: 3;
+        }
+        .t.pr .est {
+          grid-column: 4;
+        }
+        .t.pr .mas {
+          display: none;
+        }
+        .t.ct {
+          grid-template-columns: 92px 1fr auto;
+        }
+        .tab .t.ct {
+          gap: 6px 10px;
+        }
+        .t.ct .cant {
+          grid-row: 1;
+          grid-column: 3;
+        }
+        .t.ct .edad {
+          grid-column: 2 / -1;
+        }
+        .dos,
+        .grid2 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .cifras {
+          grid-template-columns: 1fr 1fr;
+        }
+        .velo {
+          place-items: end stretch;
+          padding: 0;
+        }
+        .vent {
+          width: 100%;
+          border-radius: 16px 16px 0 0;
+        }
+        .vent .acciones .b {
+          flex: 1 1 100%;
+          min-height: 46px;
+        }
+        .b,
+        .chip,
+        .editable,
+        .sw {
+          min-height: 44px;
+        }
+        .chip {
+          border-radius: 22px;
+        }
+        .cartel [data-a='celu'],
+        .cartel .largo {
+          display: none;
+        }
+        .cab input.c {
+          max-width: none !important;
+        }
+      }
+
+      /* ═══ Estilo elegido: Calma ═══ */
+      :root {
+        --boton: #d4147c;
+        --fuente: system-ui, 'Segoe UI', sans-serif;
+      }
+      body {
+        font-family: var(--fuente);
+        font-variant-numeric: tabular-nums;
+      }
+      .b.p,
+      .num {
+        background: var(--boton);
+        border-color: var(--boton);
+      }
+      .pt {
+        display: none;
+      }
+      .cartel .aca {
+        background: #fff;
+        color: #1a1a2e;
+        font-weight: 700;
+      }
+
+      /* Hoja blanca, líneas finas. El rosa solo dice «esto te toca a vos» */
+      [data-e='calma'] {
+        --fuente: 'Hanken Grotesk', system-ui, sans-serif;
+        --fondo: #f1f1f4;
+        --suave: #f3f3f6;
+        --linea: #e7e7ed;
+        --gris: #666673;
+      }
+      [data-e='calma'] .marco {
+        background: var(--fondo);
+      }
+      [data-e='calma'] .menu {
+        border: 0;
+      }
+      [data-e='calma'] .menu a.aca {
+        background: #fff;
+        color: var(--texto);
+        font-weight: 700;
+      }
+      [data-e='calma'] main {
+        border-radius: 18px 0 0 0;
+      }
+      [data-e='calma'] h1 {
+        font-size: 1.7rem;
+      }
+      [data-e='calma'] .b {
+        background: var(--suave);
+        border-color: transparent;
+        border-radius: 10px;
+      }
+      [data-e='calma'] .b.p {
+        background: var(--boton);
+      }
+      [data-e='calma'] .b.n {
+        background: var(--oscuro);
+      }
+      [data-e='calma'] .pt {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 9px;
+        background: #8b8b99;
+      }
+      [data-e='calma'] .pt.nueva {
+        background: var(--marca);
+      }
+      [data-e='calma'] .pt.preparar {
+        background: #d98a00;
+      }
+      [data-e='calma'] .pt.lista {
+        background: var(--ok);
+      }
+      [data-e='calma'] .res.tarde {
+        background: none;
+      }
+      [data-e='calma'] .res .quien strong {
+        text-decoration: none;
+        font-size: 1.02rem;
+      }
+      [data-e='calma'] .et {
+        background: none;
+        padding: 0;
+        color: var(--gris);
+      }
+      [data-e='calma'] .et.a {
+        background: var(--marca-clara);
+        color: #9c0f5c;
+        padding: 1px 8px;
+      }
+      [data-e='calma'] .et.o {
+        color: var(--ok);
+      }
+      [data-e='calma'] .et.d {
+        background: none;
+        color: var(--texto);
+        border: 1px solid #b9b9c6;
+        padding: 0 7px;
+        margin-right: 8px;
+      }
+      [data-e='calma'] .et.m {
+        background: var(--mal-c);
+        color: var(--mal);
+        padding: 1px 8px;
+      }
+
+      @media (max-width: 860px) {
+        [data-e] .menu {
+          display: none;
+        }
+        [data-e] main {
+          padding: 16px 14px 150px;
+          border-radius: 0;
+        }
+        [data-e] .fijo {
+          left: 0;
+        }
+      }
+      @media (max-width: 860px) {
+        .res .cob {
+          text-align: right;
+        }
+      }
+      @media (min-width: 861px) and (max-width: 1240px) {
+        .res {
+          grid-template-columns: minmax(100px, 1fr) minmax(130px, 1.4fr) 64px 96px 96px 138px;
+          gap: 10px;
+        }
+        .dos .res {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .t.pr {
+          grid-template-columns: 24px 42px minmax(120px, 1fr) 96px 100px 128px 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const FUENTE =
+        '<!doctype html>' +
+        document.documentElement.outerHTML.replace(
+          /<div id="app">[\s\S]*?<\/div>/,
+          '<div id="app"></div>'
+        )
+      const EN_CELU = window.name.startsWith('celu:')
+
+      /* ─── Datos inventados ─────────────────────────────────────────────── */
+      const H = 60,
+        D1 = 1440
+      const inicial = () => ({
+        pausa: null,
+        delivery: true,
+        categorias: [
+          { id: 'gas', n: 'Gaseosas y aguas', edad: 'none' },
+          { id: 'cer', n: 'Cervezas', edad: 'alcohol' },
+          { id: 'vin', n: 'Vinos y aperitivos', edad: 'alcohol' },
+          { id: 'sna', n: 'Snacks', edad: 'none' },
+          { id: 'alm', n: 'Almacén', edad: 'none' },
+          { id: 'cig', n: 'Cigarrillos', edad: 'adults' },
+          { id: 'reg', n: 'Regalería', edad: null },
+        ],
+        productos: [
+          ['Gaseosa cola', '2,25 L', 'gas', 'Del Sur', 3200, 24],
+          ['Gaseosa lima limón', '2,25 L', 'gas', 'Del Sur', 3100, 3],
+          ['Agua sin gas', '1,5 L', 'gas', 'Vertiente', 1400, null],
+          ['Cerveza rubia', 'Lata 473 ml', 'cer', 'Barril', 2100, 48],
+          ['Cerveza roja', 'Lata 473 ml', 'cer', 'Barril', 2300, 0],
+          ['Vino malbec', '750 ml', 'vin', 'Finca Alta', 6800, null],
+          ['Aperitivo de hierbas', '750 ml', 'vin', '', 11500, 6],
+          ['Papas fritas clásicas', '140 g', 'sna', 'Crocantes', 2900, null],
+          ['Papas fritas cheddar', '140 g', 'sna', 'Crocantes', 3100, null, { no: 1 }],
+          ['Maní salado', '120 g', 'sna', 'Crocantes', 1500, 2],
+          ['Yerba mate', '1 kg', 'alm', 'La Ronda', 4700, 15],
+          ['Pan lactal', 'Grande', 'alm', '', 2600, null],
+          ['Azúcar', '1 kg', 'alm', '', 1300, null, { pausado: 1 }],
+          ['Cigarrillos box', '20 u.', 'cig', '', 3900, null],
+          ['Taza de cerámica', '', 'reg', '', null, null, { pausado: 1, sinfoto: 1 }],
+        ].map(([n, d, cat, marca, precio, stock, x = {}], i) => ({
+          id: i + 1,
+          n,
+          d,
+          cat,
+          marca,
+          precio,
+          stock,
+          no: !!x.no,
+          activo: !x.pausado,
+          foto: !x.sinfoto,
+          dest: [1, 4, 6, 8].includes(i + 1),
+          eliminado: false,
+        })),
+        // estado: pago | nueva | preparar | lista | cerrada | cancelada. min = hace cuántos minutos está así
+        reservas: [
+          {
+            n: 119,
+            c: 'Paula Ríos',
+            t: '11 5555-0119',
+            mod: 'retiro',
+            it: [[4, 6]],
+            pago: 'esperando',
+            e: 'pago',
+            min: 3,
+          },
+          {
+            n: 118,
+            c: 'Marina Sosa',
+            t: '11 5555-0118',
+            mod: 'retiro',
+            it: [
+              [1, 1],
+              [8, 2],
+            ],
+            pago: 'mano',
+            e: 'nueva',
+            min: 4,
+          },
+          {
+            n: 117,
+            c: 'Julián Vera',
+            t: '11 5555-0117',
+            mod: 'delivery',
+            dom: 'Mitre 1420, 2.º B',
+            it: [
+              [4, 6],
+              [10, 1],
+            ],
+            envio: 1500,
+            pago: 'mano',
+            e: 'nueva',
+            min: 26,
+            nota: 'El timbre no anda, avisar por teléfono.',
+          },
+          {
+            n: 116,
+            c: 'Lucía Paz',
+            t: '11 5555-0116',
+            mod: 'retiro',
+            it: [
+              [11, 1],
+              [12, 1],
+            ],
+            pago: 'pagada',
+            e: 'nueva',
+            min: 9,
+          },
+          {
+            n: 115,
+            c: 'Hernán Ibarra',
+            t: '11 5555-0115',
+            mod: 'delivery',
+            dom: 'Belgrano 233',
+            it: [
+              [6, 2],
+              [8, 1],
+              [3, 2],
+            ],
+            envio: 1500,
+            pago: 'pagada',
+            e: 'preparar',
+            min: 18,
+          },
+          {
+            n: 114,
+            c: 'Carla Núñez',
+            t: '11 5555-0114',
+            mod: 'retiro',
+            it: [[1, 2]],
+            pago: 'mano',
+            e: 'preparar',
+            min: 31,
+          },
+          {
+            n: 113,
+            c: 'Diego Luna',
+            t: '11 5555-0113',
+            mod: 'retiro',
+            it: [[7, 1]],
+            pago: 'mano',
+            e: 'lista',
+            min: 150,
+          },
+          {
+            n: 112,
+            c: 'Sofía Ledesma',
+            t: '11 5555-0112',
+            mod: 'delivery',
+            dom: 'San Juan 87',
+            it: [
+              [2, 2],
+              [9, 1],
+            ],
+            envio: 0,
+            pago: 'mano',
+            e: 'lista',
+            min: 35,
+          },
+          {
+            n: 111,
+            c: 'Marina Sosa',
+            t: '11 5555-0118',
+            mod: 'delivery',
+            dom: 'Alsina 560',
+            it: [[4, 12]],
+            envio: 1500,
+            pago: 'mano',
+            e: 'cerrada',
+            min: 3 * H,
+          },
+          {
+            n: 110,
+            c: 'Tomás Rey',
+            t: '11 5555-0110',
+            mod: 'retiro',
+            it: [[11, 2]],
+            pago: 'pagada',
+            e: 'cerrada',
+            min: 5 * H,
+          },
+          {
+            n: 109,
+            c: 'Ana Quiroga',
+            t: '11 5555-0109',
+            mod: 'retiro',
+            it: [[5, 4]],
+            pago: 'mano',
+            e: 'cancelada',
+            min: 6 * H,
+          },
+          {
+            n: 108,
+            c: 'Bruno Díaz',
+            t: '11 5555-0108',
+            mod: 'retiro',
+            it: [[14, 1]],
+            pago: 'revisar',
+            e: 'cancelada',
+            min: D1,
+          },
+          {
+            n: 104,
+            c: 'Elena Ponce',
+            t: '11 5555-0104',
+            mod: 'delivery',
+            dom: 'Lavalle 901',
+            it: [[15, 1, 5200]],
+            envio: 1500,
+            pago: 'pagada',
+            e: 'cerrada',
+            min: 4 * D1,
+          },
+          {
+            n: 61,
+            c: 'Raúl Medina',
+            t: '11 5555-0061',
+            mod: 'retiro',
+            it: [[3, 6]],
+            pago: 'mano',
+            e: 'nueva',
+            min: 41 * D1,
+            arch: true,
+          },
+          {
+            n: 58,
+            c: 'Tomás Rey',
+            t: '11 5555-0110',
+            mod: 'retiro',
+            it: [[1, 3]],
+            pago: 'mano',
+            e: 'cerrada',
+            min: 45 * D1,
+            arch: true,
+          },
+        ],
+        promos: ['11 5555-0118', '11 5555-0116', '11 5555-0110'],
+        arrep: [{ cod: 'ARR-7K2M', c: 'Elena Ponce', n: 104, min: 5 * H, ok: false }],
+        movs: [
+          { q: 'Reserva #0117', p: 4, d: -6, min: 26 },
+          { q: 'Vendido en mostrador', p: 1, d: -2, min: 70 },
+          { q: 'Llegó mercadería', p: 4, d: 48, min: 3 * H },
+          { q: 'Conteo', p: 11, d: -1, min: D1 },
+        ],
+        cambios: [
+          { id: 1, q: 'Crocantes', p: '+8%', cant: 3, min: 6 * D1 },
+          { id: 2, q: 'Excel', p: '', cant: 11, min: 20 * D1 },
+        ],
+        banner: { on: true, t: 'Hoy, 2x1 en papas clásicas' },
+        videos: [
+          { id: 1, r: 'TikTok', t: '@tucomercio/video/7301', on: true },
+          { id: 2, r: 'Instagram', t: 'reel/C9xk21', on: true },
+          { id: 3, r: 'TikTok', t: '@tucomercio/video/7288', on: false },
+        ],
+        cfg: { umbral: 3, costo: 1500, minimo: 5000, ig: '' },
+      })
+      let D = inicial()
+      let ruta = '/',
+        vent = null,
+        toast = null,
+        tareaTimer = 0
+      let U = {
+        sel: [],
+        carga: {},
+        form: null,
+        sucio: false,
+        precio: { pct: '10', red: 10, fuera: [] },
+        bloque: null,
+        edita: null,
+      }
+
+      /* ─── Ayudas ───────────────────────────────────────────────────────── */
+      const esc = (s) =>
+        String(s ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+        )
+      const $p = (x) => (x == null ? 'Sin precio' : '$ ' + Math.round(x).toLocaleString('es-AR'))
+      const pad = (n) => '#' + String(n).padStart(4, '0')
+      const hace = (m) =>
+        m < 1
+          ? 'recién'
+          : m < 60
+            ? `${m} min`
+            : m < D1
+              ? `${Math.floor(m / 60)} h${m % 60 && m < 240 ? ` ${m % 60} min` : ''}`
+              : `${Math.floor(m / D1)} ${Math.floor(m / D1) === 1 ? 'día' : 'días'}`
+      const prod = (id) => D.productos.find((p) => p.id === +id)
+      const catN = (id) => D.categorias.find((c) => c.id === id)?.n ?? ''
+      const norm = (s) =>
+        String(s)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+      const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`
+      const [path, qs] = [
+        () => ruta.split('?')[0],
+        () => new URLSearchParams(ruta.split('?')[1] || ''),
+      ]
+      const con = (cambios, base = path()) => {
+        const q = base === path() ? qs() : new URLSearchParams()
+        for (const [k, v] of Object.entries(cambios)) v ? q.set(k, v) : q.delete(k)
+        const s = q.toString()
+        return base + (s ? '?' + s : '')
+      }
+      const A = (r, t, c = '') => `<a href="#${r}" class="${c}">${t}</a>`
+      const B = (a, t, c = '', x = '') =>
+        `<button type="button" data-a="${a}" class="b ${c}" ${x}>${t}</button>`
+      const SW = (a, on, t) =>
+        `<button type="button" role="switch" aria-checked="${!!on}" data-a="${a}" class="sw"><i></i><span>${t}</span></button>`
+
+      const sub = (r) => r.it.reduce((s, [id, q, p]) => s + (p ?? prod(id)?.precio ?? 0) * q, 0)
+      const total = (r) => sub(r) + (r.envio || 0)
+      const mas18 = (r) =>
+        r.it.some(
+          ([id]) => (D.categorias.find((c) => c.id === prod(id)?.cat)?.edad ?? 'x') !== 'none'
+        )
+      const activas = () => D.reservas.filter((r) => !r.arch)
+      const NOM = (r) =>
+        ({
+          pago: 'Esperando el pago',
+          nueva: 'Nueva',
+          preparar: 'Para preparar',
+          lista: r.mod === 'delivery' ? 'En camino' : 'Lista para retirar',
+          cerrada: r.mod === 'delivery' ? 'Entregada' : 'Retirada',
+          cancelada: 'Cancelada',
+        })[r.e]
+      const SIG = (r) =>
+        ({
+          nueva: ['preparar', 'Confirmar'],
+          preparar: ['lista', r.mod === 'delivery' ? 'Sale en camino' : 'Está lista'],
+          lista: ['cerrada', r.mod === 'delivery' ? 'Se entregó' : 'Se retiró'],
+        })[r.e]
+      const demora = (r) =>
+        r.arch
+          ? ''
+          : r.e === 'nueva' && r.min >= 15
+            ? 'Sin contestar'
+            : r.e === 'lista' && r.mod === 'retiro' && r.min >= 120
+              ? 'Sin retirar'
+              : r.e === 'lista' && r.mod === 'delivery' && r.min >= 90
+                ? '¿Se entregó?'
+                : ''
+      const cobro = (r) =>
+        r.e === 'cancelada'
+          ? r.pago === 'revisar'
+            ? '<span class="et m">Pago para revisar</span>'
+            : ''
+          : r.pago === 'pagada'
+            ? '<span class="et o">Pagada</span>'
+            : r.pago === 'esperando'
+              ? '<span class="et">Sin pagar</span>'
+              : r.e === 'cerrada'
+                ? $p(total(r))
+                : `Cobrar <strong>${$p(total(r))}</strong>`
+      const lleva = (r) => r.it.map(([id, q]) => `${q} ${prod(id)?.n}`).join(', ')
+      const cuentan = () => activas().filter((r) => ['nueva', 'preparar'].includes(r.e)).length
+      const hay = (p) => !p.no && p.stock !== 0
+      const poco = (p) => p.stock != null && p.stock <= D.cfg.umbral && p.stock > 0
+
+      function hacer(texto, fn, deshacer = true) {
+        const antes = JSON.stringify(D)
+        fn()
+        toast = { t: texto, antes: deshacer ? antes : null }
+        clearTimeout(tareaTimer)
+        tareaTimer = setTimeout(() => {
+          toast = null
+          pintar()
+        }, 8000)
+        pintar()
+      }
+      function ir(r, forzar) {
+        const otra = r.split('?')[0] !== path(),
+          dest = new URLSearchParams(r.split('?')[1] || '')
+        // Filtrar mientras se cargan cantidades no pierde lo escrito
+        const sigue =
+          !otra &&
+          path() === '/stock' &&
+          !dest.get('ver') &&
+          dest.get('tarea') === qs().get('tarea')
+        if (U.sucio && !forzar && !sigue) {
+          vent = { tipo: 'salir', a: r }
+          return pintar()
+        }
+        if (!sigue) U.sucio = false
+        U.edita = null
+        if (otra) {
+          U.form = null
+          U.sel = r.startsWith('/precios') ? U.sel : []
+          U.carga = {}
+          U.bloque = null
+        }
+        ruta = r
+        vent = null
+        try {
+          history.pushState(null, '', '#' + r)
+        } catch {}
+        pintar()
+        if (otra) window.scrollTo(0, 0)
+      }
+
+      /* ─── Menú ─────────────────────────────────────────────────────────── */
+      const MENU = [
+        [
+          'Hoy',
+          [
+            ['/', 'Inicio'],
+            ['/orders', 'Reservas'],
+            ['/stock', 'Stock'],
+          ],
+        ],
+        [
+          'Catálogo',
+          [
+            ['/products', 'Productos'],
+            ['/precios', 'Precios'],
+            ['/vidriera', 'Vidriera'],
+          ],
+        ],
+        [
+          'Negocio',
+          [
+            ['/customers', 'Clientes'],
+            ['/reportes', 'Reportes'],
+            ['/settings', 'Configuración'],
+          ],
+        ],
+      ]
+      const aca = (r) => (r === '/' ? path() === '/' : path().startsWith(r))
+      const estadoTienda = () =>
+        D.pausa
+          ? [
+              'no',
+              D.pausa === 'x'
+                ? 'Pausada hasta que la actives'
+                : 'Pausada hasta el lunes a las 10:00',
+            ]
+          : ['', 'Tomando reservas hasta las 23:00']
+
+      /* ─── Reservas ─────────────────────────────────────────────────────── */
+      function filaR(r) {
+        const s = SIG(r),
+          d = demora(r)
+        const accion =
+          r.arch && s
+            ? B('cancelar:' + r.n, 'Cerrar cancelándola')
+            : s
+              ? B(`paso:${r.n}`, s[1], d === 'Sin contestar' ? 'p' : '')
+              : ''
+        return `<li class="res ${d ? 'tarde' : ''}">
+    <a href="#/orders/${r.n}" class="quien"><strong>${esc(r.c)}</strong><br><span class="g ch">${pad(r.n)}</span></a>
+    <div class="prod"><span class="lleva">${r.it.map(([id, q]) => `<span class="it"><span class="cu">${q}</span> ${esc(prod(id)?.n)}</span>`).join('<span class="coma">, </span>')}</span>${mas18(r) && !['cerrada', 'cancelada'].includes(r.e) ? '<span class="et d">Pedir documento</span>' : ''} ${r.nota ? '<span class="et">Con nota</span>' : ''}</div>
+    <span class="tipo">${r.mod === 'delivery' ? 'Delivery' : 'Retiro'}</span>
+    <span class="espera">${d ? `<span class="et a">${d}</span><br>` : ''}<span class="${d ? '' : 'g'} ch hace"><span class="pre">hace </span>${hace(r.min)}</span></span>
+    <span class="cob">${cobro(r)}${['cerrada', 'cancelada'].includes(r.e) ? ` <span class="g ch">${NOM(r)}</span>` : ''}</span>
+    <div class="acc">${accion}${d === 'Sin retirar' ? `<button class="link ch" data-a="recordar:${r.n}">Recordarle</button>` : ''}</div>
+  </li>`
+      }
+      const bloqueR = (t, l, vacio = '') =>
+        l.length || vacio
+          ? `<section class="bloque"><h2><span><i class="pt ${l[0]?.e ?? ''}"></i>${t}</span> <span class="g">${l.length || ''}</span></h2>${l.length ? `<ul>${l.map(filaR).join('')}</ul>` : `<p class="g" style="padding:14px 8px">${vacio}</p>`}</section>`
+          : ''
+      const viejas = (l) => [...l].sort((a, b) => b.min - a.min)
+      const nuevas = (l) => [...l].sort((a, b) => a.min - b.min)
+
+      function pReservas() {
+        const ver = qs().get('ver') || 'atender',
+          mod = qs().get('mod'),
+          q = U.buscaR || ''
+        const f = (l) => l.filter((r) => !mod || r.mod === mod)
+        const de = (e) => viejas(f(activas().filter((r) => r.e === e)))
+        const n = {
+          atender: cuentan(),
+          listas: activas().filter((r) => r.e === 'lista').length,
+          arrep: D.arrep.filter((a) => !a.ok).length,
+        }
+        let cuerpo
+        if (q.trim()) {
+          const t = norm(q),
+            dig = q.replace(/\D/g, '')
+          const l = nuevas(
+            D.reservas.filter(
+              (r) =>
+                norm(r.c).includes(t) ||
+                (dig && (String(r.n).includes(+dig) || r.t.replace(/\D/g, '').includes(dig)))
+            )
+          )
+          cuerpo = bloqueR(
+            'En todas las reservas',
+            l,
+            'No hay reservas con ese nombre, número o teléfono.'
+          )
+        } else if (ver === 'listas') {
+          cuerpo =
+            bloqueR(
+              'Listas para retirar',
+              de('lista').filter((r) => r.mod === 'retiro')
+            ) +
+            bloqueR(
+              'En camino',
+              de('lista').filter((r) => r.mod === 'delivery')
+            )
+          if (!n.listas)
+            cuerpo = '<p class="g" style="padding:20px 8px">No hay ninguna lista ni en camino.</p>'
+        } else if (ver === 'historial') {
+          const e = qs().get('estado') || 'todas'
+          const l =
+            e === 'archivadas'
+              ? D.reservas.filter((r) => r.arch)
+              : activas().filter((r) =>
+                  e === 'todas' ? ['cerrada', 'cancelada'].includes(r.e) : r.e === e
+                )
+          const abiertas = l.filter((r) => r.arch && SIG(r)),
+            resto = l.filter((r) => !abiertas.includes(r))
+          cuerpo = `<div class="chips">${[
+            ['todas', 'Todas'],
+            ['cerrada', 'Completadas'],
+            ['cancelada', 'Canceladas'],
+            ['archivadas', 'Archivadas'],
+          ]
+            .map(([k, t]) =>
+              A(con({ estado: k === 'todas' ? '' : k }), t, 'chip ' + (e === k ? 'aca' : ''))
+            )
+            .join('')}</div>
+      ${abiertas.length ? '<p class="aviso a" style="margin-top:16px">Se archivaron sin cerrar: el cliente todavía las ve pendientes.</p>' : ''}${bloqueR('Sin cerrar', f(abiertas))}${bloqueR(e === 'archivadas' ? 'Archivadas' : 'Últimos 30 días', nuevas(f(resto)), 'No hay reservas acá.')}
+      <p style="margin-top:14px">${B('nada:Traería las de hace más de 30 días.', 'Ver más antiguas')}</p>`
+        } else if (ver === 'arrepentimientos') cuerpo = pArrep()
+        else
+          cuerpo =
+            bloqueR('Nuevas', de('nueva'), 'Ninguna reserva nueva.') +
+            bloqueR('Para preparar', de('preparar'), 'Nada para preparar.') +
+            bloqueR('Esperando el pago online', de('pago'))
+        const tab = (k, t, c) =>
+          A(
+            con({ ver: k === 'atender' ? '' : k, estado: '' }),
+            t + (c ? ` <span class="g">${c}</span>` : ''),
+            ver === k && !q.trim() ? 'aca' : ''
+          )
+        return `<div class="cab"><div><h1>Reservas</h1><p class="g">${pl(cuentan(), 'te espera', 'te esperan')}, primero la que más esperó</p></div>
+      <input id="buscaR" class="c" style="max-width:340px" data-i="buscaR" value="${esc(q)}" placeholder="Nombre, número o teléfono" aria-label="Buscar reservas"></div>
+    <nav class="pest">${tab('atender', 'Por atender', n.atender)}${tab('listas', 'Listas y en camino', n.listas)}${tab('historial', 'Historial')}${tab('arrepentimientos', 'Arrepentimientos', n.arrep)}</nav>
+    ${
+      ver !== 'arrepentimientos' && !q.trim()
+        ? `<div class="chips">${[
+            ['', 'Retiro y delivery'],
+            ['retiro', 'Retiro'],
+            ['delivery', 'Delivery'],
+          ]
+            .map(([k, t]) => A(con({ mod: k }), t, 'chip ' + ((mod || '') === k ? 'aca' : '')))
+            .join('')}</div>`
+        : ''
+    }<div class="${ver === 'historial' || ver === 'arrepentimientos' || q.trim() ? '' : 'tablero'}">${cuerpo}</div>`
+      }
+      const pArrep = () =>
+        `<p class="g">Llegan desde el botón de arrepentimiento de la tienda. Respondé dentro de las 24 horas.</p><ul>${D.arrep.map((a) => `<li class="item"><div class="crece"><strong>${esc(a.c)}</strong> <span class="et ${a.ok ? 'o' : 'a'}">${a.ok ? 'Resuelta' : 'Pendiente'}</span><p class="g ch">${a.cod}, hace ${hace(a.min)}. ${A('/orders/' + a.n, 'Reserva ' + pad(a.n))}. Pagada online: si corresponde, devolvé la plata desde Mercado Pago.</p></div>${a.ok ? B('arrep:' + a.cod, 'Volver a pendiente') : B('nada:Se abriría WhatsApp con la respuesta.', 'Responder') + B('arrep:' + a.cod, 'Marcar como resuelta')}</li>`).join('')}</ul>`
+
+      function pReserva(n) {
+        const r = D.reservas.find((x) => x.n === +n)
+        if (!r)
+          return `<h1>No encontramos esa reserva</h1><p>${A('/orders', 'Volver a Reservas')}</p>`
+        const s = SIG(r),
+          orden = ['nueva', 'preparar', 'lista', 'cerrada'],
+          i = orden.indexOf(r.e)
+        const nombres = orden.map((e) => NOM({ ...r, e }))
+        const vol = VOLVER(r)
+        return `<p>${A(U.desde || '/orders', '← Volver', 'g')}</p>
+    <div class="cab" style="margin-top:8px"><div><h1>${esc(r.c)}</h1><p class="g">${pad(r.n)}, ${r.mod === 'delivery' ? 'delivery' : 'retiro en el local'}. ${NOM(r)} hace ${hace(r.min)}.</p></div>
+      <div class="fila">${demora(r) ? `<span class="et a">${demora(r)}</span>` : ''}${s && !r.arch ? B('paso:' + r.n, s[1], 'p') : ''}</div></div>
+    ${r.e === 'cancelada' ? `<p class="aviso m">Cancelada.${r.pago === 'revisar' ? ' Tiene un pago online que hay que devolver desde Mercado Pago. Operación 90441827.' : ''} ${r.pago === 'revisar' ? B('revisado:' + r.n, 'Marcar como resuelto') : ''}</p>` : r.e === 'pago' ? '<p class="aviso">Tiene 12 minutos para pagar. Si no paga, se cancela sola.</p>' : `<div class="pasos">${nombres.map((t, k) => `<span class="${k === i ? 'aca' : k < i ? 'ya' : ''}">${t}</span>${k < 3 ? '<span aria-hidden="true">→</span>' : ''}`).join('')}</div>`}
+    ${r.arch && s ? `<p class="aviso a">Está archivada sin cerrar: el cliente la ve pendiente. ${B('cancelar:' + r.n, 'Cancelarla')}</p>` : ''}
+    <div class="dos"><div class="col">
+      ${mas18(r) && i > -1 && i < 3 ? '<p class="aviso a"><strong>Pedir documento al entregar.</strong> Lleva productos para mayores de 18.</p>' : ''}
+      ${r.nota ? `<p class="aviso"><span><strong>Nota del cliente:</strong> ${esc(r.nota)}</span></p>` : ''}
+      <ul>${r.it.map(([id, q, p]) => `<li class="item"><span class="foto">FOTO</span><span class="crece"><strong>${q} ×</strong> ${esc(prod(id).n)} <span class="g">${esc(prod(id).d)}</span></span><span>${$p((p ?? prod(id).precio) * q)}</span></li>`).join('')}</ul>
+      <div><div class="tot"><span>Productos</span><span>${$p(sub(r))}</span></div>${r.mod === 'delivery' ? `<div class="tot"><span>Envío</span><span>${r.envio ? $p(r.envio) : 'Gratis'}</span></div>` : ''}
+      <div class="tot f"><span>${r.pago === 'pagada' ? 'Ya está pagada' : ['nueva', 'preparar', 'lista'].includes(r.e) ? (r.mod === 'delivery' ? 'Cobrar al entregar' : 'Cobrar al retirar') : 'Total'}</span><span>${$p(total(r))}</span></div></div>
+    </div>
+    <aside class="col">
+      <div class="caja"><h3>${r.mod === 'delivery' ? 'Entrega' : 'Cliente'}</h3>${r.dom ? `<p>${esc(r.dom)}</p><p>${B('nada:Se abriría el mapa.', 'Ver en Maps')}</p>` : ''}<p>${r.t}</p><div class="fila">${B('nada:Se abriría WhatsApp.', 'WhatsApp')}${demora(r) === 'Sin retirar' ? B('recordar:' + r.n, 'Recordarle el retiro') : ''}</div><p>${A('/customers/' + r.t.replace(/\D/g, ''), 'Ver sus reservas')}</p></div>
+      <div class="caja"><h3>Fechas</h3><p class="ch">Hecha hace ${hace(r.min + (i > 0 ? 12 * i : 0))}</p>${i > 0 ? `<p class="ch">${NOM(r)} hace ${hace(r.min)}</p>` : ''}</div>
+      <div class="col" style="gap:8px">${vol && !r.arch ? B('volver:' + r.n, `Volver a “${NOM({ ...r, e: vol })}”`) : ''}${s && !r.arch ? B('cancelar:' + r.n, 'Cancelar reserva', 'mal') : ''}${['cerrada', 'cancelada'].includes(r.e) ? B('archivar:' + r.n, r.arch ? 'Desarchivar' : 'Archivar') : ''}${r.e === 'cancelada' && r.pago !== 'revisar' ? B('eliminarR:' + r.n, 'Eliminar', 'mal') : ''}</div>
+    </aside></div>`
+      }
+      const VOLVER = (r) =>
+        r.e === 'cancelada'
+          ? r.pago === 'revisar'
+            ? null
+            : r.antes || 'nueva'
+          : { preparar: 'nueva', lista: 'preparar', cerrada: 'lista' }[r.e]
+      function mensaje(r, e, motivo) {
+        const paga = r.pago === 'pagada'
+        if (e === 'preparar')
+          return r.mod === 'delivery'
+            ? `¡Hola ${r.c}! Tu reserva fue confirmada y ya la estamos preparando. ${paga ? 'Ya está paga.' : 'Pagás al recibirla.'} ¡Gracias por elegirnos!`
+            : `¡Hola ${r.c}! Tu reserva fue confirmada y ya la estamos preparando.${paga ? ' Ya está paga.' : ''} Te avisamos cuando esté lista para que pases a buscarla${paga ? '' : ' y pagarla en el local'}.`
+        if (e === 'lista')
+          return r.mod === 'delivery'
+            ? `¡Hola ${r.c}! Tu reserva está en camino.`
+            : `¡Hola ${r.c}! Tu reserva está lista para retirar. ${paga ? 'Ya está paga.' : 'Pagás al retirarla.'} ¡Te esperamos!`
+        const m =
+          {
+            stock: ' porque nos quedamos sin stock',
+            cliente: ' como nos pediste',
+            delivery: ' porque hoy no llegamos con el delivery',
+            retiro: ' porque no pasaste a retirarla',
+          }[motivo] || ''
+        return `Hola ${r.c}, tu reserva ${pad(r.n)} quedó cancelada${m}. Si tenés alguna duda, respondé este mensaje.`
+      }
+
+      /* ─── Inicio ───────────────────────────────────────────────────────── */
+      function pInicio() {
+        const [no, t] = estadoTienda()
+        const l = activas(),
+          de = (e) => viejas(l.filter((r) => r.e === e))
+        const arr = D.arrep.filter((a) => !a.ok),
+          rev = l.filter((r) => r.pago === 'revisar'),
+          dem = viejas(l.filter((r) => r.e === 'lista' && demora(r)))
+        const falta = D.productos.filter((p) => p.activo && !p.eliminado && poco(p)).length,
+          sin = D.productos.filter((p) => p.activo && !p.eliminado && !hay(p)).length,
+          cat = D.categorias.filter((c) => !c.edad)
+        const hoy = l.filter((r) => r.min < 9 * H && r.e === 'cerrada')
+        return `<div class="cab"><div><h1>Inicio</h1><p class="g">Miércoles 30 de diciembre</p></div></div>
+    <div class="estado"><div><p><span class="punto ${no}"></span><strong>${t}</strong></p><p class="g ch">${D.pausa ? 'Los clientes ven los productos, pero no pueden reservar.' : D.delivery ? 'Retiro y delivery.' : 'Solo retiro: el delivery está cortado y vuelve solo mañana a las 18:00.'}</p></div>
+      <div class="fila">${D.pausa ? B('activar', 'Volver a tomar reservas', 'p') : B('delivery', D.delivery ? 'Cortar el delivery por hoy' : 'Volver a hacer delivery') + B('pausar', 'Pausar la tienda')}</div></div>
+    ${arr.length || rev.length ? `<section class="bloque"><h2>Para resolver primero</h2>${arr.map((a) => `<div class="item"><span class="crece"><strong>${esc(a.c)}</strong> pidió arrepentirse de una compra <span class="g">hace ${hace(a.min)}</span></span>${A('/orders?ver=arrepentimientos', 'Ver', 'b')}</div>`).join('')}${rev.map((r) => `<div class="item"><span class="crece"><strong>${esc(r.c)}</strong> pagó ${$p(total(r))} y la reserva está cancelada</span>${A('/orders/' + r.n, 'Ver', 'b')}</div>`).join('')}</section>` : ''}
+    <div class="tablero">${bloqueR('Nuevas', de('nueva'), 'Ninguna reserva nueva.')}${bloqueR('Para preparar', de('preparar'), 'Nada para preparar.')}${bloqueR('Hace rato que esperan', dem)}</div>
+    <section class="bloque"><h2>Tu tienda</h2>
+      ${sin ? `<div class="item"><span class="crece">${pl(sin, 'producto figura', 'productos figuran')} sin stock</span>${A('/stock?f=nohay', 'Ver', 'b')}</div>` : ''}${falta ? `<div class="item"><span class="crece">${pl(falta, 'producto tiene', 'productos tienen')} poco stock</span>${A('/stock?f=poco', 'Ver', 'b')}</div>` : ''}
+      ${cat.length ? `<div class="item"><span class="crece">Falta decir si <strong>${esc(cat.map((c) => c.n).join(', '))}</strong> es para mayores de 18. Mientras tanto, la tienda pide la edad.</span>${A('/products?ver=categorias', 'Definir', 'b')}</div>` : ''}
+      <div class="item"><span class="crece">Hoy se completaron ${pl(hoy.length, 'reserva', 'reservas')} por ${$p(hoy.reduce((s, r) => s + sub(r), 0))}, sin los envíos</span>${A('/reportes', 'Reportes', 'b')}</div></section>`
+      }
+
+      /* ─── Stock ────────────────────────────────────────────────────────── */
+      const TAREAS = {
+        ingreso: ['Llegó mercadería', 'Cuánto llegó', 'Se suma a lo que hay.'],
+        mostrador: ['Vendí en mostrador', 'Cuánto vendiste', 'Se descuenta de lo que hay.'],
+        conteo: [
+          'Conté el local',
+          'Cuántas hay',
+          'Reemplaza lo que figura. No cuentes lo que ya está reservado sin entregar.',
+        ],
+      }
+      function pStock() {
+        const f = qs().get('f') || '',
+          tarea = qs().get('tarea'),
+          q = norm(U.buscaS || '')
+        const todos = D.productos.filter((p) => !p.eliminado && p.activo)
+        const F = {
+          '': ['Todos', () => 1],
+          nohay: ['No hay', (p) => !hay(p)],
+          poco: ['Queda poco', poco],
+          sin: ['Sin contar', (p) => p.stock == null],
+        }
+        const l = todos.filter(
+          (p) => (F[f] ?? F[''])[1](p) && norm(p.n + p.d + p.marca).includes(q)
+        )
+        const cab = `<div class="cab"><div><h1>Stock</h1><p class="g">${pl(todos.filter((p) => !hay(p)).length, 'producto', 'productos')} sin stock</p></div><input id="buscaS" class="c" style="max-width:300px" data-i="buscaS" value="${esc(U.buscaS)}" placeholder="Buscar producto" aria-label="Buscar producto"></div>
+    <nav class="pest">${A('/stock', 'Qué hay', qs().get('ver') ? '' : 'aca')}${A('/stock?ver=movs', 'Últimos movimientos', qs().get('ver') ? 'aca' : '')}</nav>`
+        if (qs().get('ver'))
+          return (
+            cab +
+            `<ul>${D.movs.map((m) => `<li class="item"><span class="crece"><strong>${esc(prod(m.p).n)}</strong> <span class="g">${esc(prod(m.p).d)}</span><br><span class="g ch">${m.q}, hace ${hace(m.min)}</span></span><strong>${m.d > 0 ? '+' : ''}${m.d}</strong></li>`).join('')}</ul>`
+          )
+        const cargados = Object.entries(U.carga).filter(([, v]) => v !== '')
+        return (
+          cab +
+          `<div class="fila" style="margin-bottom:12px">${Object.entries(TAREAS)
+            .map(([k, [t]]) =>
+              A(con({ tarea: tarea === k ? '' : k }), t, 'b ' + (tarea === k ? 'n' : ''))
+            )
+            .join('')}</div>
+    ${tarea ? `<p class="aviso" style="margin-bottom:12px">${TAREAS[tarea][2]} Escribí las cantidades y guardá todo junto.</p>` : ''}
+    <div class="chips" style="margin-bottom:12px">${Object.entries(F)
+      .map(([k, [t, fn]]) =>
+        A(
+          con({ f: k }),
+          `${t} <span class="${f === k ? '' : 'g'}">${todos.filter(fn).length}</span>`,
+          'chip ' + (f === k ? 'aca' : '')
+        )
+      )
+      .join('')}</div>
+    <div class="tab"><div class="t st enc"><span>Producto</span><span>Cantidad</span><span>En la tienda</span><span>${tarea ? TAREAS[tarea][1] : ''}</span></div>
+    ${
+      l
+        .map(
+          (
+            p
+          ) => `<div class="t st"><div><strong>${esc(p.n)}</strong> <span class="g">${esc(p.d)}</span><br><span class="g ch">${esc(catN(p.cat))}</span></div>
+      <span>${p.stock == null ? '<span class="g ch">No se cuenta</span>' : `<strong>${p.stock}</strong> ${poco(p) ? '<span class="et a">Queda poco</span>' : ''}`}</span>
+      ${SW('hay:' + p.id, hay(p), hay(p) ? 'Hay' : p.no && p.stock ? 'No hay, a mano' : 'No hay')}
+      <span class="mov">${tarea ? (p.stock == null && tarea !== 'conteo' ? '<span class="g ch">Primero contalo</span>' : `<input id="k${p.id}" class="c corto" inputmode="numeric" data-k="${p.id}" value="${esc(U.carga[p.id] ?? '')}" aria-label="${TAREAS[tarea][1]}: ${esc(p.n)}">`) : ''}</span></div>`
+        )
+        .join('') || '<p class="g" style="padding:18px 8px">No hay productos con este filtro.</p>'
+    }</div>
+    ${tarea && cargados.length ? `<div class="fijo"><span><strong>${pl(cargados.length, 'producto', 'productos')}</strong>, ${cargados.reduce((s, [, v]) => s + +v, 0)} unidades</span><div class="fila">${B('vaciar', 'Vaciar')}${B('guardarStock:' + tarea, 'Guardar', 'p')}</div></div>` : ''}`
+        )
+      }
+
+      /* ─── Productos ────────────────────────────────────────────────────── */
+      function pProductos() {
+        const ver = qs().get('ver'),
+          f = qs().get('f') || '',
+          cat = qs().get('cat') || '',
+          ord = qs().get('orden') || 'n',
+          q = norm(U.buscaP || '')
+        const vivos = D.productos.filter((p) => !p.eliminado)
+        const cab = `<div class="cab"><div><h1>Productos</h1><p class="g">${vivos.filter((p) => p.activo).length} en la tienda, ${vivos.filter((p) => !p.activo).length} pausados</p></div><div class="fila">${B('excel', 'Excel')}${A('/products/nuevo', 'Nuevo producto', 'b p')}</div></div>
+    <nav class="pest">${A('/products', 'Productos', ver ? '' : 'aca')}${A('/products?ver=categorias', `Categorías${D.categorias.some((c) => !c.edad) ? ' <span class="et a">Falta 1</span>' : ''}`, ver ? 'aca' : '')}</nav>`
+        if (ver) return cab + pCategorias()
+        const F = {
+          '': ['Todos', (p) => !p.eliminado],
+          si: ['En la tienda', (p) => !p.eliminado && p.activo],
+          no: ['Pausados', (p) => !p.eliminado && !p.activo],
+          nohay: ['Sin stock', (p) => !p.eliminado && !hay(p)],
+          foto: ['Sin foto', (p) => !p.eliminado && !p.foto],
+          elim: ['Eliminados', (p) => p.eliminado],
+        }
+        const l = D.productos
+          .filter(
+            (p) =>
+              F[f][1](p) &&
+              (!cat || p.cat === cat) &&
+              norm(p.n + ' ' + p.d + ' ' + p.marca).includes(q)
+          )
+          .sort((a, b) =>
+            ord === 'precio'
+              ? (a.precio ?? 0) - (b.precio ?? 0)
+              : ord === 'nuevo'
+                ? b.id - a.id
+                : a.n.localeCompare(b.n, 'es')
+          )
+        const fuera = U.sel.filter((id) => !l.some((p) => p.id === id)).length
+        return (
+          cab +
+          `<div class="fila" style="margin-bottom:12px"><input id="buscaP" class="c crece" style="min-width:200px" data-i="buscaP" value="${esc(U.buscaP)}" placeholder="Nombre, descripción o marca" aria-label="Buscar productos">
+      <select class="c" style="width:auto" data-q="cat" aria-label="Categoría"><option value="">Todas las categorías</option>${D.categorias.map((c) => `<option value="${c.id}" ${cat === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select>
+      <select class="c" style="width:auto" data-q="orden" aria-label="Ordenar">${[
+        ['', 'Por nombre'],
+        ['precio', 'Por precio'],
+        ['nuevo', 'Últimos cargados'],
+      ]
+        .map(
+          ([k, t]) =>
+            `<option value="${k}" ${qs().get('orden') === k ? 'selected' : ''}>${t}</option>`
+        )
+        .join('')}</select></div>
+    <div class="chips" style="margin-bottom:12px">${Object.entries(F)
+      .map(([k, [t, fn]]) => [k, t, D.productos.filter(fn).length])
+      .filter(([k, , n]) => n || !['foto', 'elim'].includes(k) || k === f)
+      .map(([k, t, n]) =>
+        A(
+          con({ f: k }),
+          `${t} <span class="${f === k ? '' : 'g'}">${n}</span>`,
+          'chip ' + (f === k ? 'aca' : '')
+        )
+      )
+      .join('')}</div>
+    <div class="tab"><div class="t pr enc"><input type="checkbox" data-a="selTodos" aria-label="Elegir todos los que se ven" ${l.length && l.every((p) => U.sel.includes(p.id)) ? 'checked' : ''}><span></span><span>Producto</span><span>Precio</span><span>Stock</span><span>En la tienda</span><span>Dest.</span></div>
+    ${
+      l
+        .map(
+          (
+            p
+          ) => `<div class="t pr"><input type="checkbox" data-a="sel:${p.id}" ${U.sel.includes(p.id) ? 'checked' : ''} aria-label="Elegir ${esc(p.n)}"><span class="foto ${p.foto ? '' : 'sin'}">${p.foto ? 'FOTO' : 'SIN'}</span>
+      <div>${f === 'elim' ? `<strong>${esc(p.n)}</strong>` : A('/products/' + p.id, `<strong>${esc(p.n)}</strong>`)} <span class="g">${esc(p.d)}</span><br><span class="g ch">${esc(catN(p.cat))}${p.marca ? ', ' + esc(p.marca) : ''}</span></div>
+      ${U.edita === p.id ? `<form data-s="precio:${p.id}" class="fila" style="flex-wrap:nowrap;gap:4px"><input id="ep" class="c corto" style="width:78px" inputmode="numeric" value="${p.precio ?? ''}" aria-label="Precio de ${esc(p.n)}"><button class="b" style="padding:4px 8px">Listo</button></form>` : `<span><button class="editable" data-a="edPrecio:${p.id}" title="Tocar para cambiar">${$p(p.precio)}</button></span>`}
+      <span class="sto">${p.stock == null ? (p.no ? '<span class="et m">No hay</span>' : '<span class="g ch">No se cuenta</span>') : p.stock === 0 ? '<span class="et m">No hay</span>' : `${p.stock} ${poco(p) ? '<span class="et a">Poco</span>' : ''}`}</span>
+      ${f === 'elim' ? `<span class="est">${B('recuperar:' + p.id, 'Recuperar')}</span><span></span>` : `<span class="est">${SW('activo:' + p.id, p.activo, p.activo ? 'Se ve' : 'Pausado')}</span><button class="link mas" data-a="dest:${p.id}" aria-label="${p.dest ? 'Quitar de' : 'Sumar a'} destacados" style="font-size:1.2rem;text-decoration:none">${p.dest ? '★' : '☆'}</button>`}</div>`
+        )
+        .join('') || '<p class="g" style="padding:18px 8px">No hay productos con estos filtros.</p>'
+    }</div>
+    ${U.sel.length ? `<div class="fijo"><span><strong>${pl(U.sel.length, 'elegido', 'elegidos')}</strong>${fuera ? `, ${fuera} no se ${fuera === 1 ? 've' : 'ven'} con estos filtros` : ''}</span><div class="fila">${B('marca', 'Poner marca')}${A('/precios?sel=1', 'Cambiar precios', 'b')}${B('pausarSel', 'Pausar')}${B('selNada', 'Listo')}</div></div>` : ''}`
+        )
+      }
+      const EDADES = [
+        ['none', 'Para todos'],
+        ['alcohol', '+18, bebidas alcohólicas'],
+        ['adults', '+18, cigarrillos y otros'],
+      ]
+      const pCategorias = () =>
+        `<div class="fila entre" style="margin-bottom:12px"><p class="g">En este orden aparecen en la tienda.</p>${B('nuevaCat', 'Nueva categoría')}</div><div class="tab">${D.categorias
+          .map((c, i) => {
+            const n = D.productos.filter((p) => p.cat === c.id && !p.eliminado).length
+            return `<div class="t ct"><span class="fila" style="gap:4px;flex-wrap:nowrap">${B(`catSube:${i}`, '↑', '', (i ? '' : 'disabled ') + `aria-label="Subir ${esc(c.n)}" style="padding:4px 10px"`)}${B(`catBaja:${i}`, '↓', '', (i < D.categorias.length - 1 ? '' : 'disabled ') + `aria-label="Bajar ${esc(c.n)}" style="padding:4px 10px"`)}</span><strong>${esc(c.n)}</strong><select class="c edad" data-edad="${c.id}" aria-label="Edad para ${esc(c.n)}">${c.edad ? '' : '<option value="">¿Es para mayores de 18?</option>'}${EDADES.map(([k, t]) => `<option value="${k}" ${c.edad === k ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="cant">${A('/products?cat=' + c.id, pl(n, 'producto', 'productos'))}</span></div>`
+          })
+          .join(
+            ''
+          )}</div><p class="g ch" style="margin-top:12px">Una categoría con productos no se elimina: primero hay que moverlos.</p>`
+
+      function pProducto(id) {
+        const p =
+          id === 'nuevo'
+            ? {
+                n: '',
+                d: '',
+                cat: '',
+                marca: '',
+                precio: '',
+                stock: null,
+                no: false,
+                activo: true,
+                dest: false,
+                foto: false,
+              }
+            : prod(id)
+        if (!p) return `<h1>Ese producto no está</h1>${A('/products', 'Volver a Productos')}`
+        if (!U.form || U.form.id !== id)
+          U.form = {
+            id,
+            ...(U.copia ?? p),
+            id,
+            precio: String((U.copia ?? p).precio ?? ''),
+            stock: U.copia ? '' : p.stock == null ? '' : String(p.stock),
+          }
+        U.copia = null
+        const x = U.form,
+          c = (k, t, a = '') =>
+            `<label class="campo"><span>${t}</span><input id="f-${k}" class="c" data-f="${k}" value="${esc(x[k])}" ${a}></label>`
+        return `<p>${A('/products', '← Productos', 'g')}</p><div class="cab" style="margin-top:8px"><h1>${id === 'nuevo' ? 'Nuevo producto' : esc(p.n)}</h1></div>
+    <div class="dos"><div class="col">${c('n', 'Nombre')}${c('d', 'Descripción', 'placeholder="Ej: 1 kg, lata 473 ml"')}
+      <div class="grid2">${c('precio', 'Precio', 'inputmode="numeric"')}<label class="campo"><span>Categoría</span><select id="f-cat" class="c" data-f="cat"><option value="">Elegir</option>${D.categorias.map((k) => `<option value="${k.id}" ${x.cat === k.id ? 'selected' : ''}>${esc(k.n)}</option>`).join('')}</select></label></div>
+      ${c('marca', 'Marca (opcional)', 'list="marcas"')}<datalist id="marcas">${[...new Set(D.productos.map((k) => k.marca).filter(Boolean))].map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
+      <div class="fila"><span class="foto ${x.foto ? '' : 'sin'}" style="width:84px;height:84px">${x.foto ? 'FOTO' : 'SIN FOTO'}</span>${B('foto', x.foto ? 'Cambiar foto' : 'Subir foto')}</div></div>
+    <aside class="col"><div class="caja"><h3>En la tienda</h3>${SW('fActivo', x.activo, x.activo ? 'Se ve' : 'Pausado')}${!x.precio ? '<p class="et a" style="white-space:normal">Sin precio no se puede publicar. Podés guardarlo pausado.</p>' : ''}${SW('fDest', x.dest, 'Destacado en la vidriera')}</div>
+      <div class="caja"><h3>Stock</h3>${SW('fHay', !x.no, x.no ? 'No hay' : 'Hay')}<label class="campo"><span>Cuántas hay</span><input id="f-stock" class="c" data-f="stock" value="${esc(x.stock)}" inputmode="numeric" placeholder="Vacío: no se cuenta"></label><p class="g ch">Con una cantidad, cada reserva descuenta sola.</p></div>
+      ${id === 'nuevo' ? '' : `<div class="fila">${B('duplicar:' + id, 'Duplicar')}${B('eliminarP:' + id, 'Eliminar', 'mal')}</div>`}</aside></div>
+    ${U.sucio || id === 'nuevo' ? `<div class="fijo"><span>${U.error ? `<span class="et m">${U.error}</span>` : U.sucio ? 'Hay cambios sin guardar' : 'Completá los datos'}</span><div class="fila">${B('descartar', 'Descartar')}${B('guardarP', id === 'nuevo' ? 'Crear producto' : 'Guardar', 'p')}</div></div>` : ''}`
+      }
+
+      /* ─── Precios ──────────────────────────────────────────────────────── */
+      const nuevoPrecio = (x) => {
+        const v = +String(U.precio.pct).replace(',', '.') || 0
+        return Math.max(x, Math.round((x * (1 + v / 100)) / U.precio.red) * U.precio.red)
+      }
+      function alcance() {
+        const m = qs().get('marca'),
+          c = qs().get('cat'),
+          s = qs().get('sel')
+        if (!m && !c && !s) return null
+        return D.productos.filter(
+          (p) =>
+            !p.eliminado &&
+            p.precio &&
+            (s ? U.sel.includes(p.id) : (!m || p.marca === m) && (!c || p.cat === c))
+        )
+      }
+      function pPrecios() {
+        const ver = qs().get('ver'),
+          marcas = [...new Set(D.productos.map((p) => p.marca).filter(Boolean))].sort(),
+          l = alcance(),
+          van = l?.filter((p) => !U.precio.fuera.includes(p.id)) ?? []
+        const cab = `<div class="cab"><div><h1>Precios</h1><p class="g">Para aplicar un aumento a varios juntos. De a uno se cambian en Productos.</p></div>${B('excel', 'Con Excel')}</div><nav class="pest">${A('/precios', 'Cambiar', ver ? '' : 'aca')}${A('/precios?ver=historial', 'Historial', ver ? 'aca' : '')}</nav>`
+        if (ver)
+          return (
+            cab +
+            `<ul>${D.cambios.map((c) => `<li class="item"><span class="crece"><strong>${esc(c.q)}</strong> ${c.p}<br><span class="g ch">${pl(c.cant, 'precio', 'precios')}, hace ${hace(c.min)}</span></span>${c.des ? '<span class="et">Deshecho</span>' : B('desCambio:' + c.id, 'Deshacer')}</li>`).join('')}</ul>`
+          )
+        return (
+          cab +
+          `<div class="grid2">${qs().get('sel') ? `<p class="aviso">${pl(U.sel.length, 'producto elegido', 'productos elegidos')} ${A('/precios', 'Elegir por marca')}</p>` : `<label class="campo"><span>Marca</span><select class="c" data-q="marca"><option value="">Cualquiera</option>${marcas.map((m) => `<option ${qs().get('marca') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label><label class="campo"><span>Categoría</span><select class="c" data-q="cat"><option value="">Cualquiera</option>${D.categorias.map((c) => `<option value="${c.id}" ${qs().get('cat') === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>`}
+      <label class="campo"><span>Aumento en %</span><input id="pct" class="c" data-p="pct" inputmode="decimal" value="${esc(U.precio.pct)}"></label><div class="campo"><span style="font-weight:600;font-size:.9rem">Redondear a</span><div class="chips">${[1, 10, 50, 100].map((r) => `<button class="chip ${U.precio.red === r ? 'aca' : ''}" data-a="red:${r}">$ ${r}</button>`).join('')}</div></div></div>
+    ${
+      !l
+        ? '<p class="g" style="margin-top:22px">Elegí una marca o una categoría para ver cómo quedan los precios.</p>'
+        : `<section class="bloque"><h2>Así quedan. Destildá los que no aumentaron</h2>${
+            l
+              .map((p) => {
+                const va = !U.precio.fuera.includes(p.id)
+                return `<label class="item"><input type="checkbox" data-a="fuera:${p.id}" ${va ? 'checked' : ''}><span class="crece">${esc(p.n)} <span class="g">${esc(p.d)}</span></span><span>${$p(p.precio)}${va ? ` → <strong>${$p(nuevoPrecio(p.precio))}</strong>` : ''}</span></label>`
+              })
+              .join('') ||
+            '<p class="g" style="padding:14px 0">Ahí no hay productos con precio.</p>'
+          }</section>`
+    }
+    ${van.length ? `<div class="fijo"><span>Las reservas ya hechas no cambian.</span>${B('aplicarPrecios', `Cambiar ${pl(van.length, 'precio', 'precios')}`, 'p')}</div>` : ''}`
+        )
+      }
+
+      /* ─── Vidriera, Clientes, Reportes, Configuración ──────────────────── */
+      function pVidriera() {
+        const d = D.productos.filter((p) => p.dest && !p.eliminado)
+        return `<div class="cab"><div><h1>Vidriera</h1><p class="g">Lo que el cliente ve primero en tu tienda</p></div>${B('nada:Se abriría la tienda.', 'Ver la tienda')}</div>
+    <section class="bloque"><h2>Destacados <span class="g">${d.length} de 6</span></h2><ul>${d.map((p) => `<li class="item"><span class="foto">FOTO</span><span class="crece"><strong>${esc(p.n)}</strong> <span class="g">${esc(p.d)}</span>${!p.activo || !hay(p) ? ` <span class="et a">${p.activo ? 'No hay' : 'Pausado: no se ve'}</span>` : ''}</span>${B('dest:' + p.id, 'Quitar')}</li>`).join('')}</ul><p style="margin-top:12px">${B('sumarDest', 'Sumar un producto', '', d.length >= 6 ? 'disabled' : '')}</p></section>
+    <section class="bloque"><h2>Banner</h2><div class="col" style="padding-top:12px">${SW('banner', D.banner.on, D.banner.on ? 'Se muestra' : 'Apagado')}<label class="campo"><span>Mensaje</span><input id="ban" class="c" data-ban="1" maxlength="120" value="${esc(D.banner.t)}"></label><p style="background:var(--oscuro);color:#fff;padding:11px;border-radius:9px;text-align:center;opacity:${D.banner.on ? 1 : 0.4}">${esc(D.banner.t) || 'Tu mensaje'}</p></div></section>
+    <section class="bloque"><h2>Videos <span class="g">TikTok ${D.videos.filter((v) => v.r === 'TikTok').length} de 10, Instagram ${D.videos.filter((v) => v.r === 'Instagram').length} de 10</span></h2><ul>${D.videos.map((v, i) => `<li class="item"><span class="foto">${i + 1}</span><span class="crece"><strong>${v.r}</strong><br><span class="g ch">${esc(v.t)}</span></span>${SW('video:' + v.id, v.on, v.on ? 'Se ve' : 'Apagado')}${i ? B('vidSube:' + i, '↑', '', 'aria-label="Mover antes"') : ''}</li>`).join('')}</ul><p style="margin-top:12px">${B('nada:Se pide el enlace y una imagen.', 'Sumar un video')}</p></section>`
+      }
+      const clientes = () => {
+        const m = {}
+        for (const r of D.reservas) {
+          const k = r.t.replace(/\D/g, '')
+          ;(m[k] ??= { k, c: r.c, t: r.t, r: [] }).r.push(r)
+        }
+        return Object.values(m)
+      }
+      function pClientes() {
+        const q = norm(U.buscaC || ''),
+          l = clientes().filter(
+            (c) => norm(c.c).includes(q) || c.k.includes(q.replace(/\D/g, '') || '~')
+          )
+        const solo = qs().get('promo')
+        return `<div class="cab"><div><h1>Clientes</h1><p class="g">${clientes().length} clientes</p></div><div class="fila"><input id="buscaC" class="c" style="width:250px" data-i="buscaC" value="${esc(U.buscaC)}" placeholder="Nombre o teléfono" aria-label="Buscar clientes">${B('nada:Bajaría el Excel, completo o solo con quienes aceptaron promociones.', 'Excel')}</div></div>
+    <div class="chips">${A('/customers', 'Todos', 'chip ' + (solo ? '' : 'aca'))}${A('/customers?promo=1', 'Aceptaron promociones', 'chip ' + (solo ? 'aca' : ''))}</div>
+    <ul style="margin-top:10px">${l
+      .filter((c) => !solo || D.promos.includes(c.t))
+      .map(
+        (c) =>
+          `<li class="item"><span class="crece">${A('/customers/' + c.k, `<strong>${esc(c.c)}</strong>`)}<br><span class="g ch">${c.t}</span></span><span>${pl(c.r.length, 'reserva', 'reservas')}</span><span class="g ch">hace ${hace(Math.min(...c.r.map((r) => r.min)))}</span></li>`
+      )
+      .join('')}</ul>`
+      }
+      function pCliente(k) {
+        const c = clientes().find((x) => x.k === k)
+        if (!c) return `<h1>Ese cliente no está</h1>${A('/customers', 'Volver a Clientes')}`
+        const ab = c.r.filter((r) => SIG(r) || r.e === 'pago'),
+          ok = c.r.filter((r) => r.e === 'cerrada'),
+          dom = [...new Set(c.r.map((r) => r.dom).filter(Boolean))]
+        return `<p>${A('/customers', '← Clientes', 'g')}</p><div class="cab" style="margin-top:8px"><div><h1>${esc(c.c)}</h1><p class="g">${pl(ok.length, 'reserva completada', 'reservas completadas')} por ${$p(ok.reduce((s, r) => s + sub(r), 0))}</p></div>${B('nada:Se abriría WhatsApp.', 'WhatsApp')}</div>
+    <div class="dos"><div>${bloqueR('Sus reservas', nuevas(c.r))}</div><aside class="col"><div class="caja"><h3>Datos</h3><p>${c.t}</p>${dom.map((d) => `<p>${esc(d)}</p>`).join('')}<p class="g ch">${D.promos.includes(c.t) ? 'Aceptó recibir promociones.' : 'No aceptó promociones: escribile solo por sus reservas.'}</p></div>${B('nada:Pediría confirmación: no se puede deshacer.', 'Borrar sus datos', 'mal', ab.length ? 'disabled' : '')}${ab.length ? `<p class="g ch">Para borrarlos, primero cerrá ${ab.map((r) => pad(r.n)).join(', ')}.</p>` : ''}</aside></div>`
+      }
+      function pReportes() {
+        const p = qs().get('p') || '30',
+          k = { 7: 0.24, 30: 1, 365: 9.4 }[p]
+        return `<div class="cab"><div><h1>Reportes</h1><p class="g">Reservas entregadas o retiradas. El envío va aparte y el mostrador no suma plata.</p></div></div><div class="chips">${[
+          ['7', '7 días'],
+          ['30', '30 días'],
+          ['365', 'Un año'],
+        ]
+          .map(([v, t]) => A('/reportes?p=' + v, t, 'chip ' + (p === v ? 'aca' : '')))
+          .join('')}</div>
+    <div class="cifras" style="margin:22px 0">${[
+      ['Vendido', $p(1284000 * k)],
+      ['Ticket promedio', $p(9800)],
+      ['Unidades', Math.round(412 * k)],
+      ['Envíos cobrados', $p(63000 * k)],
+    ]
+      .map(([t, v]) => `<div><span class="g">${t}</span><strong>${v}</strong></div>`)
+      .join('')}</div>
+    <div class="barras" role="img" aria-label="Vendido por día">${[40, 55, 38, 62, 90, 100, 71, 44, 50, 47, 66, 86, 97, 60].map((h) => `<i style="height:${h}%"></i>`).join('')}</div>
+    <div class="grid2"><section class="bloque"><h2>Más vendidos</h2>${[
+      [4, 96],
+      [1, 71],
+      [8, 54],
+    ]
+      .map(
+        ([id, u]) =>
+          `<div class="item"><span class="crece">${esc(prod(id).n)}</span><span>${Math.round(u * k)} unidades</span></div>`
+      )
+      .join('')}</section>
+    <section class="bloque"><h2>Sin ventas en 30 días</h2>${[7, 6].map((id) => `<div class="item"><span class="crece">${A('/products/' + id, esc(prod(id).n))}</span><span class="g ch">Última venta hace 2 meses</span></div>`).join('')}</section></div>`
+      }
+      function pConfig() {
+        const x = D.cfg,
+          falta = !x.ig
+        const bl = [
+          [
+            'Horarios',
+            'Lunes a sábado de 10:00 a 23:00. Domingo de 10:00 a 14:00 y de 18:00 a 23:00.',
+            '<p class="g">Los siete días, con hasta dos turnos cada uno. Es el editor de ahora.</p>',
+          ],
+          [
+            'Delivery',
+            `Prendido. Envío ${$p(x.costo)}, mínimo ${$p(x.minimo)}. Martes a domingo de 18:00 a 23:00.`,
+            `<div class="grid2"><label class="campo"><span>Costo de envío</span><input id="cc" class="c" data-c="costo" value="${x.costo}" inputmode="numeric"></label><label class="campo"><span>Monto mínimo</span><input id="cm" class="c" data-c="minimo" value="${x.minimo}" inputmode="numeric"></label></div><p class="g">También horario propio y zonas.</p>`,
+          ],
+          [
+            'Avisos de reserva nueva',
+            'Este celular los recibe. También llegan por email.',
+            `<p>${B('nada:Llegaría un aviso de prueba.', 'Probar')}</p>`,
+          ],
+          [
+            'Datos del local',
+            `Tu Comercio, Rivadavia 1500. ${falta ? 'Sin Instagram.' : 'Instagram: ' + esc(x.ig)}`,
+            `<label class="campo"><span>Instagram (opcional)</span><input id="ci" class="c" data-c="ig" value="${esc(x.ig)}"></label><p class="g">También logo, nombre, WhatsApp, dirección, TikTok y mostrar precios.</p>`,
+          ],
+          [
+            'Horario de venta de alcohol',
+            'Retiro hasta las 23:00. Delivery hasta las 21:00.',
+            '<p class="g">Desde y hasta, por separado para retiro y delivery.</p>',
+          ],
+          [
+            'Stock bajo',
+            `Avisar cuando queden ${x.umbral} o menos.`,
+            `<label class="campo"><span>Avisar cuando queden</span><input id="cu" class="c corto" data-c="umbral" value="${x.umbral}" inputmode="numeric"></label>`,
+          ],
+          [
+            'Datos del titular',
+            'Razón social, CUIT y domicilio cargados.',
+            '<p class="g">Los que la ley pide mostrar con delivery o pago online.</p>',
+          ],
+        ]
+        return `<div class="cab"><div><h1>Configuración</h1><p class="g">Se abre un bloque por vez y guarda solo lo suyo</p></div></div>${bl.map(([t, r, f], i) => `<section style="border-top:1px solid var(--linea);padding:16px 0"><div class="fila entre"><div class="crece"><h2>${t}</h2><p class="g">${r}</p></div>${U.bloque === i ? '' : B('bloque:' + i, 'Editar')}</div>${U.bloque === i ? `<div class="caja" style="margin-top:12px">${f}<div class="fila">${B('guardarCfg', 'Guardar', 'p')}${B('cerrarCfg', 'Cancelar')}</div></div>` : ''}</section>`).join('')}`
+      }
+
+      /* ─── Ventanas ─────────────────────────────────────────────────────── */
+      function ventana() {
+        if (!vent) return ''
+        const V = (t, c, a) =>
+          `<div class="velo" data-a="cerrarFuera"><div class="vent" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2 style="font-size:1.2rem">${t}</h2>${c}<div class="acciones">${a}</div></div></div>`
+        const v = vent,
+          r = v.n && D.reservas.find((x) => x.n === v.n)
+        if (v.tipo === 'paso')
+          return V(
+            `${v.t} la reserva de ${esc(r.c)}`,
+            `<p>Pasa a “${NOM({ ...r, e: v.e })}”. El cliente ya lo ve en su enlace de seguimiento; si querés, avisale también por WhatsApp:</p><p class="msj">${esc(mensaje(r, v.e))}</p>`,
+            B('cerrar', 'Volver') +
+              B('hacerPaso:sin', 'Sin avisar') +
+              B('hacerPaso:con', 'Avisar por WhatsApp', 'p')
+          )
+        if (v.tipo === 'cancelar') {
+          const M = [
+            ['stock', 'No hay stock'],
+            ['cliente', 'Lo pidió el cliente'],
+            ...(r.mod === 'delivery' ? [['delivery', 'No llegamos con el delivery']] : []),
+            ...(r.e === 'lista' && r.mod === 'retiro' ? [['retiro', 'No pasó a retirar']] : []),
+            ['otro', 'Otro'],
+          ]
+          return V(
+            `Cancelar la reserva de ${esc(r.c)}`,
+            `${r.pago === 'pagada' ? `<p class="aviso m">Pagó ${$p(total(r))} online. Cancelar no devuelve la plata: hacé el reembolso desde Mercado Pago.</p>` : ''}<p>¿Por qué se cancela?</p><div class="chips">${M.map(([k, t]) => `<button class="chip ${v.m === k ? 'aca' : ''}" data-a="motivo:${k}">${t}</button>`).join('')}</div>${v.m ? `<p class="msj">${esc(mensaje(r, 'cancelada', v.m))}</p>` : '<p class="g">El motivo solo completa el mensaje.</p>'}<p class="g ch">El stock vuelve solo.</p>`,
+            B('cerrar', 'Volver') +
+              B('hacerCancelar:sin', 'Cancelar sin avisar', 'mal', v.m ? '' : 'disabled') +
+              B('hacerCancelar:con', 'Cancelar y avisar', 'n', v.m ? '' : 'disabled')
+          )
+        }
+        if (v.tipo === 'pausar')
+          return V(
+            'Pausar la tienda',
+            '<p>Los clientes ven los productos, pero no pueden reservar. ¿Hasta cuándo?</p>',
+            B('cerrar', 'Volver') +
+              B('hacerPausa:x', 'Hasta que la active yo') +
+              B('hacerPausa:lunes', 'Hasta el lunes', 'p')
+          )
+        if (v.tipo === 'salir')
+          return V(
+            'Hay cambios sin guardar',
+            '<p>Si salís ahora, se pierden.</p>',
+            B('cerrar', 'Seguir editando', 'p') + B('salirIgual', 'Salir sin guardar', 'mal')
+          )
+        if (v.tipo === 'excel')
+          return V(
+            'Productos con Excel',
+            '<p>Bajá la planilla, cambiá precios o sumá productos, y subila. Antes de aplicar ves qué cambia. Lo que no toques queda igual.</p>',
+            B('cerrar', 'Cerrar') +
+              B('nada:Se abriría la revisión de cambios.', 'Subir planilla') +
+              B('nada:Bajaría la planilla.', 'Bajar planilla', 'p')
+          )
+        if (v.tipo === 'marca')
+          return V(
+            'Poner marca',
+            `<label class="campo"><span>Marca para ${pl(U.sel.length, 'producto', 'productos')}</span><input id="vm" class="c" data-v="x" value="${esc(v.x ?? '')}" placeholder="Vacío la quita"></label>`,
+            B('cerrar', 'Volver') + B('hacerMarca', 'Guardar', 'p')
+          )
+        if (v.tipo === 'cat')
+          return V(
+            'Nueva categoría',
+            `<label class="campo"><span>Nombre</span><input id="vc" class="c" data-v="x" value="${esc(v.x ?? '')}"></label><p>¿Es solo para mayores de 18?</p><div class="chips">${EDADES.map(([k, t]) => `<button class="chip ${v.edad === k ? 'aca' : ''}" data-a="catEdad:${k}">${t}</button>`).join('')}</div>`,
+            B('cerrar', 'Volver') + B('hacerCat', 'Crear', 'p', v.x && v.edad ? '' : 'disabled')
+          )
+        if (v.tipo === 'dest')
+          return V(
+            'Sumar a destacados',
+            `<ul style="max-height:46vh;overflow:auto">${D.productos
+              .filter((p) => !p.dest && p.activo && !p.eliminado)
+              .map(
+                (p) =>
+                  `<li class="item"><span class="crece">${esc(p.n)} <span class="g">${esc(p.d)}</span></span>${B('dest:' + p.id, 'Sumar')}</li>`
+              )
+              .join('')}</ul>`,
+            B('cerrar', 'Cerrar')
+          )
+        if (v.tipo === 'elimR')
+          return V(
+            `Eliminar la reserva ${pad(v.n)}`,
+            '<p>No se puede deshacer. Si solo querés sacarla de la vista, archivala.</p>',
+            B('cerrar', 'Volver', 'p') + B('hacerElimR', 'Eliminar', 'mal')
+          )
+        if (v.tipo === 'mas')
+          return V(
+            'Más secciones',
+            `<ul>${MENU.flatMap(([, l]) => l)
+              .filter(([ru]) => !['/', '/orders', '/stock', '/products'].includes(ru))
+              .map(([ru, t]) => `<li class="item">${A(ru, `<strong>${t}</strong>`)}</li>`)
+              .join('')}</ul>`,
+            B('cerrar', 'Cerrar')
+          )
+        return ''
+      }
+
+      /* ─── Acciones ─────────────────────────────────────────────────────── */
+      const R = (n) => D.reservas.find((r) => r.n === +n)
+      const mover = (r, e) => {
+        if (e === 'cancelada') r.antes = r.e
+        r.e = e
+        r.min = 0
+      }
+      const ACC = {
+        cerrar: () => {
+          vent = null
+        },
+        cerrarFuera: () => {
+          vent = null
+        },
+        nada: (t) => {
+          vent = null
+          toast = { t }
+          clearTimeout(tareaTimer)
+          tareaTimer = setTimeout(() => {
+            toast = null
+            pintar()
+          }, 4000)
+        },
+        mas: () => {
+          vent = { tipo: 'mas' }
+        },
+        excel: () => {
+          vent = { tipo: 'excel' }
+        },
+        deshacer: () => {
+          D = JSON.parse(toast.antes)
+          toast = null
+          U.form = null
+          U.sucio = false
+        },
+        paso: (n) => {
+          const r = R(n),
+            [e, t] = SIG(r)
+          if (e === 'cerrada')
+            return hacer(`${r.c}: ${NOM({ ...r, e }).toLowerCase()}`, () => mover(r, e))
+          vent = {
+            tipo: 'paso',
+            n: +n,
+            e,
+            t: {
+              preparar: 'Confirmar',
+              lista: r.mod === 'delivery' ? 'Marcar en camino' : 'Marcar lista',
+            }[e],
+          }
+        },
+        hacerPaso: (m) => {
+          const v = vent,
+            r = R(v.n)
+          vent = null
+          hacer(
+            `${r.c}: ${NOM({ ...r, e: v.e }).toLowerCase()}${m === 'con' ? '. Se abriría WhatsApp' : ''}`,
+            () => mover(r, v.e)
+          )
+        },
+        volver: (n) => {
+          const r = R(n),
+            e = VOLVER(r)
+          hacer(`${r.c}: volvió a “${NOM({ ...r, e })}”`, () => {
+            r.e = e
+            r.min = 0
+          })
+        },
+        cancelar: (n) => {
+          vent = { tipo: 'cancelar', n: +n }
+        },
+        motivo: (m) => {
+          vent.m = m
+        },
+        hacerCancelar: (m) => {
+          const r = R(vent.n)
+          vent = null
+          hacer(`Reserva de ${r.c} cancelada${m === 'con' ? '. Se abriría WhatsApp' : ''}`, () => {
+            mover(r, 'cancelada')
+            r.arch = false
+            if (r.pago === 'pagada') r.pago = 'revisar'
+          })
+        },
+        recordar: (n) => ACC.nada(`Se abriría WhatsApp con el recordatorio para ${R(n).c}.`),
+        revisado: (n) =>
+          hacer('Pago resuelto', () => {
+            R(n).pago = 'mano'
+          }),
+        archivar: (n) => {
+          const r = R(n)
+          hacer(r.arch ? 'Reserva desarchivada' : 'Reserva archivada', () => {
+            r.arch = !r.arch
+          })
+        },
+        eliminarR: (n) => {
+          vent = { tipo: 'elimR', n: +n }
+        },
+        hacerElimR: () => {
+          const n = vent.n
+          vent = null
+          hacer(
+            `Reserva ${pad(n)} eliminada`,
+            () => {
+              D.reservas = D.reservas.filter((r) => r.n !== n)
+            },
+            false
+          )
+          ir('/orders?ver=historial')
+        },
+        arrep: (c) => {
+          const a = D.arrep.find((x) => x.cod === c)
+          hacer(a.ok ? 'Volvió a pendiente' : 'Marcada como resuelta', () => {
+            a.ok = !a.ok
+          })
+        },
+        pausar: () => {
+          vent = { tipo: 'pausar' }
+        },
+        hacerPausa: (x) => {
+          vent = null
+          hacer('Tienda pausada', () => {
+            D.pausa = x
+          })
+        },
+        activar: () =>
+          hacer('La tienda volvió a tomar reservas', () => {
+            D.pausa = null
+          }),
+        delivery: () =>
+          hacer(D.delivery ? 'Delivery cortado por hoy' : 'Volvió el delivery', () => {
+            D.delivery = !D.delivery
+          }),
+        hay: (id) => {
+          const p = prod(id)
+          if (p.stock === 0) {
+            ir(con({ tarea: 'conteo' }, '/stock'))
+            U.buscaS = p.n
+            return ACC.nada(`Figura en 0. Escribí cuántas hay de ${p.n}.`)
+          }
+          hacer(p.no ? `${p.n}: hay` : `${p.n}: no hay. La tienda lo muestra agotado`, () => {
+            p.no = !p.no
+          })
+        },
+        vaciar: () => {
+          U.carga = {}
+          U.sucio = false
+        },
+        guardarStock: (t) => {
+          const l = Object.entries(U.carga).filter(([, v]) => v !== '')
+          const mal = t === 'mostrador' && l.find(([id, v]) => +v > prod(id).stock)
+          if (mal)
+            return ACC.nada(`De ${prod(mal[0]).n} hay ${prod(mal[0]).stock}: no se guardó nada.`)
+          U.carga = {}
+          U.sucio = false
+          hacer(
+            `${TAREAS[t][0]}: ${pl(l.length, 'producto guardado', 'productos guardados')}`,
+            () => {
+              for (const [id, v] of l) {
+                const p = prod(id),
+                  a = p.stock ?? 0
+                p.stock = t === 'conteo' ? +v : t === 'ingreso' ? a + +v : a - v
+                if (p.stock) p.no = false
+                D.movs.unshift({
+                  q: {
+                    ingreso: 'Llegó mercadería',
+                    mostrador: 'Vendido en mostrador',
+                    conteo: 'Conteo',
+                  }[t],
+                  p: +id,
+                  d: p.stock - a,
+                  min: 0,
+                })
+              }
+            }
+          )
+        },
+        sel: (id) => {
+          U.sel = U.sel.includes(+id) ? U.sel.filter((x) => x !== +id) : [...U.sel, +id]
+        },
+        selTodos: () => {
+          const l = [...document.querySelectorAll('[data-a^="sel:"]')].map(
+            (x) => +x.dataset.a.slice(4)
+          )
+          U.sel = l.every((x) => U.sel.includes(x))
+            ? U.sel.filter((x) => !l.includes(x))
+            : [...new Set([...U.sel, ...l])]
+        },
+        selNada: () => {
+          U.sel = []
+        },
+        pausarSel: () => {
+          const s = U.sel
+          U.sel = []
+          hacer(`${pl(s.length, 'producto pausado', 'productos pausados')}`, () =>
+            s.forEach((id) => {
+              prod(id).activo = false
+            })
+          )
+        },
+        marca: () => {
+          vent = { tipo: 'marca' }
+        },
+        hacerMarca: () => {
+          const x = (vent.x || '').trim(),
+            s = U.sel
+          vent = null
+          U.sel = []
+          hacer(
+            x ? `Marca “${x}” en ${pl(s.length, 'producto', 'productos')}` : 'Marca quitada',
+            () =>
+              s.forEach((id) => {
+                prod(id).marca = x
+              })
+          )
+        },
+        edPrecio: (id) => {
+          U.edita = +id
+          setTimeout(() => document.getElementById('ep')?.select())
+        },
+        activo: (id) => {
+          const p = prod(id)
+          if (!p.activo && !p.precio)
+            return ACC.nada(`${p.n} no tiene precio: ponele uno para publicarlo.`)
+          hacer(p.activo ? `${p.n}: pausado` : `${p.n}: ya se ve en la tienda`, () => {
+            p.activo = !p.activo
+          })
+        },
+        dest: (id) => {
+          const p = prod(id)
+          if (!p.dest && D.productos.filter((x) => x.dest).length >= 6)
+            return ACC.nada('Ya hay 6 destacados. Quitá uno primero.')
+          vent = null
+          hacer(p.dest ? `${p.n} salió de destacados` : `${p.n} está destacado`, () => {
+            p.dest = !p.dest
+          })
+        },
+        recuperar: (id) =>
+          hacer('Volvió, pausado', () =>
+            Object.assign(prod(id), { eliminado: false, activo: false })
+          ),
+        catSube: (i) =>
+          hacer('Orden cambiado', () => {
+            const c = D.categorias
+            ;[c[i - 1], c[i]] = [c[i], c[i - 1]]
+          }),
+        catBaja: (i) => ACC.catSube(+i + 1),
+        nuevaCat: () => {
+          vent = { tipo: 'cat' }
+        },
+        catEdad: (k) => {
+          vent.edad = k
+        },
+        hacerCat: () => {
+          const { x, edad } = vent
+          vent = null
+          hacer(`Categoría “${x}” creada`, () =>
+            D.categorias.push({ id: 'c' + Date.now(), n: x, edad })
+          )
+        },
+        fActivo: () => {
+          U.form.activo = !U.form.activo
+          U.sucio = true
+        },
+        fDest: () => {
+          U.form.dest = !U.form.dest
+          U.sucio = true
+        },
+        fHay: () => {
+          U.form.no = !U.form.no
+          U.sucio = true
+        },
+        foto: () => {
+          U.form.foto = true
+          U.sucio = true
+        },
+        descartar: () => {
+          U.form = null
+          U.sucio = false
+          U.error = null
+          if (path().endsWith('nuevo')) ir('/products')
+        },
+        duplicar: (id) => {
+          const p = prod(id)
+          ir('/products/nuevo')
+          U.form = null
+          U.copia = { ...p, dest: false, no: false }
+          U.sucio = true
+        },
+        eliminarP: (id) => {
+          const p = prod(id)
+          U.sucio = false
+          ir('/products')
+          hacer(`${p.n} pasó a Eliminados`, () =>
+            Object.assign(p, { eliminado: true, activo: false, dest: false })
+          )
+        },
+        guardarP: () => {
+          const x = U.form
+          U.error = !x.n.trim()
+            ? 'Falta el nombre'
+            : !x.cat
+              ? 'Falta la categoría'
+              : x.activo && !+x.precio
+                ? 'Ponele precio o guardalo pausado'
+                : null
+          if (U.error) return
+          const nuevo = x.id === 'nuevo',
+            d = { ...x, precio: +x.precio || null, stock: x.stock === '' ? null : +x.stock }
+          U.sucio = false
+          U.form = null
+          ir('/products')
+          hacer(nuevo ? `${d.n} creado` : `${d.n} guardado`, () =>
+            nuevo
+              ? D.productos.push({
+                  ...d,
+                  id: Math.max(...D.productos.map((p) => p.id)) + 1,
+                  eliminado: false,
+                })
+              : Object.assign(prod(x.id), { ...d, id: +x.id })
+          )
+        },
+        red: (r) => {
+          U.precio.red = +r
+        },
+        fuera: (id) => {
+          const f = U.precio.fuera
+          U.precio.fuera = f.includes(+id) ? f.filter((x) => x !== +id) : [...f, +id]
+        },
+        aplicarPrecios: () => {
+          const l = alcance().filter((p) => !U.precio.fuera.includes(p.id)),
+            q = qs().get('sel')
+              ? 'Elegidos'
+              : [qs().get('marca'), catN(qs().get('cat'))].filter(Boolean).join(' en ')
+          U.sel = []
+          U.precio.fuera = []
+          ir('/precios?ver=historial')
+          hacer(`Cambiaron ${pl(l.length, 'precio', 'precios')}`, () => {
+            const ant = l.map((p) => [p.id, p.precio, nuevoPrecio(p.precio)])
+            ant.forEach(([id, , n]) => {
+              prod(id).precio = n
+            })
+            D.cambios.unshift({
+              id: Date.now(),
+              q,
+              p: `+${U.precio.pct}%`,
+              cant: l.length,
+              min: 0,
+              ant,
+            })
+          })
+        },
+        desCambio: (id) => {
+          const c = D.cambios.find((x) => x.id === +id)
+          hacer('Los precios volvieron al valor anterior', () => {
+            c.ant?.forEach(([i, a, n]) => {
+              if (prod(i).precio === n) prod(i).precio = a
+            })
+            c.des = true
+          })
+        },
+        sumarDest: () => {
+          vent = { tipo: 'dest' }
+        },
+        banner: () =>
+          hacer(D.banner.on ? 'Banner apagado' : 'Banner prendido', () => {
+            D.banner.on = !D.banner.on
+          }),
+        video: (id) => {
+          const v = D.videos.find((x) => x.id === +id)
+          hacer(v.on ? 'Video apagado' : 'Video prendido', () => {
+            v.on = !v.on
+          })
+        },
+        vidSube: (i) =>
+          hacer('Orden cambiado', () => {
+            const c = D.videos
+            ;[c[i - 1], c[i]] = [c[i], c[i - 1]]
+          }),
+        bloque: (i) => {
+          if (U.sucio) return ACC.nada('Guardá o cancelá el bloque abierto antes de abrir otro.')
+          U.bloque = +i
+          U.cfg = { ...D.cfg }
+        },
+        cerrarCfg: () => {
+          U.bloque = null
+          U.sucio = false
+        },
+        guardarCfg: () => {
+          const c = U.cfg
+          U.bloque = null
+          U.sucio = false
+          hacer('Guardado', () => {
+            D.cfg = { ...c, umbral: +c.umbral || 3, costo: +c.costo || 0, minimo: +c.minimo || 0 }
+          })
+        },
+        salirIgual: () => {
+          const a = vent.a
+          U.error = null
+          U.form = null
+          U.carga = {}
+          ir(a, true)
+        },
+        celu: () => {
+          document.getElementById('app').innerHTML =
+            `<div class="cartel"><span>Vista de celular</span><button id="volver">Volver a escritorio</button></div><div class="celu"><iframe name="celu:${ruta}" title="Maqueta en un celular"></iframe></div>`
+          document.getElementById('volver').onclick = pintar
+          document.querySelector('iframe').srcdoc = FUENTE
+          return 'no'
+        },
+        reset: () => {
+          D = inicial()
+          U = { ...U, sel: [], carga: {}, form: null, sucio: false, bloque: null }
+          ir('/', true)
+        },
+      }
+
+      /* ─── Pintar y escuchar ────────────────────────────────────────────── */
+      function pagina() {
+        const [, a, b] = path().split('/')
+        if (a === 'orders') return b ? pReserva(b) : pReservas()
+        if (a === 'products') return b ? pProducto(b) : pProductos()
+        if (a === 'customers') return b ? pCliente(b) : pClientes()
+        return (
+          {
+            stock: pStock,
+            precios: pPrecios,
+            vidriera: pVidriera,
+            reportes: pReportes,
+            settings: pConfig,
+          }[a] ?? pInicio
+        )()
+      }
+      function pintar() {
+        const f = document.activeElement,
+          id = f?.id,
+          ini = f?.selectionStart,
+          fin = f?.selectionEnd
+        if (!path().startsWith('/orders/')) U.desde = ruta
+        const n = cuentan(),
+          [no, t] = estadoTienda()
+        const num = (r) => (r === '/orders' && n ? `<span class="num">${n}</span>` : '')
+        document.getElementById('app').innerHTML = `${
+          EN_CELU
+            ? ''
+            : `<div class="cartel"><span>Maqueta aprobada, con datos inventados</span><span class="fila"><button data-a="celu">Ver en celular</button><button data-a="reset">Empezar de nuevo</button></span></div>`
+        }
+    <div class="marco"><aside class="menu"><div class="local">Tu Comercio</div><nav class="col">${MENU.map(([g, l]) => `<div><p class="grupo">${g}</p>${l.map(([r, x]) => A(r, x + num(r), aca(r) ? 'aca' : '')).join('')}</div>`).join('')}</nav><p class="pie ch"><span class="punto ${no}"></span>${t}</p></aside>
+    <main><div class="ancho">${pagina()}</div></main></div>
+    <nav class="barra">${[
+      ['/', 'Inicio'],
+      ['/orders', 'Reservas'],
+      ['/stock', 'Stock'],
+      ['/products', 'Productos'],
+    ]
+      .map(([r, x]) => A(r, x + num(r), aca(r) ? 'aca' : ''))
+      .join(
+        ''
+      )}<button data-a="mas" class="${['/precios', '/vidriera', '/customers', '/reportes', '/settings'].some(aca) ? 'aca' : ''}">Más</button></nav>
+    ${ventana()}${toast ? `<div class="toast" role="status"><span>${esc(toast.t)}</span>${toast.antes ? '<button data-a="deshacer">Deshacer</button>' : ''}</div>` : ''}`
+        if (id) {
+          const e = document.getElementById(id)
+          if (e) {
+            e.focus()
+            try {
+              e.setSelectionRange(ini, fin)
+            } catch {}
+          }
+        } else if (vent) document.querySelector('.vent .b')?.focus({ preventScroll: true })
+      }
+      document.addEventListener('click', (ev) => {
+        const a = ev.target.closest('a[href^="#"]')
+        if (a) {
+          ev.preventDefault()
+          return ir(a.getAttribute('href').slice(1))
+        }
+        const b = ev.target.closest('[data-a]')
+        if (!b || b.disabled) return
+        const [k, ...x] = b.dataset.a.split(':')
+        if (k === 'cerrarFuera' && ev.target !== b) return
+        if (ACC[k](x.join(':')) !== 'no') pintar()
+      })
+      document.addEventListener('input', (ev) => {
+        const e = ev.target,
+          d = e.dataset
+        if (d.i) U[d.i] = e.value
+        else if (d.k) {
+          U.carga[d.k] = e.value.replace(/\D/g, '').slice(0, 5)
+          U.sucio = Object.values(U.carga).some((v) => v !== '')
+        } else if (d.f) {
+          U.form[d.f] = ['precio', 'stock'].includes(d.f) ? e.value.replace(/\D/g, '') : e.value
+          U.sucio = true
+          U.error = null
+        } else if (d.p) U.precio[d.p] = e.value.replace(/[^\d.,]/g, '').slice(0, 5)
+        else if (d.v) vent[d.v] = e.value
+        else if (d.ban) D.banner.t = e.value
+        else if (d.c) {
+          U.cfg[d.c] = e.value
+          U.sucio = true
+          return
+        } else if (d.q) return ir(con({ [d.q]: e.value }))
+        else if (d.edad)
+          return hacer('Categoría actualizada', () => {
+            D.categorias.find((c) => c.id === d.edad).edad = e.value || null
+          })
+        else return
+        pintar()
+      })
+      document.addEventListener('submit', (ev) => {
+        ev.preventDefault()
+        const [k, id] = (ev.target.dataset.s || '').split(':')
+        if (k !== 'precio') return
+        const v = +ev.target.querySelector('input').value.replace(/\D/g, ''),
+          p = prod(id)
+        U.edita = null
+        if (v && v !== p.precio)
+          hacer(`${p.n}: ${$p(v)}`, () => {
+            p.precio = v
+          })
+        else pintar()
+      })
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && (vent || U.edita)) {
+          vent = null
+          U.edita = null
+          pintar()
+        }
+      })
+      window.addEventListener('popstate', () => {
+        ruta = location.hash.slice(1) || '/'
+        vent = null
+        U.form = null
+        U.sucio = false
+        pintar()
+      })
+      if (EN_CELU) ruta = window.name.slice(5)
+      else ruta = location.hash.length > 1 ? location.hash.slice(1) : '/orders'
+      pintar()
+    </script>
+  </body>
+</html>
