@@ -12,10 +12,25 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ah�
 
 ## Próximo paso
 
-1. **Que el usuario mire Inicio, Clientes y Reportes** (y, si quiere, lo de los pasos 4 y 5): puede pedir cambios. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
-2. Nada de push de la rama hasta que lo pida.
-3. **Publicar la tienda con el corte (P4), aparte y con su propio OK.** Hasta entonces, no usar el corte en la base publicada: la tienda de hoy seguiría ofreciendo delivery y recién lo rechazaría al enviar.
-4. Con el 6 termina "Orden de construcción": lo que sigue (revisión final, reemplazo de `admin/`) lo decide el usuario.
+El usuario pidió el 30/12/2026, para un chat nuevo: **publicar la tienda y reemplazar el admin viejo por la v2** (Opus, alto: es un despliegue). En este orden, un paso por vez, y parando después de cada push para que lo pruebe.
+
+**1. Publicar la tienda, con el corte de delivery.**
+
+- La migración ya está aplicada: solo falta el código. `master` no avanzó desde que salió la rama (al 30/12/2026): `admin-v2` entra con un merge directo.
+- Subir `master` con la rama adentro publica la tienda. `admin/` no cambió, así que el panel publicado sigue siendo el viejo; `admin-v2/` viaja como código, pero nadie la compila. Subir `master`, no la rama: la rama puede crear vistas previas.
+- Antes: `npm test`, lint, `npm run build` y `git diff --stat origin/master -- client shared admin`. Cambian `package.json` y `package-lock.json` (workspace nuevo): mirar que Cloudflare Pages y Vercel compilen bien.
+- Lo prueba el usuario: cortar el delivery desde la v2 local (la base es la misma), ver que la tienda publicada diga cuándo vuelve y deje solo retiro, y reponerlo.
+
+**2. Que el usuario mire la v2 con su sesión**, en la computadora y en un celular, antes de reemplazar: Stock, Productos, Precios, Vidriera, Inicio, Clientes y Reportes se probaron casi todo con datos inventados. Falta también subir una miniatura de verdad. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
+
+**3. Reemplazar `admin/`.** Propuesta, **sin confirmar con el usuario**: dejar la v2 en la carpeta `admin/` y sacar la vieja, que queda en el historial con una etiqueta (`admin-v1`).
+
+- Así no se toca nada en Cloudflare ni en Vercel (`build:admin`, `admin/dist` y los watch paths siguen igual), y la **dirección es la misma**: los avisos activados en cada dispositivo y las sesiones siguen andando. La otra opción, apuntar el proyecto a `admin-v2/dist`, deja dos paneles para mantener.
+- Para volver atrás: en Cloudflare, "Rollback" al despliegue anterior; en el repo, un revert. Las migraciones no rompen el admin viejo.
+- Al mover la carpeta: `workspaces` y scripts de `package.json`, nombre del paquete (`antojos-express-admin`), `package-lock.json`, `vitest.config.ts`, puerto 5174, `.claude/launch.json`, el comentario de `public/_headers` y `admin/.env.local` (está ignorado por git: moverlo sin leerlo).
+- `pruebas-sql/precios.test.ts` y `planilla.test.ts` importan de `admin/src/lib`: confirmar que las funciones siguen ahí.
+- Probar las direcciones viejas de "Trampas", el aviso de reserva nueva con la app instalada (cambió el `manifest.webmanifest`) y el ingreso.
+- Documentos: `CLAUDE.md` (estructura, rutas, comandos, los patrones del admin viejo y las reglas que dicen `admin-v2/`), `docs/MANUAL-DUENO.md` (se rehace) y `docs/INSTALACION.md` (dice "Dashboard → Activar").
 
 **Falla 23** (los precios cambiados de a uno no quedan en el historial): el usuario la dejó afuera del paso 6. Lleva SQL.
 
@@ -126,6 +141,7 @@ Se busca algo intuitivo para el dueño y genérico dentro del rubro (comercios d
 | 30/12/2026 | SQL del paso 4 aprobado, con deshacer una carga de stock. Lo aplicó el usuario; el commit es local                             |
 | 30/12/2026 | **No publicar nada de la v2 sin que lo pida.** Prevalece sobre cualquier permiso general de commit y push                      |
 | 30/12/2026 | SQL del corte de delivery aprobado y aplicado por el usuario. La falla 23 queda afuera del paso 6                              |
+| 30/12/2026 | Publicar la tienda con el corte y reemplazar `admin/` por la v2, en un chat nuevo                                              |
 
 ### Propuesta aprobada el 30/12/2026 ("Aprobar todo")
 
