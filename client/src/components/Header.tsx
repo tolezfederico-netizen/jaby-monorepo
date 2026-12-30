@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { ProductType } from '@jaby/shared'
 import { formatPrice, searchProducts, toWhatsAppNumber } from '@jaby/shared'
 import { useAppStatus } from '../hooks/useAppStatus'
@@ -49,6 +49,8 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
   const storeName = storeConfig?.store_name ?? ''
   const openStatus = useOpenStatus()
   const isHome = useIsHome()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   useEffect(() => {
     let frameId: number | null = null
@@ -104,9 +106,8 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
     return () => document.removeEventListener('mousedown', handleDocumentClick)
   }, [])
 
-  const matchingProducts = debouncedSearch.trim()
-    ? searchProducts(products, debouncedSearch).slice(0, 8)
-    : []
+  const matches = debouncedSearch.trim() ? searchProducts(products, debouncedSearch) : []
+  const matchingProducts = matches.slice(0, 8)
   const showSearchResults = isSearchFocused && search.trim().length > 0
 
   const scrollToProduct = (productId: string) => {
@@ -121,6 +122,20 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
       onProductSelect ? 50 : 0
     )
     setIsSearchFocused(false)
+  }
+
+  // Todos los resultados, en el catálogo y con un enlace que se puede compartir
+  const showAllResults = () => {
+    const query = search.trim()
+    if (!query) return
+    navigate(
+      { pathname: CATALOG_PATH, search: `?buscar=${encodeURIComponent(query)}` },
+      // Buscar de nuevo no suma pasos a "Volver"
+      { replace: searchParams.has('buscar') }
+    )
+    setIsSearchFocused(false)
+    searchRef.current?.querySelector('input')?.blur()
+    window.scrollTo({ top: 0 })
   }
 
   const shareCatalog = () => {
@@ -190,6 +205,11 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               onFocus={() => setIsSearchFocused(true)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') showAllResults()
+                if (event.key === 'Escape') setIsSearchFocused(false)
+              }}
+              enterKeyHint="search"
               placeholder="Buscar producto..."
               className={styles.searchInput}
               aria-label="Buscar producto"
@@ -198,6 +218,13 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
 
           {showSearchResults && (
             <div className={styles.searchResults} role="listbox">
+              {matches.length > 0 && (
+                <button type="button" className={styles.allResults} onClick={showAllResults}>
+                  {matches.length === 1
+                    ? 'Ver el resultado en el catálogo'
+                    : `Ver los ${matches.length} resultados`}
+                </button>
+              )}
               {matchingProducts.length > 0 ? (
                 matchingProducts.map((product) => (
                   <button

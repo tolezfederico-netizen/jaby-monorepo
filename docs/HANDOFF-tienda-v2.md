@@ -8,15 +8,17 @@
 
 ## Estado en una línea (30/12/2026)
 
-**Etapa 1 hecha** y aprobada por el usuario, con commit local en `tienda-v2` sin pushear.
+Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Nada pusheado.
 
 ## Próximo paso
 
-Etapa 2. Sonnet, esfuerzo medio.
+Etapa 3, en un chat nuevo. Sonnet, esfuerzo medio.
 
 Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
 
 En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
+
+De la etapa 2: `?buscar=`, `?orden=` y `?marca=` en el catálogo; orden y marca aparecen con 9 productos o dos marcas; variantes = mismo nombre; la lógica está en `client/src/lib/catalog.ts` y los datos de la ficha en `getStoreFacts`. Los destacados siguen en carrusel (van con las portadas, etapa 4).
 
 ## Pedido
 

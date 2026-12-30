@@ -1822,3 +1822,106 @@
     bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Ordenar y filtrar */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toolsCount {
+  margin-right: auto;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.toolsSelect {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-card);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.3);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* En el celular, dos por fila y la foto arriba */
+@media (max-width: 767px) {
+  .productsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .productsGrid .productCard {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .productsGrid .productImageWrapper {
+    width: 100%;
+    height: 8rem;
+    border-radius: 0;
+    background: #f4f3f7;
+  }
+
+  .productsGrid .productImage {
+    padding: 0.4rem;
+    border-radius: 0;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .productsGrid .productInfo {
+    padding: 0.625rem;
+  }
+
+  /* Sin foto, el nombre no queda debajo del corazón */
+  .productsGrid .productCard:not(:has(.productImageWrapper)) .productInfo {
+    padding-top: 2.75rem;
+  }
+
+  /* Compartir queda en la ficha */
+  .productsGrid .shareProductButton {
+    display: none;
+  }
+
+  .productsGrid .productActions {
+    margin-left: auto;
+  }
+
+  .productsGrid .addButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .productsGrid .addButtonLabelMobile {
+    display: none;
+  }
+
+  .productsGrid .addButtonLabelDesktop {
+    display: inline;
+  }
+}
+
+/* En el celular, la cuenta arriba y los dos selectores en un renglón */
+@media (max-width: 767px) {
+  .toolsCount {
+    flex-basis: 100%;
+  }
+
+  .toolsSelect {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

@@ -23,9 +23,11 @@
 }
 
 .closeButton {
-  position: absolute;
+  position: sticky;
   top: 0.75rem;
-  right: 0.75rem;
+  z-index: 2;
+  float: right;
+  margin: 0.75rem 0.75rem -3.5rem 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -94,7 +96,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 0.5rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
 }
 
 .price {
@@ -132,4 +139,125 @@
 /* El foco entra a la ficha al abrirla: el marco no hace falta, sí en sus botones */
 .sheet:focus {
   outline: none;
+}
+
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.variantsTitle {
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.variant {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.875rem;
+  color: inherit;
+  border: 1px solid rgba(var(--color-primary-rgb), 0.35);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.variantActive {
+  color: var(--color-button-text);
+  background: var(--color-primary);
+  border-color: transparent;
+}
+
+.facts {
+  margin: 0 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.fact {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact dt {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.fact dd {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.related {
+  padding: 1rem 1.25rem;
+}
+
+.related h3 {
+  margin-bottom: 0.625rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.related ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  list-style: none;
+}
+
+.related li {
+  display: flex;
+}
+
+.relatedCard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  color: inherit;
+  background: var(--color-bg);
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.relatedCard img {
+  width: 100%;
+  height: 6rem;
+  padding: 0.4rem;
+  object-fit: contain;
+  background: #f4f3f7;
+}
+
+.relatedName,
+.relatedDescription,
+.relatedPrice {
+  padding: 0 0.625rem;
+}
+
+.relatedName {
+  padding-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.relatedDescription {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.relatedPrice {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.relatedCard > :last-child {
+  padding-bottom: 0.5rem;
 }

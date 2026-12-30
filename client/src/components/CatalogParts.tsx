@@ -8,6 +8,8 @@ import { useProductStatus } from '../hooks/useProductStatus'
 import { useProductSheet, useSheetLink } from '../hooks/useProductSheet'
 import type { useProductActions } from '../hooks/useProductActions'
 import { useCart } from '../context/CartContext'
+import { getStoreFacts } from '../home/storeTexts'
+import { getRelated, getVariants } from '../lib/catalog'
 import CoverageZonesModal from './CoverageZonesModal'
 import ProductCardSkeleton from './ProductCardSkeleton'
 import ProductSheet from './ProductSheet'
@@ -17,6 +19,7 @@ import { lanzarAlCarrito } from './animations/lanzarAlCarrito'
 import type { ProductType, WeeklyScheduleType } from '@jaby/shared'
 import {
   formatPrice,
+  getArgentinaNow,
   getDistanceSale,
   getLastUnitsLabel,
   getMaxQuantity,
@@ -700,6 +703,9 @@ export function OpenProductSheet({
       lastUnits={
         product?.is_active && config ? getLastUnitsLabel(product, config.low_stock_threshold) : null
       }
+      variants={product ? getVariants(product, allProducts ?? []) : []}
+      related={product ? getRelated(product, allProducts ?? []) : []}
+      facts={config ? getStoreFacts(config, getArgentinaNow()) : []}
       onClose={closeSheet}
     >
       {product && (

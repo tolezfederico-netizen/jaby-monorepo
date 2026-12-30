@@ -4,7 +4,6 @@ Las tareas en orden, con modelo y esfuerzo, están en [docs/PLAN-renovacion.md](
 
 ## Funcionalidad
 
-- [ ] Página de detalle de producto (también resuelve variantes con nombre base idéntico, ej. sabores de Doritos).
 
 ## Técnico
 

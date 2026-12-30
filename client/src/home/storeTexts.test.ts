@@ -7,6 +7,7 @@ import {
   getQuestions,
   getReturnSteps,
   getReturnText,
+  getStoreFacts,
   getSampleProducts,
   getStoreOffer,
   getTodayDelivery,
@@ -142,5 +143,31 @@ describe('delivery de hoy', () => {
   it('un corte vencido, o solo del turno de anoche, no cuenta', () => {
     expect(cutUntil('2026-12-30T03:00:00+00:00')).toBe('18 a 23 hs')
     expect(cutUntil('2026-12-30T16:00:00-03:00')).toBe('18 a 23 hs')
+  })
+})
+
+describe('getStoreFacts', () => {
+  const config = {
+    ...withDelivery,
+    address: 'Calle 123',
+    delivery_cost: 500,
+    delivery_minimum_order: 5000,
+    is_app_active: false,
+  } as StoreConfigType
+  const text = (value: StoreConfigType) =>
+    getStoreFacts(value, 0)
+      .flatMap((fact) => [fact.title, fact.text])
+      .join('\n')
+
+  it('dice el envío y el mínimo', () => {
+    expect(text(config)).toMatch(/Retiro o delivery\nCalle 123 · envío .*500 · mínimo .*5\.000/)
+  })
+
+  it('con los precios ocultos, ningún importe', () => {
+    expect(text({ ...config, show_prices: false })).not.toContain('$')
+  })
+
+  it('sin delivery no lo nombra, y en pausa no dice horario', () => {
+    expect(text({ ...config, delivery_enabled: false })).not.toMatch(/delivery|env[ií]o|Horario/i)
   })
 })

@@ -28,13 +28,16 @@ import {
 } from '../components/CatalogParts'
 import { MacetaCorazon, PerroOlfateando } from '../components/animations/Esperas'
 import { IS_CLASSIC } from '../lib/storefront'
-import { getMaxQuantity } from '@jaby/shared'
+import { getMaxQuantity, searchProducts } from '@jaby/shared'
+import { getBrands, isSortOrder, sortProducts } from '../lib/catalog'
 import styles from './CatalogPage.module.css'
 
 // Filtro de favoritos en la dirección (?categoria=favoritos)
 const FAVORITES_FILTER = 'favoritos'
 // Productos que se muestran de entrada y en cada "Ver más"
 const PAGE_SIZE = 24
+// Con más productos que estos, o dos marcas, se ofrece ordenar y filtrar
+const TOOLS_FROM = 9
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -62,10 +65,21 @@ function CatalogPage() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedCategory = searchParams.get('categoria')
-  const [search, setSearch] = useState('')
-  // Cuántos se muestran, por filtro: al cambiar de categoría se vuelve a la primera tanda
-  const [visible, setVisible] = useState({ category: selectedCategory, count: PAGE_SIZE })
-  const visibleCount = visible.category === selectedCategory ? visible.count : PAGE_SIZE
+  // ?buscar= (lo que se buscó), ?orden= y ?marca=
+  const query = searchParams.get('buscar')?.trim() ?? ''
+  const orderParam = searchParams.get('orden')
+  const brandParam = searchParams.get('marca')
+  const filterKey = [selectedCategory, query, orderParam, brandParam].join('|')
+  const [search, setSearch] = useState(query)
+  // El buscador sigue a la dirección (volver atrás, enlace directo)
+  const [searchedQuery, setSearchedQuery] = useState(query)
+  if (query !== searchedQuery) {
+    setSearchedQuery(query)
+    setSearch(query)
+  }
+  // Cuántos se muestran, por filtro: al cambiar se vuelve a la primera tanda
+  const [visible, setVisible] = useState({ key: filterKey, count: PAGE_SIZE })
+  const visibleCount = visible.key === filterKey ? visible.count : PAGE_SIZE
   const categoryScrollRef = useRef<HTMLDivElement>(null)
   const catalogSectionRef = useRef<HTMLElement>(null)
 
@@ -77,8 +91,11 @@ function CatalogPage() {
 
   // En desktop la barra de categorias queda arriba: al elegir una, llevar al inicio del catalogo
   const selectCategory = (value: string | null) => {
-    setSearchParams(value ? { categoria: value } : {})
-    setVisible({ category: value, count: PAGE_SIZE })
+    // El orden se mantiene; la marca y la búsqueda son de lo que se estaba viendo
+    setSearchParams({
+      ...(value ? { categoria: value } : {}),
+      ...(orderParam ? { orden: orderParam } : {}),
+    })
     if (!window.matchMedia('(min-width: 768px)').matches) return
 
     window.setTimeout(() => {
@@ -93,10 +110,29 @@ function CatalogPage() {
 
   // El producto elegido en el buscador tiene que estar en la tanda visible de "Todos"
   const handleProductSelect = (productId: string) => {
-    if (selectedCategory) setSearchParams({})
+    if (filterKey !== '|||') setSearchParams({})
     const index = (allProducts ?? []).findIndex((product) => product.id === productId)
     const count = Math.max(PAGE_SIZE, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE)
-    setVisible({ category: null, count })
+    setVisible({ key: '|||', count })
+  }
+
+  const setFilter = (name: 'orden' | 'marca', value: string) => {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setSearchParams(next, { replace: true })
+  }
+
+  const clearSearch = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('buscar')
+    setSearchParams(next, { replace: true })
+    setSearch('')
+  }
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    if (!value && query) clearSearch()
   }
 
   const scrollCategories = (direction: 'left' | 'right') => {
@@ -108,13 +144,25 @@ function CatalogPage() {
     }
   }
 
-  const products = allProducts?.filter((product) =>
-    selectedCategory === FAVORITES_FILTER
-      ? favoriteIds.includes(product.id)
-      : selectedCategory === null || product.category_id === selectedCategory
+  // La búsqueda es en todo el catálogo
+  const listed = query
+    ? searchProducts(allProducts ?? [], query)
+    : (allProducts ?? []).filter((product) =>
+        selectedCategory === FAVORITES_FILTER
+          ? favoriteIds.includes(product.id)
+          : selectedCategory === null || product.category_id === selectedCategory
+      )
+  const brands = getBrands(listed)
+  const brand = brandParam && brands.includes(brandParam) ? brandParam : null
+  const order =
+    isSortOrder(orderParam) && (showPrices || orderParam === 'novedades') ? orderParam : null
+  const products = sortProducts(
+    brand ? listed.filter((product) => product.brand === brand) : listed,
+    order
   )
-  const shownProducts = products?.slice(0, visibleCount)
-  const remainingCount = (products?.length ?? 0) - visibleCount
+  const showTools = listed.length >= TOOLS_FROM || brands.length > 1
+  const shownProducts = products.slice(0, visibleCount)
+  const remainingCount = products.length - visibleCount
   const availableFavoriteProducts = (allProducts ?? []).filter(
     (product) =>
       favoriteIds.includes(product.id) &&
@@ -152,7 +200,7 @@ function CatalogPage() {
       <Header
         products={allProducts ?? []}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         onProductSelect={handleProductSelect}
       />
       <div className={styles.page}>
@@ -162,7 +210,7 @@ function CatalogPage() {
         {/* Aviso de cierre */}
         {!canOrder && <ClosedNotice reopensAt={reopensAt} />}
 
-        {IS_CLASSIC && (
+        {IS_CLASSIC && !query && (
           <>
             <FeaturedProducts {...productActions} />
             <StoreInfoBanner />
@@ -182,13 +230,13 @@ function CatalogPage() {
             </button>
             <div className={styles.categoryFilters} ref={categoryScrollRef}>
               <button
-                className={`${styles.categoryBtn} ${selectedCategory === null ? styles.categoryBtnActive : ''}`}
+                className={`${styles.categoryBtn} ${selectedCategory === null && !query ? styles.categoryBtnActive : ''}`}
                 onClick={() => selectCategory(null)}
               >
                 Todos
               </button>
               <button
-                className={`${styles.categoryBtn} ${selectedCategory === FAVORITES_FILTER ? styles.categoryBtnActive : ''}`}
+                className={`${styles.categoryBtn} ${selectedCategory === FAVORITES_FILTER && !query ? styles.categoryBtnActive : ''}`}
                 onClick={() => selectCategory(FAVORITES_FILTER)}
               >
                 <span aria-hidden="true">♥</span> Favoritos
@@ -200,7 +248,7 @@ function CatalogPage() {
                 : categories?.map((cat) => (
                     <button
                       key={cat.id}
-                      className={`${styles.categoryBtn} ${selectedCategory === cat.id ? styles.categoryBtnActive : ''}`}
+                      className={`${styles.categoryBtn} ${selectedCategory === cat.id && !query ? styles.categoryBtnActive : ''}`}
                       onClick={() => selectCategory(cat.id)}
                     >
                       {cat.name}
@@ -221,7 +269,14 @@ function CatalogPage() {
 
         {/* Catálogo */}
         <section className={styles.section} ref={catalogSectionRef}>
-          {selectedCategory === FAVORITES_FILTER ? (
+          {query ? (
+            <div className={styles.sectionHeadingRow}>
+              <h2 className={styles.sectionTitle}>Resultados para “{query}”</h2>
+              <button type="button" className={styles.addAllFavoritesButton} onClick={clearSearch}>
+                Quitar búsqueda
+              </button>
+            </div>
+          ) : selectedCategory === FAVORITES_FILTER ? (
             <div className={styles.sectionHeadingRow}>
               <h2 className={styles.sectionTitle}>Favoritos</h2>
               {availableFavoriteProducts.length > 0 && (
@@ -239,10 +294,48 @@ function CatalogPage() {
               {categories.find((c) => c.id === selectedCategory)?.name}
             </h2>
           ) : null}
+          {!productsLoading && showTools && (
+            <div className={styles.tools}>
+              <span className={styles.toolsCount} role="status">
+                {products.length} {products.length === 1 ? 'producto' : 'productos'}
+              </span>
+              <select
+                className={styles.toolsSelect}
+                value={order ?? ''}
+                onChange={(event) => setFilter('orden', event.target.value)}
+                aria-label="Ordenar"
+              >
+                <option value="">Ordenar</option>
+                {showPrices && <option value="precio">Menor precio</option>}
+                {showPrices && <option value="precio-desc">Mayor precio</option>}
+                <option value="novedades">Novedades</option>
+              </select>
+              {brands.length > 1 && (
+                <select
+                  className={styles.toolsSelect}
+                  value={brand ?? ''}
+                  onChange={(event) => setFilter('marca', event.target.value)}
+                  aria-label="Filtrar por marca"
+                >
+                  <option value="">Marcas</option>
+                  {brands.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
           {productsLoading ? (
             <ProductSkeletonGrid />
-          ) : !shownProducts?.length ? (
-            selectedCategory === FAVORITES_FILTER ? (
+          ) : !shownProducts.length ? (
+            query ? (
+              <PerroOlfateando
+                title="No encontramos ese producto"
+                text="Probá con otra palabra o mirá las categorías."
+              />
+            ) : selectedCategory === FAVORITES_FILTER ? (
               <MacetaCorazon
                 title="Todavía no tenés favoritos"
                 text="Tocá el corazón en un producto para guardarlo acá."
@@ -276,9 +369,7 @@ function CatalogPage() {
                 <button
                   type="button"
                   className={styles.loadMoreButton}
-                  onClick={() =>
-                    setVisible({ category: selectedCategory, count: visibleCount + PAGE_SIZE })
-                  }
+                  onClick={() => setVisible({ key: filterKey, count: visibleCount + PAGE_SIZE })}
                 >
                   Ver más productos ({remainingCount})
                 </button>

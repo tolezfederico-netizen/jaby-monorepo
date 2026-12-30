@@ -1,5 +1,6 @@
 import {
   getDeliveryCut,
+  formatPrice,
   getDistanceSale,
   getStatusLabel,
   getTodayHours,
@@ -45,6 +46,37 @@ export function getTodayDelivery(config: StoreConfigType, now: number): string {
 export function getPayMoments({ hasDelivery, paysOnline }: StoreOffer): string {
   if (!paysOnline) return hasDelivery ? 'al retirar o al recibir' : 'al retirar'
   return hasDelivery ? 'al retirar, al recibir u online' : 'al retirar u online'
+}
+
+export interface StoreFact {
+  title: string
+  text: string
+}
+
+/** Entrega, pago y horario, para la ficha de un producto. */
+export function getStoreFacts(config: StoreConfigType, now: number): StoreFact[] {
+  const offer = getStoreOffer(config)
+  const { delivery_cost: cost, delivery_minimum_order: minimum, show_prices } = config
+  const delivery = [
+    // Con los precios ocultos no se dice ningún importe
+    offer.hasDelivery && show_prices && `envío ${cost > 0 ? formatPrice(cost) : 'sin cargo'}`,
+    offer.hasDelivery && show_prices && minimum > 0 && `mínimo ${formatPrice(minimum)}`,
+  ]
+  return [
+    {
+      title: offer.hasDelivery ? 'Retiro o delivery' : 'Retiro en el local',
+      text: [config.address, ...delivery].filter(Boolean).join(' · '),
+    },
+    { title: `Pagás ${getPayMoments(offer)}`, text: 'Reservar no te obliga a pagar' },
+    ...(config.is_app_active
+      ? [
+          {
+            title: 'Horario del local',
+            text: `Hoy ${getTodayHours(config.business_schedule, now)}`,
+          },
+        ]
+      : []),
+  ].filter((fact) => fact.text)
 }
 
 export function getHeroText(offer: StoreOffer): string {
