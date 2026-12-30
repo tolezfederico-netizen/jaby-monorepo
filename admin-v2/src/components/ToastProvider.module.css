@@ -1,14 +1,39 @@
 .toast {
   position: fixed;
+  right: 0;
   bottom: calc(1.5rem + var(--bottom-bar));
-  left: 50%;
+  left: 0;
   z-index: 1100;
-  max-width: calc(100vw - 2rem);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: min(34rem, calc(100vw - 2rem));
+  margin: 0 auto;
   padding: 0.75rem 1.125rem;
   border-radius: var(--radius-md);
   background: var(--color-brand-dark);
   color: #fff;
   font-size: 0.875rem;
   font-weight: 600;
-  transform: translateX(-50%);
+}
+
+.action {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  margin: -0.5rem -0.75rem -0.5rem 0;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }

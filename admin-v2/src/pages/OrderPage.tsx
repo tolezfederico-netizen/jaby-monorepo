@@ -9,6 +9,7 @@ import ResolvePaymentButton from '../components/ResolvePaymentButton'
 import { useNeedsDocument } from '../hooks/useNeedsDocument'
 import { useNow } from '../hooks/useNow'
 import { useOrderDialog } from '../hooks/useOrderDialog'
+import { useOrderUndo } from '../hooks/useOrderUndo'
 import {
   useArchiveOrder,
   useDeleteOrder,
@@ -102,7 +103,7 @@ function OrderPage() {
 
 function OrderDetail({ order, onDeleted }: { order: OrderWithItemsType; onDeleted: () => void }) {
   const now = useNow()
-  const { ask, dialog } = useOrderDialog()
+  const { ask, isClosing, dialog } = useOrderDialog()
   const document = useNeedsDocument()
   const { data: products = [] } = useAllProducts()
   const reviewsQuery = usePaymentReviews()
@@ -145,8 +146,9 @@ function OrderDetail({ order, onDeleted }: { order: OrderWithItemsType; onDelete
               type="button"
               className={`${buttons.button} ${buttons.primary}`}
               onClick={() => ask(order, nextStep.status)}
+              disabled={isClosing(order.id)}
             >
-              {nextStep.label}
+              {isClosing(order.id) ? 'Guardando...' : nextStep.label}
             </button>
           )}
         </div>
@@ -353,12 +355,14 @@ function OrderActions({ order, onCancel, onDeleted }: OrderActionsProps) {
   const showToast = useToast()
   const archive = useArchiveOrder()
   const remove = useDeleteOrder()
+  const { getPrevious, undo, isUndoing } = useOrderUndo()
   const [isConfirming, setIsConfirming] = useState(false)
   const hasPayment = useHasPayment(order.id, canDelete(order.status))
 
   const isOpen = canCancel(order.status)
   const isClosed = !isOpen && order.status !== 'pending_payment'
-  const busy = archive.isPending || remove.isPending
+  const previous = order.is_archived ? null : getPrevious(order)
+  const busy = archive.isPending || remove.isPending || isUndoing
 
   const handleArchive = () => {
     const is_archived = !order.is_archived
@@ -380,13 +384,28 @@ function OrderActions({ order, onCancel, onDeleted }: OrderActionsProps) {
 
   return (
     <div className={styles.actions}>
+      {previous && (
+        <button
+          type="button"
+          className={buttons.button}
+          onClick={() => void undo(order, true)}
+          disabled={busy}
+        >
+          {isUndoing ? 'Guardando...' : `Volver a “${getStatusLabel(previous, order.modality)}”`}
+        </button>
+      )}
       {(isClosed || order.is_archived) && (
         <button type="button" className={buttons.button} onClick={handleArchive} disabled={busy}>
           {archive.isPending ? 'Guardando...' : order.is_archived ? 'Desarchivar' : 'Archivar'}
         </button>
       )}
       {isOpen && !order.is_archived && (
-        <button type="button" className={`${buttons.button} ${buttons.danger}`} onClick={onCancel}>
+        <button
+          type="button"
+          className={`${buttons.button} ${buttons.danger}`}
+          onClick={onCancel}
+          disabled={busy}
+        >
           Cancelar reserva
         </button>
       )}

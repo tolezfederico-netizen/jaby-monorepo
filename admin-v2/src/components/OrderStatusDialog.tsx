@@ -1,16 +1,15 @@
 import { useState } from 'react'
-import { formatPrice } from '@jaby/shared'
 import type { OrderStatusType } from '@jaby/shared'
 import { useUpdateOrderStatus, type OrderWithItemsType } from '../hooks/useOrders'
 import { usePaymentReviews } from '../hooks/usePayments'
-import { useToast } from '../hooks/useToast'
+import { useOrderUndo } from '../hooks/useOrderUndo'
 import {
   getCancelReasons,
   getOrderMessage,
   getOrderMessageUrl,
   type CancelReason,
 } from '../lib/orderMessages'
-import { getCancelPaymentWarning, getCharge } from '../lib/orderPayment'
+import { getCancelPaymentWarning } from '../lib/orderPayment'
 import { getStatusLabel } from '../lib/orderStatus'
 import buttons from '../styles/buttons.module.css'
 import chips from '../styles/chips.module.css'
@@ -30,10 +29,10 @@ const TITLES: Partial<Record<OrderStatusType, string>> = {
   cancelled: 'Cancelar',
 }
 
-/** Cambia el estado de una reserva, con el mensaje para el cliente a la vista. */
+/** Confirma, avanza o cancela una reserva, con el mensaje para el cliente a la vista. */
 function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
   const updateStatus = useUpdateOrderStatus()
-  const showToast = useToast()
+  const { announce, getPrevious } = useOrderUndo()
   const { data: reviews = [] } = usePaymentReviews()
   const [reason, setReason] = useState<CancelReason | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
@@ -55,6 +54,12 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
     if (!busy) onClose()
   }
 
+  // El aviso va al cerrar: con la ventana abierta, "Deshacer" no se podría tocar
+  const finish = (wasNotified: boolean) => {
+    announce(order, status, wasNotified)
+    onClose()
+  }
+
   const change = async (notify: boolean) => {
     if (busy) return
     setHasFailed(false)
@@ -64,7 +69,6 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
       setHasFailed(true)
       return
     }
-    showToast(`Reserva de ${order.customer_name}: ${label.toLowerCase()}.`)
     if (notify && url) {
       const tab = window.open(url, '_blank')
       if (!tab) {
@@ -73,17 +77,17 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
       }
       tab.opener = null
     }
-    onClose()
+    finish(notify)
   }
 
   if (blockedUrl) {
     return (
       <Dialog
         title="Falta avisarle"
-        onClose={onClose}
+        onClose={() => finish(false)}
         actions={
           <>
-            <button type="button" className={buttons.button} onClick={onClose}>
+            <button type="button" className={buttons.button} onClick={() => finish(false)}>
               No avisar
             </button>
             <a
@@ -91,7 +95,7 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
               href={blockedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={onClose}
+              onClick={() => finish(true)}
             >
               Abrir WhatsApp
             </a>
@@ -169,31 +173,20 @@ function OrderStatusDialog({ order, status, onClose }: OrderStatusDialogProps) {
         </>
       )}
 
-      {status === 'completed' ? (
-        <>
-          {getCharge(order) === 'collect' && (
-            <p>
-              Se cobra <strong>{formatPrice(order.total)}</strong> en mano.
-            </p>
-          )}
-          {getCharge(order) === 'paid' && <p>Ya estaba pagada online.</p>}
-        </>
-      ) : (
-        !isCancelling && (
-          <p>
-            El cliente lo ve en su enlace de seguimiento
-            {url ? '; si querés, avisale también por WhatsApp:' : '.'}
-          </p>
-        )
+      {!isCancelling && (
+        <p>
+          El cliente lo ve en su enlace de seguimiento
+          {url ? '; si querés, avisale también por WhatsApp:' : '.'}
+        </p>
       )}
 
       {message && !needsReason && <p className={styles.message}>{renderBold(message)}</p>}
       {needsReason && <p className={styles.soft}>El motivo solo completa el mensaje.</p>}
 
-      {(isCancelling || status === 'completed') && (
+      {isCancelling && (
         <p className={styles.soft}>
-          {isCancelling && 'El stock vuelve solo. '}
-          Esto no se puede deshacer.
+          El stock vuelve solo.
+          {!getPrevious({ ...order, status }) && ' Esto no se puede deshacer.'}
         </p>
       )}
 

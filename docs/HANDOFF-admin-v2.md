@@ -8,23 +8,11 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ah�
 
 ## Estado en una línea
 
-**30/12/2026:** pasos 1 (base y menú) y 2 (Reservas sin SQL) programados en la rama `admin-v2`, más Configuración rehecha y el banner en Vidriera (adelantados a pedido del usuario, que quiso los bloques de Grow). Está en un commit local de esa rama, **sin push**. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
+**30/12/2026:** pasos 1 (base y menú), 2 (Reservas) y 3 (deshacer) programados en la rama `admin-v2`, más Configuración rehecha y el banner en Vidriera (adelantados a pedido del usuario, que quiso los bloques de Grow). La migración del paso 3 está aplicada y `schema.sql`, regenerado. La rama es local, **sin push**. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
 
 ## Próximo paso
 
-El **paso 3, deshacer** (P3). Opus, alto. El usuario eligió seguir con él al cerrar el paso 2, sin pedir ajustes en Reservas. No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
-
-Orden: proponer la función y mostrarle el SQL, con sus pruebas en `pruebas-sql/`; con su OK, él corre `supabase db push`; recién ahí se prende en la pantalla.
-
-Lo que ya se sabe:
-
-- `validate_order_status` rechaza volver atrás, ignora las fechas que se le mandan y da por finales `completed` y `cancelled`. La función nueva tiene que pasar ese control sin abrirle el camino a un UPDATE directo.
-- Al volver hay que borrar la fecha del paso deshecho: los reportes cuentan por `completed_at`.
-- A qué paso se vuelve, según la maqueta (`VOLVER` en `docs/mockups/admin-v2.html`): el anterior; una cancelada, al que tenía antes de cancelarse. La base no guarda cuál era: hay que deducirlo de las fechas `*_at`, y una que se canceló esperando el pago online, sin pagar, no puede volver a "Pendiente".
-- Con stock, deshacer una cancelación lo descuenta otra vez, todo o nada. `restore_order_stock` devuelve la suma de `stock_movements` de esa reserva: el descuento nuevo tiene que quedar anotado ahí con su `order_id`, o una segunda cancelación no lo devolvería. Los demás límites están en "SQL que haría falta".
-- En la pantalla: botón "Volver a “X”" en la ficha (`OrderActions` en `pages/OrderPage.tsx`) y "Deshacer" en el aviso del pie. `useToast` hoy solo recibe un texto: falta sumarle el botón. "Se retiró" y "Se entregó" dejan de preguntar, y se saca "Esto no se puede deshacer" de `OrderStatusDialog`.
-- Si ya se le avisó al cliente por WhatsApp, deshacer no borra ese mensaje: decirlo.
-- La última migración del repo es `20270101000000_catalog_sheet.sql`: la nueva necesita un número mayor.
+El **paso 4, Stock y Productos** (con Categorías): Opus, alto, con SQL que se le muestra antes. La última migración es `20270102000000_undo_order_status.sql`: la nueva necesita un número mayor. No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
 
 Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/launch.json`; la sesión la inicia el usuario). Si esa página muestra un error de importación después de editar, volver a guardar el archivo que nombra y recargar.
 
@@ -45,10 +33,19 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **Buscador:** en todas las reservas, con `lib/orderSearch.ts` (ignora acentos). Lo buscado queda en el historial del navegador, para volver de una ficha, y nunca en la dirección. Muestra hasta 100.
 - **Demoras** en `lib/orderWait.ts`: 15 minutos sin contestar, 2 horas sin retirar, hora y media en camino. Con pago online se cuenta desde que se acreditó. Lo de más de un mes va en un bloque aparte y se ofrece cancelarlo.
 - **Lecturas** en `hooks/useOrders.ts`: las abiertas se traen todas, sin el corte de 1.000. `useOrders` (lo reciente) queda solo para Inicio, hasta el paso 6; `lib/orderTodo.ts` también es de Inicio y todavía usa otras etiquetas.
-- **Ventana para avanzar o cancelar:** `OrderStatusDialog`, con `useOrderDialog`. El cambio se guarda solo si la reserva sigue en el estado que se veía. "Se retiró" y "Se entregó" se confirman porque **no se pueden deshacer hasta el paso 3**: ahí pasan a un toque.
+- **Ventana para avanzar o cancelar:** `OrderStatusDialog`, con `useOrderDialog`. El cambio se guarda solo si la reserva sigue en el estado que se veía. Desde el paso 3, "Se retiró" y "Se entregó" no la abren.
 - **Piezas nuevas:** `components/Dialog.tsx` (reemplaza a `ConfirmModal` al rehacer cada pantalla), `styles/chips`, `tags` y `notices`, `hooks/useNow.ts`. `SectionHeader` acepta resumen, números y algo a la derecha.
 - "Anterior" y "Siguiente" recorren el bloque desde el que se abrió la ficha. "Pedir documento" sale de la categoría de hoy (`lib/orderAge.ts`).
 - Resuelve las fallas 1, 3, 4, 5 y 7 a 15. Se probó con un servidor de mentira en 375, 1000, 1366 y 1920 px. Con la base real se probó solo la lectura (listas, historial, ficha y buscador). **Falta** cambiar el estado de una reserva real y que WhatsApp se abra desde un celular.
+
+### Qué dejó el paso 3
+
+- **`undo_order_status(id, estado que se veía)`** (`20270102000000_undo_order_status.sql`, pruebas en `pruebas-sql/deshacer.test.ts`). `validate_order_status` la deja pasar por la marca `app.undo_order`, que sola no alcanza: también mira que no sea un rol de la API.
+- El descuento nuevo queda en `stock_movements` con el motivo `reopening` y su `order_id`: "Últimos movimientos" (paso 4) tiene que nombrarlo.
+- **En la pantalla:** `hooks/useOrderUndo.ts` (volver y el aviso con "Deshacer") y `getPreviousStatus` en `lib/orderStatus.ts`. "Se retiró" y "Se entregó" van con un toque, desde `useOrderDialog`. `useToast` acepta un botón (`action`) y `isLong`; el aviso se cierra al tocarlo.
+- **No se deshace** una cancelada con pago online: el reembolso puede estar en camino. La ventana lo avisa antes. Tampoco hay límite de tiempo: deshacer una completada vieja cambia los reportes de ese mes.
+- Una archivada primero se desarchiva: la ficha no ofrece volver atrás.
+- Se probó en 375, 1366 y 1920 px con el esquema real en memoria y datos inventados: doble toque, sin stock, sin conexión, pago online y WhatsApp bloqueado. Con la base real, Claude hizo todo el recorrido con una reserva de prueba y la dejó como estaba. **Falta** ahí el stock (esa reserva no lo controla) y un celular de verdad.
 
 ### Qué dejó Configuración (adelantada del paso 6)
 
@@ -338,7 +335,7 @@ En los pasos 1 a 5, Stock, Precios y Vidriera necesitan algo que mostrar antes d
 - **Un producto duplicado comparte la foto con el original.** Antes de borrar un archivo de Storage, verificar que nadie más lo use.
 - **"Pedir documento"** sale de la categoría actual del producto (`age_restriction` distinto de `none`), no de la del día de la reserva. Un producto borrado definitivamente no se puede saber.
 - **Avisos por dispositivo:** dependen de la dirección. Si la v2 reemplaza a `admin/` en la misma, siguen andando; si no, hay que activarlos de nuevo.
-- **Al probar, la base es la publicada.** Es de prueba, pero el cambio de estado escribe en el momento y hoy no se deshace. Usar reservas de prueba.
+- **Al probar, la base es la publicada.** Es de prueba, pero el cambio de estado escribe en el momento. Usar reservas de prueba.
 - `docs/MANUAL-DUENO.md` se rehace cuando la v2 reemplace a `admin/`, no antes.
 
 ## Cómo se hizo el diagnóstico

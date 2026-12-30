@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict PYStSkg8AhtlRdVS7ZEYbIv9g7Kb00MuqkFxpkiPexktVzwbvQH6PSIaGbipqB7
+\restrict 9UB3Vriw62HImVbD4YtZEZGk9SeO4l5I28ce4XrRoVKQpollptAou5n7xwF1oJt
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -1582,6 +1582,106 @@ $$;
 
 
 --
+-- Name: undo_order_status(uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.undo_order_status(p_order_id uuid, p_expected text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_order public.orders%rowtype;
+  v_phone text;
+  v_previous text;
+  v_item record;
+  v_stock integer;
+  v_name text;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede deshacer un cambio'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  -- El mismo lock que anonymize_customer, y antes que la fila: una reserva no puede volver a estar en
+  -- curso mientras se borran los datos de su cliente.
+  select customer_phone into v_phone from public.orders where id = p_order_id;
+  perform pg_advisory_xact_lock(2302, hashtext(v_phone));
+
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'La reserva ya no existe. Actualizá la página.';
+  end if;
+  if v_order.status is distinct from p_expected then
+    raise exception 'La reserva cambió desde otro lugar. Actualizá la página.';
+  end if;
+  if v_order.status in ('pending_payment', 'pending') then
+    raise exception 'Esta reserva no tiene un paso anterior';
+  end if;
+  if v_order.anonymized_at is not null then
+    raise exception 'Los datos de este cliente se eliminaron: la reserva no se puede cambiar.';
+  end if;
+  if v_order.payment_status = 'refunded' then
+    raise exception 'El pago de esta reserva se devolvió: no se puede volver atrás.';
+  end if;
+  if exists (select 1 from public.payments_to_review where order_id = p_order_id) then
+    raise exception 'Esta reserva tiene un pago para revisar: no se puede volver atrás.';
+  end if;
+  -- Se canceló sin pagarse, o el dueño ya resolvió qué hacer con la plata
+  if v_order.status = 'cancelled' and v_order.payment_method = 'mercadopago' then
+    raise exception 'Una reserva con pago online que se canceló no se puede recuperar. Hay que hacerla de nuevo.';
+  end if;
+
+  -- Una cancelada vuelve al último paso que llegó a tener
+  v_previous := case
+    when v_order.status = 'completed' then 'in_progress'
+    when v_order.status = 'in_progress' then 'confirmed'
+    when v_order.status = 'confirmed' then 'pending'
+    when v_order.in_progress_at is not null then 'in_progress'
+    when v_order.confirmed_at is not null then 'confirmed'
+    else 'pending'
+  end;
+
+  -- Al deshacer una cancelación se descuenta lo que esa cancelación devolvió, todo o nada. Queda
+  -- anotado en la reserva: si se cancela otra vez, vuelve. Mismo orden que create_order, para que no
+  -- se traben entre sí.
+  if v_order.status = 'cancelled' then
+    for v_item in
+      select product_id, sum(delta)::integer as quantity
+      from public.stock_movements
+      where order_id = p_order_id and reason in ('cancellation', 'reopening')
+      group by product_id
+      having sum(delta) > 0
+      order by product_id
+    loop
+      select stock, name into v_stock, v_name from public.products
+      where id = v_item.product_id and stock is not null
+      for update;
+      continue when not found;
+
+      if v_stock < v_item.quantity then
+        raise exception 'No alcanza el stock de "%": la reserva lleva % y quedan %.',
+          v_name, v_item.quantity, v_stock;
+      end if;
+
+      update public.products set stock = v_stock - v_item.quantity where id = v_item.product_id;
+      insert into public.stock_movements (product_id, delta, stock, reason, order_id)
+      values (
+        v_item.product_id, -v_item.quantity, v_stock - v_item.quantity, 'reopening', p_order_id
+      );
+    end loop;
+  end if;
+
+  -- También la desarchiva: archivada y en curso no se vería en ninguna lista de lo que hay que atender.
+  perform set_config('app.undo_order', p_order_id::text, true);
+  update public.orders set status = v_previous, is_archived = false where id = p_order_id;
+  perform set_config('app.undo_order', '', true);
+
+  return v_previous;
+end;
+$$;
+
+
+--
 -- Name: undo_price_change(uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1719,6 +1819,20 @@ begin
   new.cancelled_at := old.cancelled_at;
 
   if new.status is not distinct from old.status then
+    return new;
+  end if;
+
+  -- Deshacer: solo adentro de undo_order_status, que es security definer y anota qué reserva vuelve.
+  -- El paso deshecho pierde su fecha; las anteriores quedan.
+  if current_user not in ('anon', 'authenticated', 'service_role')
+    and current_setting('app.undo_order', true) = old.id::text
+  then
+    case old.status
+      when 'confirmed' then new.confirmed_at := null;
+      when 'in_progress' then new.in_progress_at := null;
+      when 'completed' then new.completed_at := null;
+      when 'cancelled' then new.cancelled_at := null;
+    end case;
     return new;
   end if;
 
@@ -2150,7 +2264,7 @@ CREATE TABLE public.stock_movements (
     reason text NOT NULL,
     order_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT stock_movements_reason_check CHECK ((reason = ANY (ARRAY['order'::text, 'cancellation'::text, 'adjustment'::text, 'counter_sale'::text])))
+    CONSTRAINT stock_movements_reason_check CHECK ((reason = ANY (ARRAY['order'::text, 'cancellation'::text, 'reopening'::text, 'adjustment'::text, 'counter_sale'::text])))
 );
 
 
@@ -3278,6 +3392,14 @@ GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
 
 
 --
+-- Name: FUNCTION undo_order_status(p_order_id uuid, p_expected text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.undo_order_status(p_order_id uuid, p_expected text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.undo_order_status(p_order_id uuid, p_expected text) TO authenticated;
+
+
+--
 -- Name: FUNCTION undo_price_change(p_change_id uuid, p_expected integer); Type: ACL; Schema: public; Owner: -
 --
 
@@ -3566,5 +3688,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PYStSkg8AhtlRdVS7ZEYbIv9g7Kb00MuqkFxpkiPexktVzwbvQH6PSIaGbipqB7
+\unrestrict 9UB3Vriw62HImVbD4YtZEZGk9SeO4l5I28ce4XrRoVKQpollptAou5n7xwF1oJt
 

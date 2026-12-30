@@ -241,6 +241,32 @@ export function useUpdateOrderStatus() {
   })
 }
 
+/** Vuelve al paso anterior, que decide la base. Devuelve cuál es. */
+export function useUndoOrderStatus() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, from }: Omit<StatusChange, 'status'>) => {
+      const { data, error } = await supabase.rpc('undo_order_status', {
+        p_order_id: id,
+        p_expected: from,
+      })
+      // P0001: lo que la base explica para mostrar, como el producto sin stock
+      if (error) {
+        throw new Error(
+          error.code === 'P0001' ? error.message : 'No se pudo deshacer. Revisá la conexión.'
+        )
+      }
+      return OrderStatusSchema.parse(data)
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
+      // Deshacer una cancelación descuenta el stock
+      queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
+    },
+  })
+}
+
 export function useDeleteOrder() {
   const queryClient = useQueryClient()
 

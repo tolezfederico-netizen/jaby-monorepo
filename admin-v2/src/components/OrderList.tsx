@@ -30,7 +30,7 @@ function OrderList({ title, orders, empty, tone, hideCount }: OrderListProps) {
   const now = useNow()
   const document = useNeedsDocument()
   const { data: reviews = [] } = usePaymentReviews()
-  const { ask, dialog } = useOrderDialog()
+  const { ask, isClosing, dialog } = useOrderDialog()
   const ids = orders.map(({ id }) => id)
 
   return (
@@ -56,6 +56,7 @@ function OrderList({ title, orders, empty, tone, hideCount }: OrderListProps) {
                   ids={ids}
                   needsDocument={canCancel(order.status) && document.check(order)}
                   hasReview={reviews.some((review) => review.order_id === order.id)}
+                  isClosing={isClosing(order.id)}
                   onAsk={ask}
                 />
               ))}
@@ -75,10 +76,11 @@ interface OrderRowProps {
   ids: string[]
   needsDocument: boolean
   hasReview: boolean
+  isClosing: boolean
   onAsk: AskStatus
 }
 
-function OrderRow({ order, now, ids, needsDocument, hasReview, onAsk }: OrderRowProps) {
+function OrderRow({ order, now, ids, needsDocument, hasReview, isClosing, onAsk }: OrderRowProps) {
   const delay = order.is_archived ? null : getDelay(order, now)
   const isStale = canCancel(order.status) && (order.is_archived || isAbandoned(order, now))
   const nextStep = getNextStep(order.status, order.modality)
@@ -162,8 +164,9 @@ function OrderRow({ order, now, ids, needsDocument, hasReview, onAsk }: OrderRow
               className={`${buttons.button} ${delay ? buttons.primary : ''}`}
               aria-label={`${nextStep.label}: ${order.customer_name}`}
               onClick={() => onAsk(order, nextStep.status)}
+              disabled={isClosing}
             >
-              {nextStep.label}
+              {isClosing ? 'Guardando...' : nextStep.label}
             </button>
           )
         )}
