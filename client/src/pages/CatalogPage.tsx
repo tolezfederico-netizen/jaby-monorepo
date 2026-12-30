@@ -189,8 +189,6 @@ function CatalogPage() {
     )
   }
 
-  const canOrder = isAppActive && isStoreOpen
-
   if (isLoading) {
     return <CatalogLoadingState />
   }
@@ -208,7 +206,7 @@ function CatalogPage() {
         <BannerStrip />
 
         {/* Aviso de cierre */}
-        {!canOrder && <ClosedNotice reopensAt={reopensAt} />}
+        {!(isAppActive && isStoreOpen) && <ClosedNotice reopensAt={reopensAt} />}
 
         {IS_CLASSIC && !query && (
           <>
@@ -354,7 +352,6 @@ function CatalogPage() {
                     key={p.id}
                     product={p}
                     showPrice={showPrices}
-                    canOrder={canOrder}
                     isNew={newProductIds.has(p.id)}
                     availableFrom={getAvailableFrom(p)}
                     cardId={`product-${p.id}`}

@@ -48,6 +48,15 @@ function PrivacyPage() {
           reserva se guardan solo en tu dispositivo.
         </p>
         <p>
+          Si marcás "Recordar mis datos en este dispositivo",{' '}
+          {config?.delivery_enabled
+            ? 'tu nombre, tu WhatsApp y tu dirección'
+            : 'tu nombre y tu WhatsApp'}{' '}
+          quedan guardados solo en ese dispositivo para completar tu próxima reserva. Cualquiera que
+          lo use los puede ver: no lo marques en uno compartido. Los borrás cuando quieras desde la
+          pantalla para confirmar una reserva.
+        </p>
+        <p>
           Cada reserva tiene un enlace propio para seguir su estado. Quien tenga ese enlace puede
           ver el estado, los productos y el total, pero no tu nombre, tu teléfono, tu dirección ni
           tus notas.

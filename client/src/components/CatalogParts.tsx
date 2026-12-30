@@ -49,7 +49,10 @@ export function ClosedNotice({ reopensAt }: { reopensAt: string | null }) {
   return (
     <div className={styles.closedNotice} role="status">
       <p className={styles.closedTitle}>Actualmente estamos cerrados</p>
-      {reopensAt && <p className={styles.closedSub}>Volvemos a tomar reservas {reopensAt}.</p>}
+      <p className={styles.closedSub}>
+        Andá armando tu reserva: la podés mandar{' '}
+        {reopensAt ? `desde ${reopensAt}` : 'cuando volvamos a tomar reservas'}.
+      </p>
     </div>
   )
 }
@@ -58,28 +61,22 @@ export function ClosedNotice({ reopensAt }: { reopensAt: string | null }) {
 
 type ProductActionsProps = Pick<
   ProductCardProps,
-  'product' | 'canOrder' | 'availableFrom' | 'onAdded' | 'onShare'
+  'product' | 'availableFrom' | 'onAdded' | 'onShare'
 >
 
-/** Compartir y agregar al carrito: van en la tarjeta y en la ficha. */
-export function ProductActions({
-  product,
-  canOrder,
-  availableFrom,
-  onAdded,
-  onShare,
-}: ProductActionsProps) {
+/** Compartir y agregar al carrito: van en la tarjeta y en la ficha. Con el local cerrado también. */
+export function ProductActions({ product, availableFrom, onAdded, onShare }: ProductActionsProps) {
   const { addItem, items, updateQuantity } = useCart()
+  const { config } = useAppStatus()
   const isAvailable = product.is_active
   const isOutOfStock = isSoldOut(product)
   const quantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0
-  const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && canOrder)
-  const canIncreaseQuantity =
-    canOrder && isAvailable && !availableFrom && quantity < getMaxQuantity(product)
+  const canShowActions = quantity > 0 || isOutOfStock || (isAvailable && config !== null)
+  const canIncreaseQuantity = isAvailable && !availableFrom && quantity < getMaxQuantity(product)
 
   return !isAvailable && !isOutOfStock ? (
     <span className={styles.unavailableTag}>No disponible</span>
-  ) : availableFrom && canOrder && !isOutOfStock && quantity === 0 ? (
+  ) : availableFrom && !isOutOfStock && quantity === 0 ? (
     <span className={styles.unavailableTag}>Desde las {availableFrom}</span>
   ) : canShowActions ? (
     <div className={styles.productActions}>
@@ -163,7 +160,6 @@ export function ProductActions({
 interface ProductCardProps {
   product: ProductType
   showPrice: boolean
-  canOrder: boolean
   featured?: boolean
   isNew: boolean
   /** Desde qué hora se puede reservar. Null = ahora. */
@@ -178,7 +174,6 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   showPrice,
-  canOrder,
   featured,
   isNew,
   availableFrom,
@@ -252,7 +247,6 @@ export function ProductCard({
           )}
           <ProductActions
             product={product}
-            canOrder={canOrder}
             availableFrom={availableFrom}
             onAdded={onAdded}
             onShare={onShare}
@@ -642,7 +636,7 @@ export function FeaturedProducts({
   handleToggleFavorite,
   handleShareProduct,
 }: CardActions) {
-  const { isAppActive, isStoreOpen, showPrices } = useAppStatus()
+  const { showPrices } = useAppStatus()
   const { data: featured, isLoading } = useFeaturedProducts()
   const { newProductIds, getAvailableFrom } = useProductStatus()
   if (!isLoading && !featured?.length) return null
@@ -667,7 +661,6 @@ export function FeaturedProducts({
               key={product.id}
               product={product}
               showPrice={showPrices}
-              canOrder={isAppActive && isStoreOpen}
               featured
               isNew={newProductIds.has(product.id)}
               availableFrom={getAvailableFrom(product)}
@@ -689,7 +682,7 @@ export function OpenProductSheet({
   handleProductAdded,
   handleShareProduct,
 }: Pick<CardActions, 'handleProductAdded' | 'handleShareProduct'>) {
-  const { isAppActive, isStoreOpen, showPrices, config } = useAppStatus()
+  const { showPrices, config } = useAppStatus()
   const { data: allProducts, isLoading } = useProducts()
   const { getAvailableFrom } = useProductStatus()
   const { sheetId, closeSheet } = useProductSheet()
@@ -711,7 +704,6 @@ export function OpenProductSheet({
       {product && (
         <ProductActions
           product={product}
-          canOrder={isAppActive && isStoreOpen}
           availableFrom={getAvailableFrom(product)}
           onAdded={handleProductAdded}
           onShare={handleShareProduct}

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
-import { formatPrice, getMaxQuantity, isSoldOut, type ProductType } from '@jaby/shared'
+import { Link, useNavigate } from 'react-router-dom'
+import { formatPrice } from '@jaby/shared'
 import { useAppStatus } from '../hooks/useAppStatus'
-import { useCategories } from '../hooks/useCategories'
+import { useProductStatus } from '../hooks/useProductStatus'
 import { useProducts } from '../hooks/useProducts'
 import { useCart } from '../context/CartContext'
-import { getAlcoholReopenTime, isAlcoholic } from '../lib/alcohol'
 import { readLastOrder, type LastOrderSnapshot } from '../lib/orderStorage'
 import { getTrackingPath } from '../lib/orderTracking'
+import { findCurrentProduct, planRepeat } from '../lib/repeatOrder'
 import styles from './LastOrderSummary.module.css'
 
 interface LastOrderSummaryProps {
@@ -19,9 +19,12 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
   const [lastOrder, setLastOrder] = useState<LastOrderSnapshot | null>(() => readLastOrder())
   const [isOpen, setIsOpen] = useState(false)
   const [repeatError, setRepeatError] = useState<string | null>(null)
+  // Se repitió una parte: queda a la vista qué faltó
+  const [repeatedPartly, setRepeatedPartly] = useState(false)
+  const navigate = useNavigate()
   const { data: products } = useProducts()
-  const { data: categories } = useCategories()
-  const { config, isDeliveryAvailable, showPrices } = useAppStatus()
+  const { getAvailableFrom } = useProductStatus()
+  const { showPrices } = useAppStatus()
   const { addItem, items: cartItems } = useCart()
 
   useEffect(() => {
@@ -43,65 +46,34 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
 
   if (!lastOrder) return null
 
-  const findCurrentProduct = (
-    item: LastOrderSnapshot['items'][number]
-  ): ProductType | undefined => {
-    if (item.product_id) {
-      return products?.find((product) => product.id === item.product_id)
-    }
-
-    const normalizedName = item.name.trim().toLocaleLowerCase()
-    return products?.find((product) => product.name.trim().toLocaleLowerCase() === normalizedName)
-  }
-
   const repeatOrder = () => {
     if (!products) {
       setRepeatError('Todavía estamos cargando el catálogo. Intentá de nuevo en unos segundos.')
       return
     }
 
-    const alcoholReopenTime = getAlcoholReopenTime(config, isDeliveryAvailable)
-    const unavailable: string[] = []
-    const availableItems: Array<{ product: ProductType; quantity: number }> = []
+    const plan = planRepeat(lastOrder.items, products, cartItems, getAvailableFrom)
+    const list = plan.missing.map((item) => `• ${item}`).join('\n')
 
-    for (const item of lastOrder.items) {
-      const product = findCurrentProduct(item)
-      const inCart =
-        cartItems.find((cartItem) => cartItem.product.id === product?.id)?.quantity ?? 0
-
-      if (!product) {
-        unavailable.push(`${item.name} ya no está disponible`)
-      } else if (!product.is_active) {
-        unavailable.push(`${item.name} ya no está disponible`)
-      } else if (isSoldOut(product)) {
-        unavailable.push(`${item.name} está agotado`)
-      } else if (alcoholReopenTime && isAlcoholic(product, categories)) {
-        unavailable.push(`${item.name} se puede reservar desde las ${alcoholReopenTime}`)
-      } else if (product.stock != null && inCart + item.quantity > getMaxQuantity(product)) {
-        const left = product.stock === 1 ? 'queda 1 unidad' : `quedan ${product.stock} unidades`
-        unavailable.push(`De ${item.name} ${left}${inCart > 0 ? `, y ya tenés ${inCart}` : ''}`)
-      } else {
-        availableItems.push({ product, quantity: item.quantity })
-      }
-    }
-
-    if (unavailable.length > 0) {
-      setRepeatError(
-        `No se pudo repetir la reserva:\n${unavailable.map((item) => `• ${item}`).join('\n')}`
-      )
+    if (plan.items.length === 0) {
+      setRepeatError(`No se pudo repetir la reserva:\n${list}`)
       return
     }
 
-    availableItems.forEach(({ product, quantity }) => {
+    plan.items.forEach(({ product, quantity }) => {
       for (let index = 0; index < quantity; index += 1) {
         addItem(product)
       }
     })
+    onRepeatSuccess?.(plan.items.reduce((total, item) => total + item.quantity, 0))
 
-    const productCount = availableItems.reduce((total, item) => total + item.quantity, 0)
+    if (plan.missing.length > 0) {
+      setRepeatedPartly(true)
+      setRepeatError(`Agregamos lo que había. Quedó afuera:\n${list}`)
+      return
+    }
     setIsOpen(false)
     setRepeatError(null)
-    onRepeatSuccess?.(productCount)
   }
 
   const confirmedDate = new Date(lastOrder.confirmedAt)
@@ -123,6 +95,7 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
         className={styles.trigger}
         onClick={() => {
           setRepeatError(null)
+          setRepeatedPartly(false)
           setIsOpen(true)
         }}
       >
@@ -170,9 +143,9 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
                     <span className={styles.qty}>{item.quantity}×</span>
                     <span className={styles.itemInfo}>
                       <span className={styles.itemName}>{item.name}</span>
-                      {findCurrentProduct(item)?.description?.trim() && (
+                      {findCurrentProduct(item, products)?.description?.trim() && (
                         <span className={styles.itemDescription}>
-                          {findCurrentProduct(item)?.description}
+                          {findCurrentProduct(item, products)?.description}
                         </span>
                       )}
                     </span>
@@ -203,8 +176,12 @@ function LastOrderSummary({ onRepeatSuccess }: LastOrderSummaryProps) {
                 </p>
               )}
 
-              <button type="button" className={styles.repeatButton} onClick={repeatOrder}>
-                Repetir reserva
+              <button
+                type="button"
+                className={styles.repeatButton}
+                onClick={repeatedPartly ? () => navigate('/checkout') : repeatOrder}
+              >
+                {repeatedPartly ? 'Ver mi reserva' : 'Repetir reserva'}
               </button>
               {lastOrder.order_id && lastOrder.public_token && (
                 <Link

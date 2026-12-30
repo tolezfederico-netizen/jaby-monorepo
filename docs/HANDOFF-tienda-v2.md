@@ -8,15 +8,17 @@
 
 ## Estado en una línea (30/12/2026)
 
-Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Nada pusheado.
+Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Nada pusheado.
 
 ## Próximo paso
 
-Etapa 3, en un chat nuevo. Sonnet, esfuerzo medio.
+Etapa 4, en un chat nuevo. Las escenas van con Opus.
 
 Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
 
 En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
+
+De la etapa 3: con el local cerrado o en pausa se arma la reserva y el botón dice cuándo abre (tampoco rige ahí el horario de alcohol); los datos recordados van en `antojos-express-customer` (`lib/customerStorage.ts`); repetir agrega lo que haya (`lib/repeatOrder.ts`); el total y el botón van en una barra fija, también en computadora. Sus capturas: `etapa3.mjs cel|pc|chico` (opcional, lista de casos).
 
 De la etapa 2: `?buscar=`, `?orden=` y `?marca=` en el catálogo; orden y marca aparecen con 9 productos o dos marcas; variantes = mismo nombre; la lógica está en `client/src/lib/catalog.ts` y los datos de la ficha en `getStoreFacts`. Los destacados siguen en carrusel (van con las portadas, etapa 4).
 

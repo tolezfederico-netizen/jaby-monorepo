@@ -7,10 +7,12 @@ import { useProducts } from './useProducts'
 
 /** Lo que las tarjetas y la ficha avisan de cada producto. */
 export function useProductStatus() {
-  const { config, isDeliveryAvailable } = useAppStatus()
+  const { config, isAppActive, isStoreOpen, isDeliveryAvailable } = useAppStatus()
   const { data: categories } = useCategories()
   const { data: products } = useProducts()
-  const alcoholReopenTime = getAlcoholReopenTime(config, isDeliveryAvailable)
+  // Con el local cerrado la reserva se manda más tarde: el horario de ahora no frena nada
+  const alcoholReopenTime =
+    isAppActive && isStoreOpen ? getAlcoholReopenTime(config, isDeliveryAvailable) : null
 
   return {
     newProductIds: getNewProductIds(products ?? []),
