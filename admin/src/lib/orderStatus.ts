@@ -1,11 +1,12 @@
-import type { OrderModalityType, OrderStatusType } from '@jaby/shared'
+import type {
+  OrderModalityType,
+  OrderStatusType,
+  PaymentMethodType,
+  PaymentStatusType,
+} from '@jaby/shared'
 
 // Los nombres de los estados son los mismos que ve el cliente en el seguimiento
 export { getStatusLabel } from '@jaby/shared'
-
-/** Estados con pestaña y contador propios en Reservas. */
-export const TAB_STATUSES = ['pending', 'confirmed', 'in_progress', 'completed'] as const
-export type TabStatus = (typeof TAB_STATUSES)[number]
 
 /**
  * Paso siguiente de una reserva, o null si no tiene. La base valida lo mismo
@@ -18,20 +19,51 @@ export function getNextStep(
   const isDelivery = modality === 'delivery'
   switch (status) {
     case 'pending':
-      return { status: 'confirmed', label: 'Confirmar reserva' }
+      return { status: 'confirmed', label: 'Confirmar' }
     case 'confirmed':
       return {
         status: 'in_progress',
-        label: isDelivery ? 'Marcar en camino' : 'Marcar lista para retirar',
+        label: isDelivery ? 'Sale en camino' : 'Está lista',
       }
     case 'in_progress':
-      return { status: 'completed', label: isDelivery ? 'Marcar entregada' : 'Marcar retirada' }
+      return { status: 'completed', label: isDelivery ? 'Se entregó' : 'Se retiró' }
     default:
       return null
   }
 }
 
-/** Se cancela lo que sigue abierto; completed y cancelled son finales. */
+interface UndoOrder {
+  status: OrderStatusType
+  payment_method?: PaymentMethodType
+  payment_status?: PaymentStatusType
+  confirmed_at?: string | null
+  in_progress_at?: string | null
+  anonymized_at?: string | null
+}
+
+/**
+ * A qué paso vuelve al deshacer, o null si no se puede. Decide la base (undo_order_status): si cambia
+ * uno, cambiar el otro.
+ */
+export function getPreviousStatus(order: UndoOrder, hasReview: boolean): OrderStatusType | null {
+  if (order.anonymized_at || order.payment_status === 'refunded' || hasReview) return null
+  switch (order.status) {
+    case 'confirmed':
+      return 'pending'
+    case 'in_progress':
+      return 'confirmed'
+    case 'completed':
+      return 'in_progress'
+    case 'cancelled':
+      // Con pago online: o no se pagó, o la plata ya se está devolviendo
+      if (order.payment_method === 'mercadopago') return null
+      return order.in_progress_at ? 'in_progress' : order.confirmed_at ? 'confirmed' : 'pending'
+    default:
+      return null
+  }
+}
+
+/** Se cancela lo que sigue abierto. */
 export function canCancel(status: OrderStatusType): boolean {
   return status === 'pending' || status === 'confirmed' || status === 'in_progress'
 }
@@ -43,3 +75,6 @@ export function canCancel(status: OrderStatusType): boolean {
 export function canDelete(status: OrderStatusType): boolean {
   return status === 'cancelled'
 }
+
+/** Los pasos de punta a punta, para mostrar por dónde va. */
+export const ORDER_STEPS = ['pending', 'confirmed', 'in_progress', 'completed'] as const

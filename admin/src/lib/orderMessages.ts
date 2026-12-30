@@ -25,8 +25,40 @@ function paymentSentence(order: MessageOrder, onSite: string): string {
   return order.payment_status === 'approved' ? ' Ya está paga.' : ''
 }
 
+/** Por qué se cancela: solo completa el mensaje, no se guarda. */
+export type CancelReason = 'stock' | 'customer' | 'delivery' | 'not_picked_up' | 'other'
+
+const REASON_TEXT: Record<CancelReason, string> = {
+  stock: ' porque nos quedamos sin stock',
+  customer: ' como nos pediste',
+  delivery: ' porque hoy no llegamos con el delivery',
+  not_picked_up: ' porque no pasaste a retirarla',
+  other: '',
+}
+
+/** Los motivos que tienen sentido para esta reserva. */
+export function getCancelReasons(order: {
+  status: OrderStatusType
+  modality: OrderModalityType
+}): { reason: CancelReason; label: string }[] {
+  const isDelivery = order.modality === 'delivery'
+  return [
+    { reason: 'stock', label: 'No hay stock' },
+    { reason: 'customer', label: 'Lo pidió el cliente' },
+    ...(isDelivery ? [{ reason: 'delivery', label: 'No llegamos con el delivery' } as const] : []),
+    ...(!isDelivery && order.status === 'in_progress'
+      ? [{ reason: 'not_picked_up', label: 'No pasó a retirar' } as const]
+      : []),
+    { reason: 'other', label: 'Otro' },
+  ]
+}
+
 /** Aviso del paso a `status`, o null si ese paso no se avisa. */
-export function getOrderMessage(status: OrderStatusType, order: MessageOrder): string | null {
+export function getOrderMessage(
+  status: OrderStatusType,
+  order: MessageOrder,
+  reason: CancelReason = 'other'
+): string | null {
   const hello = `¡Hola ${order.customer_name}!`
   const isDelivery = order.modality === 'delivery'
   switch (status) {
@@ -39,7 +71,7 @@ export function getOrderMessage(status: OrderStatusType, order: MessageOrder): s
         ? `${hello} Tu reserva está *en camino*. Te avisamos cuando esté por llegar.`
         : `${hello} Tu reserva está *lista para retirar*.${paymentSentence(order, 'Pagás al retirarla.')} ¡Te esperamos!`
     case 'cancelled':
-      return `Hola ${order.customer_name}, tu reserva #${String(order.order_number).padStart(4, '0')} quedó *cancelada*. Si tenés alguna duda, respondé este mensaje.`
+      return `Hola ${order.customer_name}, tu reserva #${String(order.order_number).padStart(4, '0')} quedó *cancelada*${REASON_TEXT[reason]}. Si tenés alguna duda, respondé este mensaje.`
     default:
       return null
   }
@@ -52,9 +84,10 @@ function getMessageUrl(phone: string, text: string): string {
 /** Link de WhatsApp con el aviso, o null si no hay aviso o teléfono. */
 export function getOrderMessageUrl(
   status: OrderStatusType,
-  order: MessageOrder & { customer_phone?: string | null }
+  order: MessageOrder & { customer_phone?: string | null },
+  reason?: CancelReason
 ): string | null {
-  const text = getOrderMessage(status, order)
+  const text = getOrderMessage(status, order, reason)
   if (!text || !order.customer_phone) return null
   return getMessageUrl(order.customer_phone, text)
 }

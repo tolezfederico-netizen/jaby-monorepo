@@ -44,8 +44,8 @@ export function useUpdateBanner() {
       if (error) throw new Error(error.message)
       return BannerSchema.parse(data)
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY })
+    onSuccess: (banner) => {
+      queryClient.setQueryData(QUERY_KEY, banner)
     },
   })
 }

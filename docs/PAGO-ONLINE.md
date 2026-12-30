@@ -101,7 +101,7 @@ La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
 ## El admin (4.5)
 
 - **Etiqueta de pago** en la lista y el detalle (`admin/src/lib/orderPayment.ts`): Pagada online, Pago para revisar, Pago devuelto, Pago rechazado o Sin pagar. El detalle muestra monto y fecha de acreditación.
-- **Pagos para revisar** (`payments_to_review`): primeros en "Para hacer" y en el detalle, con "Marcar como resuelto" y el número de operación.
+- **Pagos para revisar** (`payments_to_review`): primeros en Inicio ("Para resolver primero") y en el detalle, con "Marcar como resuelto" y el número de operación.
 - **Cancelar** una reserva pagada avisa que el reembolso se hace desde Mercado Pago. **Eliminar** no se ofrece si entró plata.
 - **WhatsApp**: con pago online no se le pide plata al cliente.
 
@@ -109,7 +109,7 @@ La lógica está en `client/src/lib/onlinePayment.ts`, con tests.
 
 - Términos y Privacidad se arman según `delivery_enabled` y el pago online (`TermsPage.tsx`): revisar las cuatro combinaciones al cambiarlos. Borrador hasta la revisión legal.
 - El botón sale con pago online o delivery (`getDistanceSale`, en `shared`), al pie y en el catálogo. La solicitud se crea solo con `request_withdrawal` (sin registro; 3 por teléfono y 30 en total cada 10 minutos) y devuelve un código en el momento. Se vincula a la reserva solo si el número y el teléfono coinciden, y la respuesta no lo dice.
-- El admin las resuelve; solo puede borrar las resueltas. No cancela la reserva ni devuelve plata, y no avisa por notificación: aparecen en "Para hacer".
+- El admin las resuelve; solo puede borrar las resueltas. No cancela la reserva ni devuelve plata, y no avisa por notificación: aparecen en Inicio, en "Para resolver primero".
 - Datos del titular (razón social, CUIT, domicilio, correo): Configuración. Son públicos.
 
 ## Alcohol

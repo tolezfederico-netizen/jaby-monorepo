@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getCancelPaymentWarning, getPaymentBadge } from './orderPayment'
+import { getCancelPaymentWarning, getPaymentBadge, getRefundedWarning } from './orderPayment'
 import { getOrderMessage } from './orderMessages'
 
 const online = {
@@ -36,6 +36,12 @@ describe('aviso al cancelar', () => {
   it('no dice nada sin un pago', () => {
     expect(getCancelPaymentWarning({ ...online, payment_status: 'rejected' }, false)).toBe('')
     expect(getCancelPaymentWarning({ ...online, payment_method: 'on_site' }, false)).toBe('')
+  })
+
+  it('al confirmar, avisa solo si el pago se devolvió', () => {
+    expect(getRefundedWarning({ ...online, payment_status: 'refunded' })).toContain('no está paga')
+    expect(getRefundedWarning(online)).toBe('')
+    expect(getRefundedWarning({ ...online, payment_method: 'on_site' })).toBe('')
   })
 })
 

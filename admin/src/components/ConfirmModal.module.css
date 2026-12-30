@@ -47,8 +47,8 @@
   justify-content: center;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: rgba(var(--color-primary-rgb), 0.1);
-  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary-text);
 }
 
 .iconDanger {
@@ -101,7 +101,7 @@
   padding: 0.55rem 1.1rem;
   border-radius: 10px;
   border: none;
-  background: var(--color-primary);
+  background: var(--color-button);
   color: var(--color-button-text);
   font: inherit;
   font-size: 0.875rem;

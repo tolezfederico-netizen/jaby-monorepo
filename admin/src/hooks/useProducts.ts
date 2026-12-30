@@ -1,23 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import { ProductSchema, ProductCreateSchema, ProductUpdateSchema, fetchAll } from '@jaby/shared'
-import type { ProductCreateType, ProductType, ProductUpdateType } from '@jaby/shared'
+import { ProductSchema, fetchAll } from '@jaby/shared'
+import type { ProductType } from '@jaby/shared'
 import { compressImage } from '../lib/compressImage'
+import type { ProductChanges } from '../lib/productForm'
+import { toSaveError } from './useStock'
 
 const PRODUCTS_QUERY_KEY = ['admin', 'products']
-
-async function fetchLongOutOfStockProductCount() {
-  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-  const { count, error } = await supabase
-    .from('products')
-    .select('id', { count: 'exact', head: true })
-    // La base la pone al marcarlo agotado o al llegar a 0, y la borra al reponer
-    .lt('out_of_stock_since', cutoff)
-    .is('deleted_at', null)
-
-  if (error) throw new Error(error.message)
-  return count ?? 0
-}
+const PHOTOS_BUCKET = 'Productos'
 
 async function fetchAllProducts() {
   const data = await fetchAll((from, to) =>
@@ -33,11 +23,15 @@ const onlyDeleted = (products: ProductType[]) =>
   products.filter((p) => p.deleted_at).sort((a, b) => b.deleted_at!.localeCompare(a.deleted_at!))
 
 /** Las tres vistas salen de la misma lectura. */
-function useProductList(select?: (products: ProductType[]) => ProductType[]) {
+function useProductList(
+  select?: (products: ProductType[]) => ProductType[],
+  refetchInterval?: number
+) {
   return useQuery({
     queryKey: PRODUCTS_QUERY_KEY,
     queryFn: fetchAllProducts,
     staleTime: 1000 * 60 * 1,
+    refetchInterval,
     select,
   })
 }
@@ -45,6 +39,11 @@ function useProductList(select?: (products: ProductType[]) => ProductType[]) {
 /** Sin los eliminados: es lo que se usa casi siempre. */
 export function useProducts() {
   return useProductList(onlyListed)
+}
+
+/** Al día cada minuto: las reservas descuentan solas. */
+export function useLiveProducts() {
+  return useProductList(onlyListed, 60_000)
 }
 
 /** Los eliminados, primero el último. */
@@ -57,50 +56,63 @@ export function useAllProducts() {
   return useProductList()
 }
 
-export function useLongOutOfStockProductCount() {
-  return useQuery({
-    queryKey: ['admin', 'products', 'long-out-of-stock-count'],
-    queryFn: fetchLongOutOfStockProductCount,
-    staleTime: 1000 * 60 * 1,
-  })
+export interface ProductSave {
+  /** Al crear también lo elige la pantalla: un reintento no crea otro. */
+  id: string
+  isNew?: boolean
+  /** Solo lo que cambia. */
+  changes: ProductChanges
+  /** `before` es el que se veía: si ya es otro, la base no guarda nada. */
+  stock?: { before: number | null; after: number | null }
 }
 
-export function useCreateProduct() {
+/** Crea o edita un producto con su stock, todo o nada. Sin precio no se puede publicar. */
+export function useSaveProduct() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (payload: ProductCreateType) => {
-      const validated = ProductCreateSchema.parse(payload)
-      const { data, error } = await supabase.from('products').insert(validated).select().single()
-
-      if (error) throw new Error(error.message)
+    mutationFn: async ({ id, isNew = false, changes, stock }: ProductSave) => {
+      const { data, error } = await supabase.rpc('save_product', {
+        p_id: id,
+        p_is_new: isNew,
+        p_product: changes,
+        p_stock: stock ?? null,
+      })
+      if (error) throw toSaveError(error)
       return ProductSchema.parse(data)
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    // Con lo que devolvió la base, el interruptor cambia sin esperar a leer toda la lista
+    onSuccess: (saved) => {
+      queryClient.setQueryData<ProductType[]>(PRODUCTS_QUERY_KEY, (products) =>
+        products?.map((product) => (product.id === saved.id ? saved : product))
+      )
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY }),
   })
 }
 
-export function useUpdateProduct() {
+// Los ids van en la dirección, que tiene un largo máximo
+const IDS_PER_REQUEST = 100
+
+/** Pausa varios juntos, o los vuelve a publicar. */
+export function useSetProductsActive() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: ProductUpdateType }) => {
-      const validated = ProductUpdateSchema.parse(payload)
-      const { data, error } = await supabase
-        .from('products')
-        .update(validated)
-        .eq('id', id)
-        .select()
-        .single()
-
-      if (error) throw new Error(error.message)
-      return ProductSchema.parse(data)
+    mutationFn: async ({ ids, isActive }: { ids: string[]; isActive: boolean }) => {
+      for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) {
+        const batch = ids.slice(i, i + IDS_PER_REQUEST)
+        const { data, error } = await supabase
+          .from('products')
+          .update({ is_active: isActive })
+          .in('id', batch)
+          .is('deleted_at', null)
+          .select('id')
+        if (error) throw new Error(error.message)
+        if (data.length !== batch.length) throw new Error('Faltaron productos')
+      }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY }),
   })
 }
 
@@ -148,15 +160,15 @@ export function useDeleteProduct() {
   })
 }
 
-/** Vuelve pausado. Con la marca en el cambio, la base la escribe como está hoy en los demás. */
+/** Vuelve como está en `product`, salvo que diga otra cosa: la base lo dejó pausado. Con la marca en el cambio, la base la escribe como está hoy en los demás. */
 export function useRestoreProduct() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, brand }: ProductType) => {
+    mutationFn: async ({ id, brand, is_active, is_featured }: ProductType) => {
       const { data, error } = await supabase
         .from('products')
-        .update({ deleted_at: null, brand: brand ?? null })
+        .update({ deleted_at: null, brand: brand ?? null, is_active, is_featured })
         .eq('id', id)
         .select('id')
 
@@ -174,7 +186,7 @@ export function useDestroyProduct() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, image_url }: ProductType) => {
       const { data, error } = await supabase.from('products').delete().eq('id', id).select()
 
       if (error) throw new Error(error.message)
@@ -183,6 +195,7 @@ export function useDestroyProduct() {
           'No se encontró el registro a eliminar, o no tenés permisos para eliminarlo'
         )
       }
+      if (image_url) await removeUnusedPhoto(image_url)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
@@ -199,13 +212,29 @@ export function useUploadProductImage() {
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
 
       const { error } = await supabase.storage
-        .from('Productos')
+        .from(PHOTOS_BUCKET)
         .upload(fileName, compressed, { contentType: compressed.type, upsert: false })
 
       if (error) throw new Error(error.message)
 
-      const { data } = supabase.storage.from('Productos').getPublicUrl(fileName)
+      const { data } = supabase.storage.from(PHOTOS_BUCKET).getPublicUrl(fileName)
       return data.publicUrl
     },
   })
+}
+
+/**
+ * Borra una foto que ya no usa nadie: un producto duplicado comparte la del original, y uno eliminado
+ * la necesita si vuelve. Si falla queda suelta en Storage y nada más.
+ */
+export async function removeUnusedPhoto(url: string) {
+  const path = url.split(`/${PHOTOS_BUCKET}/`)[1]
+  // Con carpeta no es de un producto: es el logo
+  if (!path || path.includes('/')) return
+  const { count, error } = await supabase
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .eq('image_url', url)
+  if (error || count !== 0) return
+  await supabase.storage.from(PHOTOS_BUCKET).remove([decodeURIComponent(path)])
 }

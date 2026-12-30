@@ -14,8 +14,7 @@ import {
 import { downloadSheet, readSheet } from '../lib/catalogSheetFile'
 import { formatPrice } from '../lib/prices'
 import { AlertIcon, CheckCircleIcon, CloseIcon } from './icons'
-import base from './StockModal.module.css'
-import prices from './PriceModal.module.css'
+import base from './Modal.module.css'
 import styles from './SheetModal.module.css'
 
 /** Con miles de filas, mostrarlas todas juntas traba la pantalla. */
@@ -170,7 +169,7 @@ function SheetModal({ onClose }: SheetModalProps) {
     // Con una planilla a medio revisar, tocar afuera no la descarta
     <div className={base.overlay} onClick={upload ? undefined : close}>
       <div
-        className={`${base.modal} ${prices.modal}`}
+        className={`${base.modal} ${styles.modal}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
@@ -310,12 +309,12 @@ function SheetModal({ onClose }: SheetModalProps) {
                     {countText(changes.length, 'cambio', 'cambios')}
                   </span>
                   <span className={base.hint}>Destildá lo que no quieras cambiar.</span>
-                  <ul className={prices.items}>
+                  <ul className={styles.items}>
                     {visibleChanges.map((change) => {
                       const checked = isChecked(change.key, !change.isConflict)
                       return (
                         <li key={change.key}>
-                          <label className={`${prices.item} ${checked ? '' : prices.itemExcluded}`}>
+                          <label className={`${styles.item} ${checked ? '' : styles.itemExcluded}`}>
                             <input
                               type="checkbox"
                               checked={checked}
@@ -355,12 +354,12 @@ function SheetModal({ onClose }: SheetModalProps) {
                   <span className={base.hint}>
                     Entran pausados, sin foto. No se ven en la tienda hasta que los actives.
                   </span>
-                  <ul className={prices.items}>
+                  <ul className={styles.items}>
                     {visibleCreated.map(({ key, category, note, sent }) => {
                       const checked = isChecked(key)
                       return (
                         <li key={key}>
-                          <label className={`${prices.item} ${checked ? '' : prices.itemExcluded}`}>
+                          <label className={`${styles.item} ${checked ? '' : styles.itemExcluded}`}>
                             <input
                               type="checkbox"
                               checked={checked}
@@ -383,7 +382,7 @@ function SheetModal({ onClose }: SheetModalProps) {
                               </span>
                               {note && <small>{note}</small>}
                             </span>
-                            <strong className={prices.itemPrice}>{formatPrice(sent.price)}</strong>
+                            <strong className={styles.itemPrice}>{formatPrice(sent.price)}</strong>
                           </label>
                         </li>
                       )
@@ -443,7 +442,7 @@ function SheetModal({ onClose }: SheetModalProps) {
         )}
 
         {upload && total > 0 && (
-          <div className={prices.footer}>
+          <div className={styles.footer}>
             <span className={base.hint}>
               Se guarda todo junto. Las reservas ya hechas no cambian.
             </span>

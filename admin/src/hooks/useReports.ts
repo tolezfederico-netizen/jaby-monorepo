@@ -43,11 +43,12 @@ const UnsoldSchema = z.object({
 export type ProductTotal = z.infer<typeof ProductTotalSchema>
 export type SalesReport = z.infer<typeof SalesReportSchema>
 
-// Se releen al entrar: no hace falta seguir en vivo
-export function useSalesReport(from: string, to: string) {
+// Se releen al entrar. Solo Inicio, que queda abierto, las sigue cada tanto
+export function useSalesReport(from: string, to: string, refetchInterval?: number) {
   return useQuery({
     queryKey: ['admin', 'reports', 'sales', from, to],
     staleTime: 0,
+    refetchInterval,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('sales_report', { p_from: from, p_to: to })

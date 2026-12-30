@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { z } from 'zod'
+import { getCustomerSearchFilter } from '../lib/customers'
 
 const CustomerSchema = z.object({
   id: z.string().uuid(),
@@ -40,16 +41,8 @@ function buildCustomersQuery({ search, sort, acceptedOnly }: CustomerFilters) {
 
   if (acceptedOnly) query = query.eq('marketing_consent', true)
 
-  // Se sacan los caracteres que tienen significado en la sintaxis de filtros de PostgREST
-  const term = search
-    .trim()
-    .replace(/[,()*%\\]/g, ' ')
-    .trim()
-  if (term) {
-    // El teléfono se guarda solo con dígitos: "11 2345-6789" o "+54 9 11..." también lo encuentran
-    const phone = /^[\d\s+-]+$/.test(term) ? term.replace(/\D/g, '').replace(/^0+/, '') : ''
-    query = query.or(`name.ilike.%${term}%,phone.ilike.%${phone || term}%`)
-  }
+  const filter = getCustomerSearchFilter(search)
+  if (filter) query = query.or(filter)
 
   if (sort === 'orders') {
     query = query
@@ -61,7 +54,8 @@ function buildCustomersQuery({ search, sort, acceptedOnly }: CustomerFilters) {
     query = query.order('last_seen_at', { ascending: false })
   }
 
-  return query
+  // Con dos iguales, las páginas repetirían o saltearían alguno
+  return query.order('id')
 }
 
 export function useCustomers(filters: CustomerFilters) {
@@ -82,6 +76,25 @@ export function useCustomers(filters: CustomerFilters) {
     },
     getNextPageParam: (lastPage, allPages) =>
       lastPage.rows.length === CUSTOMERS_PAGE_SIZE ? allPages.length : undefined,
+  })
+}
+
+/** Un cliente; null si no existe. */
+export function useCustomer(id: string) {
+  return useQuery({
+    queryKey: ['admin', 'customers', 'one', id],
+    staleTime: 1000 * 30,
+    queryFn: async () => {
+      // Una dirección mal copiada: la base daría error en vez de no encontrarlo
+      if (!z.string().uuid().safeParse(id).success) return null
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? CustomerSchema.parse(data) : null
+    },
   })
 }
 

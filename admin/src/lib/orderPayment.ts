@@ -11,6 +11,14 @@ interface PaymentOrder {
   paid_amount?: number | null
 }
 
+/** Por qué hay que mirar un pago (vista payments_to_review). */
+export const REVIEW_LABELS = {
+  late: 'Pagó tarde',
+  cancelled: 'Cancelada con pago',
+  extra: 'Pagó dos veces',
+  amount_mismatch: 'Pagó otro monto',
+} as const
+
 export interface PaymentBadge {
   label: string
   tone: 'ok' | 'warning' | 'muted'
@@ -34,10 +42,27 @@ export function getPaymentBadge(order: PaymentOrder): PaymentBadge | null {
   }
 }
 
+/**
+ * Si al entregar hay que cobrar o ya está paga. Null si está cerrada, si espera el pago o si el pago
+ * online quedó en algo que hay que mirar: ahí lo dice la etiqueta.
+ */
+export function getCharge(order: PaymentOrder): 'collect' | 'paid' | null {
+  if (!['pending', 'confirmed', 'in_progress'].includes(order.status)) return null
+  if (order.payment_method !== 'mercadopago') return 'collect'
+  return order.payment_status === 'approved' ? 'paid' : null
+}
+
+/** Aviso al confirmar o avanzar una reserva cuyo pago online se devolvió: ya no está paga. */
+export function getRefundedWarning(order: PaymentOrder): string {
+  return order.payment_method === 'mercadopago' && order.payment_status === 'refunded'
+    ? 'El pago online se devolvió: esta reserva no está paga. Si la vas a entregar igual, arreglá antes el cobro con el cliente.'
+    : ''
+}
+
 /** Aviso que se suma al confirmar una cancelación si hay plata cobrada. */
 export function getCancelPaymentWarning(order: PaymentOrder, hasReview: boolean): string {
   if (order.payment_method !== 'mercadopago') return ''
   if (order.payment_status !== 'approved' && !hasReview) return ''
   const amount = order.paid_amount ? ` de ${formatPrice(order.paid_amount)}` : ''
-  return ` Tiene un pago online${amount}: cancelar no devuelve la plata, tenés que hacer el reembolso desde Mercado Pago.`
+  return `Tiene un pago online${amount}: cancelar no devuelve la plata, tenés que hacer el reembolso desde Mercado Pago.`
 }

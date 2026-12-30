@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getCancelReasons,
   getOrderMessage,
   getOrderMessageUrl,
   getPickupReminderUrl,
@@ -20,6 +21,17 @@ describe('avisos de una reserva por WhatsApp', () => {
   it('el de cancelación nombra la reserva', () => {
     expect(getOrderMessage('cancelled', retiro)).toContain('#0007 quedó *cancelada*')
     expect(getOrderMessage('cancelled', envio)).toBe(getOrderMessage('cancelled', retiro))
+  })
+
+  it('el motivo completa el mensaje y se ofrece solo si tiene sentido', () => {
+    expect(getOrderMessage('cancelled', retiro, 'stock')).toContain(
+      'quedó *cancelada* porque nos quedamos sin stock.'
+    )
+    const reasons = (status: 'pending' | 'in_progress', modality: 'pickup' | 'delivery') =>
+      getCancelReasons({ status, modality }).map(({ reason }) => reason)
+    expect(reasons('pending', 'pickup')).toEqual(['stock', 'customer', 'other'])
+    expect(reasons('in_progress', 'pickup')).toContain('not_picked_up')
+    expect(reasons('in_progress', 'delivery')).toEqual(['stock', 'customer', 'delivery', 'other'])
   })
 
   it('ninguno habla de compra, venta ni pedido', () => {

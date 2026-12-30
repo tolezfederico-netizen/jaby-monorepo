@@ -110,12 +110,12 @@ Dos proyectos conectados al repo. Entrar por `dash.cloudflare.com/<cuenta>/pages
 
 En el admin publicado, con la tienda todavía desactivada.
 
-- [ ] Configuración: información del local, horarios, delivery y zonas, datos del titular, logo, horario de alcohol y aviso de stock bajo.
+- [ ] Configuración: información del local, horarios, delivery y zonas, datos del titular, logo, horario de alcohol (en Horarios) y aviso de stock bajo (en Avisos).
 - [ ] Categorías, marcando las que son para mayores de 18.
-- [ ] Productos. Para muchos: Productos → **Planilla** → bajarla, una fila por producto nuevo sin código y subirla. Entran pausados y las fotos se cargan de a una. La planilla no crea categorías.
-- [ ] Banner promocional, si lo quiere.
-- [ ] Dashboard → **Activar** la tienda.
-- [ ] Configuración → **Aviso de reserva nueva** → "Avisarme en este dispositivo" desde el celular del dueño, y "Probar". Hacerlo con el dominio definitivo: si cambia, hay que activarlo de nuevo. En Android, revisar que las notificaciones se vean con la pantalla bloqueada. En iPhone (sin probar), antes agregar el panel a la pantalla de inicio desde Safari y abrirlo desde ese ícono.
+- [ ] Productos. Para muchos: Productos → **Excel** → bajar la planilla, una fila por producto nuevo sin código y subirla. Entran pausados y las fotos se cargan de a una. La planilla no crea categorías.
+- [ ] Vidriera: destacados, y banner y videos si los quiere.
+- [ ] Inicio → **Volver a tomar reservas**.
+- [ ] Configuración → **Avisos** → "Avisarme en este dispositivo" desde el celular del dueño, y "Probar". Hacerlo con el dominio definitivo: si cambia, hay que activarlo de nuevo. En Android, revisar que las notificaciones se vean con la pantalla bloqueada. En iPhone (sin probar), antes agregar el panel a la pantalla de inicio desde Safari y abrirlo desde ese ícono.
 
 ## 7. Backups y keep-alive
 

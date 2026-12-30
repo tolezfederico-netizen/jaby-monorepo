@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { z } from 'zod'
 import { supabase } from '../lib/supabase'
 import { StoreConfigSchema } from '@jaby/shared'
+import type { StoreConfigType } from '@jaby/shared'
 
 async function fetchStoreConfig() {
   const { data, error } = await supabase.from('store_config').select('*').single()
@@ -57,8 +59,9 @@ export function useUpdateStoreConfig() {
       if (error) throw new Error(error.message)
       return StoreConfigSchema.parse(data)
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'store_config'] })
+    // Con lo que devolvió la base: al cerrar el formulario ya se ve lo nuevo
+    onSuccess: (config) => {
+      queryClient.setQueryData(['admin', 'store_config'], config)
     },
   })
 }
@@ -87,8 +90,33 @@ export function useSetStoreStatus() {
       if (error) throw new Error(error.message)
       return StoreConfigSchema.parse(data)
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'store_config'] })
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['admin', 'store_config'], saved)
+    },
+  })
+}
+
+/** Corta el delivery por lo que queda del día, o lo repone. Hasta cuándo lo decide la base. */
+export function useSetDeliveryPaused() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (isPaused: boolean) => {
+      const { data, error } = await supabase.rpc('set_delivery_paused', { p_paused: isPaused })
+      if (error) {
+        throw new Error(
+          error.code === 'P0001'
+            ? error.message
+            : 'No se pudo guardar. Revisá la conexión e intentá de nuevo.'
+        )
+      }
+      return z.string().nullable().parse(data)
+    },
+    onSuccess: (delivery_paused_until) => {
+      queryClient.setQueryData<StoreConfigType>(
+        ['admin', 'store_config'],
+        (config) => config && { ...config, delivery_paused_until }
+      )
     },
   })
 }

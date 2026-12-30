@@ -4,33 +4,24 @@
 
 Leer `CLAUDE.md` y este documento. No hace falta recorrer de nuevo el admin: el diagnóstico está acá. De Grow (`C:/Users/Garel/Desktop/Grow`, solo lectura) sirve `docs/HANDOFF-grow-admin-v2.md` para ver cómo se resolvió algo puntual, y `docs/guia-de-estilo-admin-v2.md` para el estilo «Calma».
 
-Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ahí dice sobre el **diseño** del admin vale para `admin/`, no para la v2.
+Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Desde el reemplazo, la v2 **es** `admin/`: donde este documento dice `admin-v2/`, leer `admin/`; lo que dice de `admin/` habla del panel viejo, que quedó en la etiqueta `admin-v1`.
 
 ## Estado en una línea
 
-**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer), 4 (Stock y Productos, con Categorías), 5 (Precios y Vidriera) y 6 (Inicio, Clientes y Reportes, con el corte de delivery) programados en la rama `admin-v2`, más Configuración rehecha (adelantada a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3, 4 y 6 están aplicadas y `schema.sql`, regenerado. La rama es local, **sin push**. Los pasos 1 a 6 están commiteados. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
+**30/12/2026:** la v2 reemplazó al admin viejo. Está en `admin/`, con la misma dirección, y se publica con `master`. La tienda con el corte de delivery también está publicada. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
 
 ## Próximo paso
 
-El usuario pidió el 30/12/2026, para un chat nuevo: **publicar la tienda y reemplazar el admin viejo por la v2** (Opus, alto: es un despliegue). En este orden, un paso por vez, y parando después de cada push para que lo pruebe.
+**Que el usuario pruebe el panel publicado**, en la computadora y en un celular de verdad. Claude lo recorrió entero con la sesión y la base reales (escritorio y 375 px simulados), sin guardar. **Falta:**
 
-**1. Publicar la tienda, con el corte de delivery.**
+- El ingreso y el aviso de reserva nueva con la app instalada (cambió el `manifest.webmanifest`), y que WhatsApp se abra desde el celular.
+- Guardados: reemplazar una foto, subir una miniatura, ordenar categorías y "Borrar definitivamente" (sirve "PRUEBA paso 4", en Eliminados).
 
-- La migración ya está aplicada: solo falta el código. `master` no avanzó desde que salió la rama (al 30/12/2026): `admin-v2` entra con un merge directo.
-- Subir `master` con la rama adentro publica la tienda. `admin/` no cambió, así que el panel publicado sigue siendo el viejo; `admin-v2/` viaja como código, pero nadie la compila. Subir `master`, no la rama: la rama puede crear vistas previas.
-- Antes: `npm test`, lint, `npm run build` y `git diff --stat origin/master -- client shared admin`. Cambian `package.json` y `package-lock.json` (workspace nuevo): mirar que Cloudflare Pages y Vercel compilen bien.
-- Lo prueba el usuario: cortar el delivery desde la v2 local (la base es la misma), ver que la tienda publicada diga cuándo vuelve y deje solo retiro, y reponerlo.
+**Para volver atrás:** en Cloudflare, "Rollback" al despliegue anterior; en el repo, un revert del commit del reemplazo. Las migraciones no rompen el panel viejo.
 
-**2. Que el usuario mire la v2 con su sesión**, en la computadora y en un celular, antes de reemplazar: Stock, Productos, Precios, Vidriera, Inicio, Clientes y Reportes se probaron casi todo con datos inventados. Falta también subir una miniatura de verdad. Quedó "PRUEBA paso 4" en Eliminados, para probar "Borrar definitivamente".
+**Se corrigió antes de publicar:** la ventana de confirmar o avanzar avisa si el pago se devolvió, Clientes dice "No terminó de pagar" en vez de "0 reservas" (`total_orders` no cuenta lo online sin pagar) y en un retiro el documento se pide "al retirar".
 
-**3. Reemplazar `admin/`.** Propuesta, **sin confirmar con el usuario**: dejar la v2 en la carpeta `admin/` y sacar la vieja, que queda en el historial con una etiqueta (`admin-v1`).
-
-- Así no se toca nada en Cloudflare ni en Vercel (`build:admin`, `admin/dist` y los watch paths siguen igual), y la **dirección es la misma**: los avisos activados en cada dispositivo y las sesiones siguen andando. La otra opción, apuntar el proyecto a `admin-v2/dist`, deja dos paneles para mantener.
-- Para volver atrás: en Cloudflare, "Rollback" al despliegue anterior; en el repo, un revert. Las migraciones no rompen el admin viejo.
-- Al mover la carpeta: `workspaces` y scripts de `package.json`, nombre del paquete (`antojos-express-admin`), `package-lock.json`, `vitest.config.ts`, puerto 5174, `.claude/launch.json`, el comentario de `public/_headers` y `admin/.env.local` (está ignorado por git: moverlo sin leerlo).
-- `pruebas-sql/precios.test.ts` y `planilla.test.ts` importan de `admin/src/lib`: confirmar que las funciones siguen ahí.
-- Probar las direcciones viejas de "Trampas", el aviso de reserva nueva con la app instalada (cambió el `manifest.webmanifest`) y el ingreso.
-- Documentos: `CLAUDE.md` (estructura, rutas, comandos, los patrones del admin viejo y las reglas que dicen `admin-v2/`), `docs/MANUAL-DUENO.md` (se rehace) y `docs/INSTALACION.md` (dice "Dashboard → Activar").
+**Detalle sin resolver:** un precio con centavos se ve entero en la tienda y en las reservas (`formatPrice` de `shared` redondea) y con decimales en Productos.
 
 **Falla 23** (los precios cambiados de a uno no quedan en el historial): el usuario la dejó afuera del paso 6. Lleva SQL.
 
@@ -332,7 +323,7 @@ La pantalla es una hoja blanca sobre gris, con líneas finas: lo que se destaca 
 | Radios                                    | 10 px en botones, 14 px en ventanas, 18 px la hoja            |
 | Letra                                     | Hanken Grotesk, números de ancho parejo                       |
 
-Van como variables en `admin-v2/src/index.css`, nunca escritos en los `.module.css`. Los colores del negocio son dos (rosa y azul) y el resto se calcula con `color-mix`, para que cambiar de comercio sea cambiar esos dos; ojo con el rosa de los botones, que tiene que seguir pasando el contraste. Las reglas de diseño de `CLAUDE.md` (barra rosa pálida, chips con activo rosa) son de `admin/` y acá no valen.
+Van como variables en `admin/src/index.css`, nunca escritos en los `.module.css`. Los colores del negocio son dos (rosa y azul) y el resto se calcula con `color-mix`, para que cambiar de comercio sea cambiar esos dos; ojo con el rosa de los botones, que tiene que seguir pasando el contraste.
 
 ### Afuera, a propósito
 
@@ -376,19 +367,17 @@ Al final de cada paso: typecheck, lint, tests, build, prueba en celular (375 px)
 
 ## Trampas
 
-- **Subir la rama puede publicarla.** Cloudflare Pages y Vercel suelen armar una vista previa con dirección propia para cada rama que se sube. No hacer push de `admin-v2` hasta que el usuario lo pida y se revise eso.
+- **Subir una rama puede publicarla.** Cloudflare Pages y Vercel suelen armar una vista previa con dirección propia para cada rama que se sube.
 - **`/orders` está escrito fuera del admin:** lo abren `notify-new-order` y `sw.js`. Las direcciones viejas tienen que seguir andando: `/orders?orderId=…`, `?status=…`, `/products?filter=low_stock|out_of_stock`, `/categories`, `/contenido-multimedia`, `/arrepentimientos` y `/settings#avisos`.
-- **No sumar estados de reserva:** las listas de `admin/` y de la tienda se validan con Zod, y un estado desconocido rompe la lista entera.
-- **`admin/` cambia el estado con un UPDATE directo** sobre `orders.status`. La función de deshacer se suma; ese camino tiene que seguir andando, con las mismas reglas de `validate_order_status`.
+- **No sumar estados de reserva:** las listas del panel y de la tienda se validan con Zod, y un estado desconocido rompe la lista entera.
 - **`store_config` y `products` se leen sin sesión:** nada privado en una columna nueva.
 - **De `orders`, el admin escribe solo `status` e `is_archived`.** Un dato personal nuevo se suma a `anonymize_customer`.
-- **Reglas repetidas en la base** (`lib/prices.ts`, `lib/brands.ts`, `lib/catalogSheet.ts`): con la v2 quedan en tres lugares. `pruebas-sql/precios.test.ts` y `planilla.test.ts` importan las de `admin/`: ya controlan también las de `admin-v2/`.
+- **Reglas repetidas en la base** (`lib/prices.ts`, `lib/brands.ts`, `lib/catalogSheet.ts`): las controlan `pruebas-sql/precios.test.ts` y `planilla.test.ts`.
 - **Un producto duplicado comparte la foto con el original.** Antes de borrar un archivo de Storage, verificar que nadie más lo use.
 - **"Pedir documento"** sale de la categoría actual del producto (`age_restriction` distinto de `none`), no de la del día de la reserva. Un producto borrado definitivamente no se puede saber.
 - **Avisos por dispositivo:** dependen de la dirección. Si la v2 reemplaza a `admin/` en la misma, siguen andando; si no, hay que activarlos de nuevo.
 - **Al probar, la base es la publicada.** Es de prueba, pero el cambio de estado escribe en el momento. Usar reservas de prueba.
-- **Para probar guardados sin tocar la base:** un servidor HTTP chico sobre `crearBase()` de `pruebas-sql/base.ts`, con datos inventados, y `admin-v2` en otro puerto con `VITE_SUPABASE_URL` apuntando ahí. No quedó en el repo. Después de editar un archivo con un formulario abierto, recargar: la navegación se puede trabar en desarrollo.
-- `docs/MANUAL-DUENO.md` se rehace cuando la v2 reemplace a `admin/`, no antes.
+- **Para probar guardados sin tocar la base:** un servidor HTTP chico sobre `crearBase()` de `pruebas-sql/base.ts`, con datos inventados, y `admin` en otro puerto con `VITE_SUPABASE_URL` apuntando ahí. No quedó en el repo. Después de editar un archivo con un formulario abierto, recargar: la navegación se puede trabar en desarrollo.
 
 ## Cómo se hizo el diagnóstico
 

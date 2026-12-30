@@ -1,214 +1,230 @@
 .shell {
-  display: flex;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
   min-height: 100vh;
 }
 
-/* Sidebar */
-.sidebar {
-  width: 220px;
-  min-width: 220px;
-  background: linear-gradient(180deg, #14111f 0%, #231a38 100%);
-  border-right: 1px solid rgba(var(--color-primary-rgb), 0.25);
-  display: flex;
-  flex-direction: column;
+/* ── Menú (escritorio) ───────────────────────────────────── */
+.menu {
   position: sticky;
   top: 0;
   height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.125rem 0.75rem;
   overflow-y: auto;
 }
 
-.brand {
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem 1.25rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.brandName {
-  font-size: 1.25rem;
+.storeName {
+  padding: 0 0.625rem;
+  font-size: 1.1rem;
   font-weight: 700;
-  color: #ffffff;
-  line-height: 1.2;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.brandLabel {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: rgba(185, 140, 220, 0.85);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-/* Nav */
-.nav {
+.groups {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.875rem 0.75rem;
-  flex: 1;
+  gap: 0.75rem;
 }
 
-.navItem {
+.groupLabel {
+  padding: 0 0.625rem 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.menuLink {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.875rem;
-  font-size: 0.9375rem;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.72);
-  text-decoration: none;
+  justify-content: space-between;
+  padding: 0.5625rem 0.625rem;
   border-radius: var(--radius-md);
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+  color: inherit;
+  font-size: 0.9375rem;
+  text-decoration: none;
 }
 
-.navItem:hover {
-  background-color: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.92);
+.menuLink:hover {
+  background: color-mix(in srgb, var(--color-brand-dark) 5%, transparent);
 }
 
-.navItem svg {
-  flex-shrink: 0;
-  opacity: 0.85;
+.menuLink.active {
+  background: var(--color-surface);
+  font-weight: 700;
 }
 
-.navItemActive svg {
-  color: var(--color-primary-light);
-  opacity: 1;
+.count {
+  min-width: 1.375rem;
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  background: var(--color-button);
+  color: var(--color-button-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
 }
 
-.navItemActive {
-  background-color: rgba(var(--color-primary-rgb), 0.3);
-  color: #ffffff;
-  font-weight: 600;
-  border-left: 3px solid var(--color-primary);
-  padding-left: calc(0.875rem - 3px);
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* Footer */
-.footer {
-  padding: 1rem 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+/* ── Estado de la tienda y sesión ────────────────────────── */
+.account {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: auto;
+  padding: 0 0.625rem;
 }
 
 .userEmail {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
+  max-width: 100%;
+  margin-top: 0.5rem;
   overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.signOutButton {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
+.signOut {
+  padding: 0.125rem 0;
+  border: 0;
   background: none;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: var(--radius-md);
-  padding: 0.375rem 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
-  text-align: left;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
 }
 
-.signOutButton:hover {
-  color: #ffffff;
-  border-color: rgba(var(--color-primary-rgb), 0.6);
-  background-color: rgba(var(--color-primary-rgb), 0.15);
+.signOut:hover {
+  color: var(--color-text-primary);
 }
 
-/* Main content */
+.signOutError {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+}
+
+/* ── Hoja ────────────────────────────────────────────────── */
 .main {
-  flex: 1;
   min-width: 0;
-  padding: 2rem;
+  padding: 1.5rem 2rem 3rem;
+  border-radius: var(--radius-sheet) 0 0 0;
+  background: var(--color-surface);
   /* clip no crea un contenedor de scroll, así los elementos sticky de cada
      pantalla se fijan respecto de la ventana */
   overflow-x: clip;
 }
 
-/* Hamburger — solo mobile */
-.hamburger {
+.content {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* ── Barra de abajo (celular) ────────────────────────────── */
+.bar {
   display: none;
 }
 
-/* Franja fija detrás del botón del menú — solo mobile */
-.mobileBar {
-  display: none;
+.moreLink {
+  display: flex;
+  align-items: center;
+  min-height: 3.125rem;
+  border-bottom: 1px solid var(--color-border);
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-/* Overlay — solo mobile */
-.overlay {
-  display: none;
+.moreLink.active {
+  font-weight: 700;
+  box-shadow: inset 3px 0 var(--color-primary);
+  padding-left: 0.75rem;
 }
 
-@media (max-width: 768px) {
-  /* El contenido pasa por debajo de la franja en vez de verse a través del botón */
-  .mobileBar {
+@media (max-width: 860px) {
+  .shell {
     display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3.5rem;
-    background-color: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
-    z-index: 190;
   }
 
-  .hamburger {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    top: 0.875rem;
-    left: 1rem;
-    z-index: 200;
-    width: 2.25rem;
-    height: 2.25rem;
-    font-size: 1.25rem;
-    background-color: #1a1025;
-    color: #ffffff;
-    border: 1px solid rgba(var(--color-primary-rgb), 0.4);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    line-height: 1;
-  }
-
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100vh;
-    z-index: 300;
-    transform: translateX(-100%);
-    transition: transform 0.25s ease;
-    width: 260px;
-    min-width: 260px;
-  }
-
-  .sidebarOpen {
-    transform: translateX(0);
-  }
-
-  .overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.55);
-    z-index: 299;
+  .menu {
+    display: none;
   }
 
   .main {
-    padding: 1rem;
-    padding-top: 3.5rem;
+    min-height: 100vh;
+    padding: 1rem 0.875rem calc(1.5rem + var(--bottom-bar));
+    border-radius: 0;
+  }
+
+  .bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--bottom-bar);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .barLink {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-top: 3px solid transparent;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    line-height: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .barLink:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .barLink.active {
+    border-color: var(--color-primary);
+    color: var(--color-text-primary);
+    font-weight: 700;
+  }
+
+  .barLink .count {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    min-width: 1.125rem;
+    padding: 0 0.3125rem;
+    font-size: 0.6875rem;
+    line-height: 1.125rem;
+  }
+
+  .account {
+    margin-top: 1rem;
+    padding: 0;
+  }
+
+  .signOut {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
   }
 }

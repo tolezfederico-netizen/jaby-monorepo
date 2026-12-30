@@ -202,7 +202,7 @@ describe('permisos', () => {
     }
   )
 
-  it('admin/ sigue escribiendo directo, sin stock', async () => {
+  it('un cambio directo de otras columnas sigue andando', async () => {
     await ejecutar('admin', `update products set price = null where id = '${GASEOSA}'`)
     await ejecutar('admin', `insert into products (name, category_id) values ('X', '${VARIOS}')`)
     expect((await db.query('select 1 from products')).rows).toHaveLength(2)

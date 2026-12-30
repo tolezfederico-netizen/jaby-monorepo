@@ -1,1124 +1,546 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router-dom'
-import {
-  useProducts,
-  useCreateProduct,
-  useUpdateProduct,
-  useDeleteProduct,
-  useDeletedProducts,
-  useRestoreProduct,
-  useDestroyProduct,
-  useUploadProductImage,
-} from '../hooks/useProducts'
-import { useCategories } from '../hooks/useCategories'
-import { useStoreConfig } from '../hooks/useStoreConfig'
-import { isLowStock, isSoldOut, searchProducts, type ProductType } from '@jaby/shared'
-import ConfirmModal from '../components/ConfirmModal'
-import StockModal from '../components/StockModal'
-import BrandModal from '../components/BrandModal'
-import CardPrice from '../components/CardPrice'
-import PriceModal from '../components/PriceModal'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { isSoldOut, searchProducts, type ProductType } from '@jaby/shared'
+import BrandDialog from '../components/BrandDialog'
+import Dialog from '../components/Dialog'
+import { StarIcon } from '../components/icons'
+import LoadError from '../components/LoadError'
+import PriceCell from '../components/PriceCell'
+import ProductsHeader from '../components/ProductsHeader'
 import SheetModal from '../components/SheetModal'
-import { getBrands, MAX_BRAND_LENGTH, NO_BRAND } from '../lib/brands'
+import Switch from '../components/Switch'
+import { useCategories } from '../hooks/useCategories'
+import { useListParams } from '../hooks/useListParams'
 import {
-  PauseIcon,
-  PlayIcon,
-  StarIcon,
-  PlusIcon,
-  CloseIcon,
-  EditIcon,
-  ImageIcon,
-  TrashIcon,
-  AlertIcon,
-} from '../components/icons'
+  useAllProducts,
+  useDestroyProduct,
+  useRestoreProduct,
+  useSaveProduct,
+  useSetProductsActive,
+} from '../hooks/useProducts'
+import { useStoreConfig } from '../hooks/useStoreConfig'
+import { useToast, type ToastOptions } from '../hooks/useToast'
+import { getBrands, NO_BRAND } from '../lib/brands'
+import { NO_PRICE, type ProductChanges } from '../lib/productForm'
+import {
+  getProductFilter,
+  isRunningLow,
+  matchesBrand,
+  matchesFilter,
+  MAX_FEATURED_PRODUCTS,
+  PRODUCT_FILTERS,
+  PRODUCT_ORDERS,
+  sortProducts,
+} from '../lib/productList'
+import { formatPrice } from '../lib/prices'
+import bar from '../styles/bottomBar.module.css'
+import buttons from '../styles/buttons.module.css'
+import chips from '../styles/chips.module.css'
+import fields from '../styles/fields.module.css'
+import rows from '../styles/rows.module.css'
+import tags from '../styles/tags.module.css'
 import styles from './ProductsPage.module.css'
 
-interface ProductFormData {
-  name: string
-  description: string
-  price: string
-  category_id: string
-  brand: string
-  image_url: string
-  imageFile: File | null
-  is_active: boolean
-  is_featured: boolean
-  is_out_of_stock: boolean
-}
-
-const EMPTY_FORM: ProductFormData = {
-  name: '',
-  description: '',
-  price: '',
-  category_id: '',
-  brand: '',
-  image_url: '',
-  imageFile: null,
-  is_active: true,
-  is_featured: false,
-  is_out_of_stock: false,
-}
-
-function productToForm(p: ProductType): ProductFormData {
-  return {
-    name: p.name,
-    description: p.description ?? '',
-    price: p.price != null ? String(p.price) : '',
-    category_id: p.category_id,
-    brand: p.brand ?? '',
-    image_url: p.image_url ?? '',
-    imageFile: null,
-    is_active: p.is_active,
-    is_featured: p.is_featured,
-    is_out_of_stock: p.is_out_of_stock,
-  }
-}
-
-type StatusFilter =
-  | 'all'
-  | 'active'
-  | 'paused'
-  | 'out_of_stock'
-  | 'low_stock'
-  | 'no_image'
-  | 'deleted'
-
-function getInitialFilter(param: string | null): StatusFilter {
-  return param === 'out_of_stock' || param === 'low_stock' ? param : 'all'
-}
-
-const formatPrice = (price: number | null | undefined): string =>
-  price == null ? '' : `$${price.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
-
 function ProductsPage() {
-  const MAX_FEATURED_PRODUCTS = 6
-
-  const { data: products, isLoading } = useProducts()
+  const navigate = useNavigate()
+  const { params, set, text, setText } = useListParams()
+  const { data: products, isError, refetch } = useAllProducts()
   const { data: categories } = useCategories()
   const { data: config } = useStoreConfig()
-  const createProduct = useCreateProduct()
-  const updateProduct = useUpdateProduct()
-  const deleteProduct = useDeleteProduct()
-  const { data: deletedProducts } = useDeletedProducts()
+  const threshold = config?.low_stock_threshold ?? 0
+  const saveProduct = useSaveProduct()
+  const setProductsActive = useSetProductsActive()
   const restoreProduct = useRestoreProduct()
   const destroyProduct = useDestroyProduct()
-  const uploadImage = useUploadProductImage()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const showToast = useToast()
 
-  const [selected, setSelected] = useState<ProductType | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
-  const [form, setForm] = useState<ProductFormData>(EMPTY_FORM)
-  const [formError, setFormError] = useState<string | null>(null)
-  const [productToDelete, setProductToDelete] = useState<ProductType | null>(null)
-  const [productToDestroy, setProductToDestroy] = useState<ProductType | null>(null)
-  const [productToPause, setProductToPause] = useState<ProductType | null>(null)
-  const [confirmPauseOnSave, setConfirmPauseOnSave] = useState(false)
-  const [stockProductId, setStockProductId] = useState<string | null>(null)
-  const [searchName, setSearchName] = useState('')
-  const [searchCategoryId, setSearchCategoryId] = useState('')
-  const [searchBrand, setSearchBrand] = useState('')
-  // Null = no se está eligiendo. Los elegidos se conservan al cambiar los filtros
-  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null)
+  // Los elegidos se conservan al cambiar los filtros
+  const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [isBrandOpen, setIsBrandOpen] = useState(false)
-  const [isPriceOpen, setIsPriceOpen] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    getInitialFilter(searchParams.get('filter'))
+  const [toDestroy, setToDestroy] = useState<ProductType | null>(null)
+
+  const all = products ?? []
+  const listed = all.filter((product) => !product.deleted_at)
+  const filter = getProductFilter(params.get('filter'))
+  const isDeletedView = filter === 'deleted'
+  const brands = getBrands(listed)
+  // Si era la última con esa marca, o la categoría se borró, el filtro ya no existe
+  const brandParam = params.get('marca') ?? ''
+  const brand = brandParam === 'sin' ? NO_BRAND : brands.includes(brandParam) ? brandParam : ''
+  const categoryId = categories?.find(({ id }) => id === params.get('cat'))?.id ?? ''
+  const order = params.get('orden')
+
+  const visible = searchProducts(sortProducts(all, order), text).filter(
+    (product) =>
+      matchesFilter(product, filter, threshold) &&
+      matchesBrand(product, brand) &&
+      (categoryId === '' || product.category_id === categoryId)
   )
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimer = useRef<number | undefined>(undefined)
 
-  const isDialogOpen = isCreating || selected !== null
+  // De la lista y no del Set: alguno se pudo haber eliminado
+  const chosenProducts = listed.filter(({ id }) => chosen.has(id))
+  const chosenIds = chosenProducts.map(({ id }) => id)
+  const visibleIds = visible.map(({ id }) => id)
+  const hidden = chosenIds.filter((id) => !visibleIds.includes(id)).length
+  const visibleChosen = visibleIds.filter((id) => chosen.has(id)).length
+  const chosenActive = chosenProducts.filter((product) => product.is_active).map(({ id }) => id)
 
-  const showToast = (message: string) => {
-    setToast(message)
-    window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 3500)
-  }
-
-  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
-
-  const closeStock = useCallback(() => setStockProductId(null), [])
-  const closeBrand = useCallback(() => setIsBrandOpen(false), [])
-  const closePrice = useCallback(() => setIsPriceOpen(false), [])
-  const closeSheet = useCallback(() => setIsSheetOpen(false), [])
-
-  const toggleSelected = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  }
-
-  const openCreate = () => {
-    setSelected(null)
-    setForm(EMPTY_FORM)
-    setFormError(null)
-    setIsCreating(true)
-  }
-
-  const openEdit = (product: ProductType) => {
-    setIsCreating(false)
-    setForm(productToForm(product))
-    setFormError(null)
-    setSelected(product)
-  }
-
-  const closeDialog = () => {
-    setSelected(null)
-    setIsCreating(false)
-    setForm(EMPTY_FORM)
-    setFormError(null)
-    setConfirmPauseOnSave(false)
-  }
-
-  // Esc cierra la ventana (si no hay un modal de confirmación encima)
+  const selectAll = useRef<HTMLInputElement>(null)
+  const isPartial = visibleChosen > 0 && visibleChosen < visibleIds.length
   useEffect(() => {
-    if (!isDialogOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !productToDelete && !confirmPauseOnSave) closeDialog()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [isDialogOpen, productToDelete, confirmPauseOnSave])
+    if (selectAll.current) selectAll.current.indeterminate = isPartial
+  }, [isPartial])
 
-  const imagePreview = useMemo(
-    () => (form.imageFile ? URL.createObjectURL(form.imageFile) : form.image_url),
-    [form.imageFile, form.image_url]
-  )
-  useEffect(() => {
-    return () => {
-      if (form.imageFile && imagePreview) URL.revokeObjectURL(imagePreview)
-    }
-  }, [form.imageFile, imagePreview])
+  const toggle = (id: string) => {
+    const next = new Set(chosen)
+    if (!next.delete(id)) next.add(id)
+    setChosen(next)
+  }
 
-  const handleField = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  const toggleVisible = () => {
+    const next = new Set(chosen)
+    const isAll = visibleChosen === visibleIds.length
+    for (const id of visibleIds) {
+      if (isAll) next.delete(id)
+      else next.add(id)
+    }
+    setChosen(next)
+  }
+
+  /** Guarda un cambio de un toque, con "Deshacer". */
+  const change = async (
+    product: ProductType,
+    changes: ProductChanges,
+    message: string,
+    undo?: ProductChanges
   ) => {
-    const { name, value, type } = e.target
-    const checked = (e.target as HTMLInputElement).checked
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
+    try {
+      await saveProduct.mutateAsync({ id: product.id, changes })
+    } catch (error) {
+      showToast((error as Error).message, { isLong: true })
+      return false
+    }
+    const options: ToastOptions | undefined = undo && {
+      action: {
+        label: 'Deshacer',
+        onClick: () => void change(product, undo, `${product.name}: quedó como estaba.`),
+      },
+    }
+    showToast(message, options)
+    return true
   }
 
-  const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setFormError('El archivo debe ser una imagen.')
+  const handleActive = (product: ProductType) => {
+    const { name, is_active, price } = product
+    if (!is_active && price == null) {
+      showToast(`${name}: ${NO_PRICE}`, { isLong: true })
       return
     }
-    setForm((prev) => ({ ...prev, imageFile: file }))
-    setFormError(null)
+    void change(
+      product,
+      { is_active: !is_active },
+      is_active ? `${name}: pausado, no se ve en la tienda.` : `${name}: ya se ve en la tienda.`,
+      { is_active }
+    )
   }
 
-  const featuredOthers = (products ?? []).filter(
-    (p) => p.is_featured && p.id !== selected?.id
-  ).length
-  const featuredLimitReached = featuredOthers >= MAX_FEATURED_PRODUCTS
+  const handleFeatured = (product: ProductType) => {
+    const { name, is_featured } = product
+    if (
+      !is_featured &&
+      listed.filter((other) => other.is_featured).length >= MAX_FEATURED_PRODUCTS
+    ) {
+      showToast(`Ya hay ${MAX_FEATURED_PRODUCTS} destacados: quitá uno para sumar otro.`)
+      return
+    }
+    void change(
+      product,
+      { is_featured: !is_featured },
+      is_featured ? `${name}: ya no está destacado.` : `${name}: destacado.`,
+      { is_featured }
+    )
+  }
 
-  const saveForm = async () => {
-    setFormError(null)
+  const handlePrice = (product: ProductType, price: number) =>
+    change(
+      product,
+      { price },
+      `${product.name}: ${formatPrice(price)}.`,
+      // Uno publicado no puede volver a quedar sin precio
+      product.price == null ? undefined : { price: product.price }
+    )
+
+  const setActive = async (ids: string[], isActive: boolean) => {
+    const count = ids.length === 1 ? '1 producto' : `${ids.length} productos`
     try {
-      let finalImageUrl = form.image_url || undefined
-      if (form.imageFile) {
-        finalImageUrl = await uploadImage.mutateAsync(form.imageFile)
-      }
-
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim() || null,
-        price: form.price !== '' ? Number(form.price) : null,
-        category_id: form.category_id,
-        brand: form.brand.trim() || null,
-        image_url: finalImageUrl,
-        is_active: form.is_active,
-        is_featured: form.is_featured,
-        is_out_of_stock: form.is_out_of_stock,
-      }
-
-      const saved = isCreating
-        ? await createProduct.mutateAsync(payload)
-        : selected && (await updateProduct.mutateAsync({ id: selected.id, payload }))
-      closeDialog()
-      // La base la escribe como en los otros productos de esa marca
-      if (saved?.brand && saved.brand !== payload.brand?.replace(/\s+/g, ' ')) {
-        showToast(`La marca quedó como "${saved.brand}", igual que en los otros productos.`)
-      }
+      await setProductsActive.mutateAsync({ ids, isActive })
     } catch {
-      setFormError('Ocurrió un error al guardar. Intentá de nuevo.')
-    }
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError(null)
-
-    if (!form.name.trim()) {
-      setFormError('El nombre es obligatorio.')
-      return
-    }
-    if (!form.category_id) {
-      setFormError('Seleccioná una categoría.')
-      return
-    }
-
-    if (form.is_featured && featuredLimitReached) {
-      setFormError(
-        `Solo podés tener hasta ${MAX_FEATURED_PRODUCTS} productos destacados en simultáneo.`
-      )
-      return
-    }
-
-    // Pausar un producto activo desde el formulario también pide confirmación
-    if (!isCreating && selected?.is_active && !form.is_active) {
-      setConfirmPauseOnSave(true)
-      return
-    }
-
-    void saveForm()
-  }
-
-  const handleToggleActive = (product: ProductType, e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (updateProduct.isPending) return
-    if (product.is_active) {
-      // Pausar pide confirmación para evitar pausas accidentales
-      setProductToPause(product)
-      return
-    }
-    void setActive(product, true)
-  }
-
-  const setActive = async (product: ProductType, isActive: boolean) => {
-    try {
-      await updateProduct.mutateAsync({
-        id: product.id,
-        payload: { is_active: isActive },
+      showToast('No se pudieron cambiar todos. Revisá la lista e intentá de nuevo.', {
+        isLong: true,
       })
-      showToast(isActive ? `"${product.name}" ya está activo.` : `"${product.name}" quedó pausado.`)
-    } catch {
-      showToast('No se pudo cambiar el estado del producto. Intentá de nuevo.')
+      return
     }
-  }
-
-  const handlePauseConfirm = async () => {
-    if (!productToPause) return
-    const product = productToPause
-    setProductToPause(null)
-    await setActive(product, false)
-  }
-
-  const handleToggleFeatured = async (product: ProductType, e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (updateProduct.isPending) return
-    if (!product.is_featured) {
-      const count = (products ?? []).filter((p) => p.is_featured).length
-      if (count >= MAX_FEATURED_PRODUCTS) {
-        showToast(
-          `Solo podés tener hasta ${MAX_FEATURED_PRODUCTS} productos destacados en simultáneo.`
-        )
-        return
-      }
-    }
-    try {
-      await updateProduct.mutateAsync({
-        id: product.id,
-        payload: { is_featured: !product.is_featured },
+    if (isActive) showToast(`${count} de nuevo en la tienda.`)
+    else {
+      showToast(`${count} en pausa.`, {
+        action: { label: 'Deshacer', onClick: () => void setActive(ids, true) },
       })
-    } catch {
-      showToast('No se pudo cambiar el destacado. Intentá de nuevo.')
-    }
-  }
-
-  const handleDeleteRequest = (product: ProductType, e?: React.MouseEvent) => {
-    e?.stopPropagation()
-    setProductToDelete(product)
-  }
-
-  const handleDeleteConfirm = async () => {
-    if (!productToDelete) return
-    const { id, name } = productToDelete
-    setProductToDelete(null)
-    try {
-      await deleteProduct.mutateAsync(id)
-      if (selected?.id === id) closeDialog()
-      showToast(`"${name}" quedó en Eliminados.`)
-    } catch {
-      showToast('Error al eliminar el producto. Intentá de nuevo.')
     }
   }
 
   const handleRestore = async (product: ProductType) => {
     try {
       await restoreProduct.mutateAsync(product)
-      showToast(`"${product.name}" volvió, pausado. Activalo cuando quieras publicarlo.`)
+      showToast(`${product.name}: volvió, pausado.`)
     } catch {
-      showToast('No se pudo recuperar el producto. Intentá de nuevo.')
+      showToast('No se pudo recuperar. Revisá la conexión e intentá de nuevo.')
     }
   }
 
-  const handleDestroyConfirm = async () => {
-    if (!productToDestroy) return
-    const { id, name } = productToDestroy
-    setProductToDestroy(null)
-    try {
-      await destroyProduct.mutateAsync(id)
-      showToast(`"${name}" se borró definitivamente.`)
-    } catch {
-      showToast('Error al borrar el producto. Intentá de nuevo.')
-    }
-  }
+  const handleDestroy = (product: ProductType) =>
+    destroyProduct.mutate(product, {
+      onSuccess: () => {
+        setToDestroy(null)
+        showToast(`${product.name}: se borró definitivamente.`)
+      },
+    })
 
-  const savePrice = async (product: ProductType, price: number) => {
-    try {
-      await updateProduct.mutateAsync({ id: product.id, payload: { price } })
-      showToast(`"${product.name}" quedó en ${formatPrice(price)}.`)
-      return true
-    } catch {
-      showToast('No se pudo guardar el precio. Intentá de nuevo.')
-      return false
-    }
-  }
-
-  // Abre el alta con los datos del formulario: el stock y el destacado no se copian
-  const duplicate = () => {
-    setForm((prev) => ({ ...prev, is_featured: false, is_out_of_stock: false }))
-    setFormError(null)
-    setSelected(null)
-    setIsCreating(true)
-  }
-
-  const isSaving = createProduct.isPending || updateProduct.isPending || uploadImage.isPending
-
-  const all = products ?? []
-  const lowStockThreshold = config?.low_stock_threshold ?? 0
-  // Misma regla que useLowStockCount, que arma el aviso del inicio
-  const needsRestock = (p: ProductType) =>
-    p.is_active && !p.is_out_of_stock && isLowStock(p, lowStockThreshold)
-  const stockProduct = all.find((p) => p.id === stockProductId)
-  const deleted = deletedProducts ?? []
-  const withoutImage = (p: ProductType) => !p.image_url
-  const counts = {
-    no_image: all.filter(withoutImage).length,
-    deleted: deleted.length,
-    all: all.length,
-    active: all.filter((p) => p.is_active).length,
-    paused: all.filter((p) => !p.is_active).length,
-    out_of_stock: all.filter(isSoldOut).length,
-    low_stock: all.filter(needsRestock).length,
-  }
-
-  const statusOptions: { key: StatusFilter; label: string }[] = [
-    { key: 'all', label: 'Todos' },
-    { key: 'active', label: 'Activos' },
-    { key: 'paused', label: 'Pausados' },
-    { key: 'out_of_stock', label: 'Agotados' },
-    // Solo para quien controla el stock de algún producto
-    ...(statusFilter === 'low_stock' || all.some((p) => p.stock != null)
-      ? [{ key: 'low_stock' as const, label: 'Stock bajo' }]
-      : []),
-    // Solo cuando hay alguno
-    ...(statusFilter === 'no_image' || counts.no_image > 0
-      ? [{ key: 'no_image' as const, label: 'Sin foto' }]
-      : []),
-    ...(statusFilter === 'deleted' || counts.deleted > 0
-      ? [{ key: 'deleted' as const, label: 'Eliminados' }]
-      : []),
-  ]
-  const isDeletedView = statusFilter === 'deleted'
-
-  const changeStatusFilter = (key: StatusFilter) => {
-    setStatusFilter(key)
-    // A los eliminados no se les cambia nada de a varios
-    if (key === 'deleted') setSelectedIds(null)
-    if (searchParams.get('filter')) setSearchParams({})
-  }
-
-  const brands = getBrands(all)
-  // Si era la última con esa marca, el filtro ya no existe
-  const brandFilter = searchBrand === NO_BRAND || brands.includes(searchBrand) ? searchBrand : ''
-
-  const listed = isDeletedView ? deleted : all
-  const filteredProducts = searchProducts(listed, searchName).filter((p) => {
-    const matchesBrand =
-      brandFilter === '' || (brandFilter === NO_BRAND ? !p.brand : p.brand === brandFilter)
-    const matchesCategory = searchCategoryId === '' || p.category_id === searchCategoryId
-    const matchesStatus =
-      statusFilter === 'all' ||
-      statusFilter === 'deleted' ||
-      (statusFilter === 'no_image' && withoutImage(p)) ||
-      (statusFilter === 'active' && p.is_active) ||
-      (statusFilter === 'paused' && !p.is_active) ||
-      (statusFilter === 'out_of_stock' && isSoldOut(p)) ||
-      (statusFilter === 'low_stock' && needsRestock(p))
-    return matchesBrand && matchesCategory && matchesStatus
-  })
-
-  // De la lista y no del Set: alguno se pudo haber eliminado
-  const chosenIds = all.filter((p) => selectedIds?.has(p.id)).map((p) => p.id)
-  const visibleIds = filteredProducts.map((p) => p.id)
-  const hiddenChosen = chosenIds.filter((id) => !visibleIds.includes(id)).length
-  const allVisibleChosen = visibleIds.every((id) => selectedIds?.has(id))
-
-  const toggleVisible = () => {
-    const next = new Set(selectedIds)
-    for (const id of visibleIds) {
-      if (allVisibleChosen) next.delete(id)
-      else next.add(id)
-    }
-    setSelectedIds(next)
-  }
-
-  const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? '—'
+  const active = listed.filter((product) => product.is_active).length
 
   return (
-    <div className={styles.page}>
-      {/* Barra superior fija */}
-      <div className={styles.filtersWrapper}>
-        <div className={styles.filtersTop}>
-          <label className={styles.searchBox}>
-            <input
-              type="text"
-              className={styles.searchInput}
-              placeholder="Buscar por nombre, marca o descripción..."
-              value={searchName}
-              onChange={(e) => setSearchName(e.target.value)}
-            />
-          </label>
-
-          <span className={styles.filterLabel}>Estado</span>
-          <div className={styles.statusGroup}>
-            {statusOptions.map((o) => (
-              <button
-                key={o.key}
-                type="button"
-                className={`${styles.chip} ${statusFilter === o.key ? styles.chipActive : ''}`}
-                onClick={() => changeStatusFilter(o.key)}
-              >
-                {o.label}
-                <span className={styles.chipCount}>{counts[o.key]}</span>
-              </button>
-            ))}
+    <>
+      <ProductsHeader
+        summary={products ? `${active} en la tienda, ${listed.length - active} en pausa` : ' '}
+        aside={
+          <div className={styles.aside}>
+            <button type="button" className={buttons.button} onClick={() => setIsSheetOpen(true)}>
+              Excel
+            </button>
+            <Link to="/products/nuevo" className={`${buttons.button} ${buttons.primary}`}>
+              Nuevo producto
+            </Link>
           </div>
+        }
+      />
 
-          <button className={styles.createButton} onClick={openCreate}>
-            <PlusIcon size={16} />
-            Nuevo producto
-          </button>
+      <div className={rows.filters}>
+        <div className={styles.search}>
+          <input
+            type="search"
+            className={fields.input}
+            placeholder="Nombre, descripción o marca"
+            aria-label="Buscar productos"
+            autoComplete="off"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <select
+            className={fields.input}
+            aria-label="Categoría"
+            value={categoryId}
+            onChange={(event) => set({ cat: event.target.value })}
+          >
+            <option value="">Todas las categorías</option>
+            {categories?.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {brands.length > 0 && (
+            <select
+              className={fields.input}
+              aria-label="Marca"
+              value={brand}
+              onChange={(event) =>
+                set({ marca: event.target.value === NO_BRAND ? 'sin' : event.target.value })
+              }
+            >
+              <option value="">Todas las marcas</option>
+              <option value={NO_BRAND}>Sin marca</option>
+              {brands.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            className={fields.input}
+            aria-label="Ordenar"
+            value={PRODUCT_ORDERS.find(({ key }) => key === order)?.key ?? 'name'}
+            onChange={(event) =>
+              set({ orden: event.target.value === 'name' ? null : event.target.value })
+            }
+          >
+            {PRODUCT_ORDERS.map(({ key, label }) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
-
-        <div className={styles.filtersBottom}>
-          <div className={`${styles.chipRow} ${styles.categoryRow}`}>
-            <button
-              type="button"
-              className={`${styles.chip} ${searchCategoryId === '' ? styles.chipActive : ''}`}
-              onClick={() => setSearchCategoryId('')}
-            >
-              Todas las categorías
-            </button>
-            {categories?.map((c) => (
+        <div className={chips.chips}>
+          {PRODUCT_FILTERS.map(({ key, label, onlyIfAny }) => {
+            const count = all.filter((product) => matchesFilter(product, key, threshold)).length
+            if (onlyIfAny && count === 0 && key !== filter) return null
+            return (
               <button
-                key={c.id}
+                key={key}
                 type="button"
-                className={`${styles.chip} ${searchCategoryId === c.id ? styles.chipActive : ''}`}
-                onClick={() => setSearchCategoryId(searchCategoryId === c.id ? '' : c.id)}
+                className={chips.chip}
+                aria-pressed={key === filter}
+                onClick={() => {
+                  // A los eliminados no se les cambia nada de a varios
+                  if (key === 'deleted') setChosen(new Set())
+                  set({ filter: key === 'all' ? null : key })
+                }}
               >
-                {c.name}
+                {label}
+                {products && ` ${count}`}
               </button>
-            ))}
-          </div>
-
-          <div className={styles.tools}>
-            {brands.length > 0 && (
-              <select
-                className={`${styles.toolButton} ${styles.brandSelect} ${brandFilter ? styles.toolActive : ''}`}
-                value={brandFilter}
-                onChange={(e) => setSearchBrand(e.target.value)}
-                aria-label="Filtrar por marca"
-              >
-                <option value="">Marca: todas</option>
-                <option value={NO_BRAND}>Sin marca</option>
-                {brands.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button
-              type="button"
-              hidden={isDeletedView}
-              className={`${styles.toolButton} ${selectedIds ? styles.toolActive : ''}`}
-              aria-pressed={selectedIds !== null}
-              onClick={() => setSelectedIds(selectedIds ? null : new Set())}
-            >
-              Seleccionar
-            </button>
-            <button
-              type="button"
-              hidden={isDeletedView}
-              className={styles.toolButton}
-              onClick={() => {
-                // Con productos elegidos, el cambio es para esos
-                if (chosenIds.length === 0) setSelectedIds(null)
-                setIsPriceOpen(true)
-              }}
-            >
-              Precios
-            </button>
-            <button
-              type="button"
-              hidden={isDeletedView}
-              className={styles.toolButton}
-              onClick={() => setIsSheetOpen(true)}
-            >
-              Planilla
-            </button>
-          </div>
+            )
+          })}
         </div>
       </div>
 
-      {/* Lista */}
-      {isLoading ? (
-        <p className={styles.loadingText}>Cargando productos...</p>
-      ) : !listed.length ? (
-        <p className={styles.emptyText}>
-          {isDeletedView ? 'No hay productos eliminados.' : 'No hay productos todavía.'}
+      {isError && (
+        <LoadError
+          message={
+            products ? 'No se pudo actualizar la lista.' : 'No se pudieron cargar los productos.'
+          }
+          onRetry={() => void refetch()}
+        />
+      )}
+      {!products ? (
+        !isError && (
+          <p className={rows.message} role="status">
+            Cargando productos...
+          </p>
+        )
+      ) : visible.length === 0 ? (
+        <p className={rows.message}>
+          {listed.length === 0 && !isDeletedView
+            ? 'Todavía no hay productos. Cargá el primero, o varios juntos con Excel.'
+            : 'No hay productos con estos filtros.'}
         </p>
-      ) : filteredProducts.length === 0 ? (
-        <p className={styles.emptyText}>No hay productos que coincidan con los filtros.</p>
       ) : (
-        <ul className={styles.list}>
-          {filteredProducts.map((product) => (
-            <li
-              key={product.id}
-              className={`${styles.card} ${!product.is_active ? styles.cardInactive : ''} ${
-                selectedIds?.has(product.id) ? styles.cardSelected : ''
-              }`}
-              onClick={() => {
-                if (selectedIds) toggleSelected(product.id)
-                else if (!isDeletedView) openEdit(product)
-              }}
-            >
-              <div className={styles.cardImageWrap}>
-                {product.image_url ? (
-                  <img
-                    src={product.image_url}
-                    alt={product.name}
-                    className={styles.cardImage}
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className={styles.cardImagePlaceholder}>
-                    <ImageIcon size={32} />
-                  </span>
-                )}
-                {isDeletedView ? null : selectedIds ? (
+        <>
+          {!isDeletedView && (
+            <div className={`${rows.head} ${styles.columns}`}>
+              <input
+                ref={selectAll}
+                type="checkbox"
+                className={styles.check}
+                aria-label="Elegir todos los que se ven"
+                checked={visibleChosen === visibleIds.length}
+                onChange={toggleVisible}
+              />
+              <span />
+              <span>Producto</span>
+              <span>Precio</span>
+              <span>Stock</span>
+              <span>En la tienda</span>
+              <span>Dest.</span>
+            </div>
+          )}
+          <ul className={rows.list}>
+            {visible.map((product) => {
+              const { id, name, description, is_active, is_featured } = product
+              const category = categories?.find((option) => option.id === product.category_id)
+              const about = (
+                <div className={rows.soft}>
+                  {[category?.name, product.brand].filter(Boolean).join(', ')}
+                </div>
+              )
+              const photo = product.image_url ? (
+                <img src={product.image_url} alt="" loading="lazy" className={rows.photo} />
+              ) : (
+                <span className={`${rows.photo} ${styles.noPhoto}`}>Sin foto</span>
+              )
+
+              if (isDeletedView) {
+                return (
+                  <li key={id} className={`${rows.row} ${styles.deleted}`}>
+                    {photo}
+                    <div className={rows.main}>
+                      <strong>{name}</strong> <span className={rows.soft}>{description}</span>
+                      {about}
+                    </div>
+                    <div className={styles.deletedActions}>
+                      <button
+                        type="button"
+                        className={buttons.button}
+                        onClick={() => void handleRestore(product)}
+                        disabled={restoreProduct.isPending}
+                      >
+                        Recuperar
+                      </button>
+                      <button
+                        type="button"
+                        className={`${buttons.button} ${buttons.danger}`}
+                        onClick={() => setToDestroy(product)}
+                      >
+                        Borrar definitivamente
+                      </button>
+                    </div>
+                  </li>
+                )
+              }
+
+              return (
+                <li key={id} className={`${rows.row} ${styles.columns}`}>
                   <input
                     type="checkbox"
-                    className={styles.cardCheck}
-                    checked={selectedIds.has(product.id)}
-                    onChange={() => toggleSelected(product.id)}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={`Elegir ${product.name}`}
+                    className={styles.check}
+                    aria-label={`Elegir ${name}`}
+                    checked={chosen.has(id)}
+                    onChange={() => toggle(id)}
                   />
-                ) : (
-                  <button
-                    type="button"
-                    className={`${styles.starButton} ${product.is_featured ? styles.starButtonOn : ''}`}
-                    onClick={(e) => handleToggleFeatured(product, e)}
-                    title={product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'}
-                    aria-label={
-                      product.is_featured ? 'Quitar de destacados' : 'Marcar como destacado'
-                    }
-                  >
-                    <StarIcon size={16} filled={product.is_featured} />
-                  </button>
-                )}
-                {!product.is_active && !isDeletedView && (
-                  <span className={styles.pausedRibbon}>Pausado</span>
-                )}
-              </div>
-
-              <div className={styles.cardBody}>
-                <span className={styles.cardName} title={product.name}>
-                  {product.name}
-                </span>
-                {product.description && (
-                  <span className={styles.cardDesc} title={product.description}>
-                    {product.description}
-                  </span>
-                )}
-                <span className={styles.cardCategory}>
-                  {categoryName(product.category_id)}
-                  {product.brand && ` · ${product.brand}`}
-                </span>
-                <div className={styles.cardTags}>
-                  {selectedIds || isDeletedView ? (
-                    <span className={styles.cardPrice}>
-                      {product.price != null ? formatPrice(product.price) : 'Sin precio'}
-                    </span>
-                  ) : (
-                    <CardPrice
-                      price={product.price}
-                      label={product.price != null ? formatPrice(product.price) : 'Sin precio'}
-                      productName={product.name}
-                      onSave={(price) => savePrice(product, price)}
+                  {photo}
+                  <div className={rows.main}>
+                    <Link to={`/products/${id}`} className={styles.name}>
+                      {name}
+                    </Link>{' '}
+                    <span className={rows.soft}>{description}</span>
+                    {about}
+                  </div>
+                  <div className={styles.price}>
+                    <PriceCell product={product} onSave={(price) => handlePrice(product, price)} />
+                  </div>
+                  <div className={styles.stock}>
+                    {isSoldOut(product) ? (
+                      <span className={`${tags.tag} ${tags.danger}`}>No hay</span>
+                    ) : product.stock == null ? (
+                      <span className={rows.soft}>No se cuenta</span>
+                    ) : (
+                      <span className={rows.marks}>
+                        {product.stock}
+                        {isRunningLow(product, threshold) && (
+                          <span className={`${tags.tag} ${tags.attention}`}>Queda poco</span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.active}>
+                    <Switch
+                      isOn={is_active}
+                      text={is_active ? 'Se ve' : 'Pausado'}
+                      label={`${name} se ve en la tienda`}
+                      disabled={saveProduct.isPending}
+                      onChange={() => handleActive(product)}
                     />
-                  )}
-                  {isSoldOut(product) && <span className={styles.tagOut}>Agotado</span>}
-                  {product.is_featured && <span className={styles.tagFeatured}>Destacado</span>}
-                </div>
-              </div>
-
-              {isDeletedView && (
-                <div className={styles.cardFooter}>
+                  </div>
                   <button
                     type="button"
-                    className={`${styles.iconBtn} ${styles.stockBtn} ${styles.iconBtnActivate}`}
-                    onClick={() => void handleRestore(product)}
-                    disabled={restoreProduct.isPending}
+                    className={`${styles.star} ${is_featured ? styles.starOn : ''}`}
+                    aria-pressed={is_featured}
+                    aria-label={`${name} destacado`}
+                    title={is_featured ? 'Quitar de destacados' : 'Sumar a destacados'}
+                    disabled={saveProduct.isPending}
+                    onClick={() => handleFeatured(product)}
                   >
-                    Recuperar
+                    <StarIcon size={18} filled={is_featured} />
                   </button>
-                  <button
-                    type="button"
-                    className={`${styles.iconBtn} ${styles.stockBtn} ${styles.iconBtnDelete}`}
-                    onClick={() => setProductToDestroy(product)}
-                    disabled={destroyProduct.isPending}
-                  >
-                    Borrar definitivamente
-                  </button>
-                </div>
-              )}
-
-              {!selectedIds && !isDeletedView && (
-                <div className={styles.cardFooter}>
-                  <button
-                    type="button"
-                    className={`${styles.iconBtn} ${styles.stockBtn} ${
-                      needsRestock(product) ? styles.stockBtnLow : ''
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setStockProductId(product.id)
-                    }}
-                  >
-                    {product.stock != null ? `Stock: ${product.stock}` : 'Controlar stock'}
-                  </button>
-                  <button
-                    className={`${styles.iconBtn} ${
-                      product.is_active ? styles.iconBtnPause : styles.iconBtnActivate
-                    }`}
-                    onClick={(e) => handleToggleActive(product, e)}
-                    disabled={updateProduct.isPending}
-                    title={product.is_active ? 'Pausar' : 'Activar'}
-                  >
-                    {product.is_active ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
-                    {product.is_active ? 'Pausar' : 'Activar'}
-                  </button>
-                  <button
-                    className={styles.iconBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      openEdit(product)
-                    }}
-                    title="Editar"
-                    aria-label="Editar"
-                  >
-                    <EditIcon size={15} />
-                  </button>
-                  <button
-                    className={`${styles.iconBtn} ${styles.iconBtnDelete}`}
-                    onClick={(e) => handleDeleteRequest(product, e)}
-                    disabled={deleteProduct.isPending}
-                    title="Eliminar"
-                    aria-label="Eliminar"
-                  >
-                    <TrashIcon size={15} />
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
 
-      {selectedIds && (
-        <div className={styles.selectionBar}>
-          <span className={styles.selectionCount} role="status">
-            {chosenIds.length === 1 ? '1 elegido' : `${chosenIds.length} elegidos`}
-            {hiddenChosen > 0 && (
+      {chosenIds.length > 0 && (
+        <div className={bar.bar}>
+          <div className={bar.text} role="status">
+            <strong>{chosenIds.length === 1 ? '1 elegido' : `${chosenIds.length} elegidos`}</strong>
+            {hidden > 0 && (
               <small>
-                {hiddenChosen === 1 ? '1 no se ve' : `${hiddenChosen} no se ven`} con estos filtros
+                , {hidden === 1 ? '1 no se ve' : `${hidden} no se ven`} con estos filtros
               </small>
             )}
-          </span>
-          <button
-            type="button"
-            className={styles.toolButton}
-            onClick={toggleVisible}
-            disabled={visibleIds.length === 0}
-          >
-            {allVisibleChosen && visibleIds.length > 0 ? 'Ninguno' : `Todos (${visibleIds.length})`}
-          </button>
-          <button
-            type="button"
-            className={styles.toolButton}
-            onClick={() => setIsBrandOpen(true)}
-            disabled={chosenIds.length === 0}
-          >
-            Poner marca
-          </button>
-          <button
-            type="button"
-            className={styles.toolButton}
-            onClick={() => setIsPriceOpen(true)}
-            disabled={chosenIds.length === 0}
-          >
-            Cambiar precios
-          </button>
-          <button
-            type="button"
-            className={styles.selectionClose}
-            onClick={() => setSelectedIds(null)}
-            aria-label="Terminar la selección"
-          >
-            <CloseIcon size={18} />
-          </button>
+            {!isDeletedView && visibleChosen < visibleIds.length && (
+              <button type="button" className={styles.chooseAll} onClick={toggleVisible}>
+                Elegir los {visibleIds.length} que se ven
+              </button>
+            )}
+          </div>
+          <div className={bar.buttons}>
+            <button type="button" className={buttons.button} onClick={() => setIsBrandOpen(true)}>
+              Poner marca
+            </button>
+            <button
+              type="button"
+              className={buttons.button}
+              onClick={() => navigate('/precios', { state: { ids: chosenIds } })}
+            >
+              Cambiar precios
+            </button>
+            <button
+              type="button"
+              className={buttons.button}
+              onClick={() => void setActive(chosenActive, false)}
+              disabled={chosenActive.length === 0 || setProductsActive.isPending}
+            >
+              {setProductsActive.isPending ? 'Guardando...' : 'Pausar'}
+            </button>
+            <button type="button" className={buttons.button} onClick={() => setChosen(new Set())}>
+              Listo
+            </button>
+          </div>
         </div>
-      )}
-
-      {/* Ventana centrada de edición / creación */}
-      {isDialogOpen &&
-        createPortal(
-          <>
-            <div className={styles.overlay} onClick={closeDialog} />
-            <form className={styles.dialog} onSubmit={handleSubmit} role="dialog" aria-modal="true">
-              <div className={styles.dialogHeader}>
-                <h2 className={styles.dialogTitle}>
-                  {isCreating ? 'Nuevo producto' : 'Editar producto'}
-                </h2>
-                <button
-                  type="button"
-                  className={styles.closeButton}
-                  onClick={closeDialog}
-                  aria-label="Cerrar"
-                >
-                  <CloseIcon size={18} />
-                </button>
-              </div>
-
-              <div className={styles.dialogBody}>
-                <div className={styles.imageCol}>
-                  <div className={styles.imageBox}>
-                    {imagePreview ? (
-                      <img src={imagePreview} alt="Vista previa" className={styles.imagePreview} />
-                    ) : (
-                      <span className={styles.imageEmpty}>
-                        <ImageIcon size={36} />
-                        Sin imagen
-                      </span>
-                    )}
-                  </div>
-                  <label className={styles.fileButton}>
-                    {imagePreview ? 'Cambiar imagen' : 'Subir imagen'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageFile}
-                      disabled={isSaving}
-                      className={styles.fileInput}
-                    />
-                  </label>
-                  {form.imageFile && <span className={styles.fileName}>{form.imageFile.name}</span>}
-                  {uploadImage.isPending && (
-                    <p className={styles.uploadingText}>Subiendo imagen...</p>
-                  )}
-                </div>
-
-                <div className={styles.fieldsCol}>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Nombre *</label>
-                    <input
-                      name="name"
-                      value={form.name}
-                      onChange={handleField}
-                      className={styles.input}
-                      placeholder="Ej: Yerba mate 1 kg"
-                      disabled={isSaving}
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label}>Descripción</label>
-                    <textarea
-                      name="description"
-                      value={form.description}
-                      onChange={handleField}
-                      className={styles.textarea}
-                      placeholder="Descripción breve del producto"
-                      rows={2}
-                      disabled={isSaving}
-                    />
-                  </div>
-
-                  <div className={styles.fieldRow}>
-                    <div className={styles.field}>
-                      <label className={styles.label}>Precio</label>
-                      <input
-                        name="price"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={form.price}
-                        onChange={handleField}
-                        className={styles.input}
-                        placeholder="0"
-                        disabled={isSaving}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label className={styles.label}>Categoría *</label>
-                      <select
-                        name="category_id"
-                        value={form.category_id}
-                        onChange={handleField}
-                        className={styles.select}
-                        disabled={isSaving}
-                        required
-                      >
-                        <option value="">Seleccionar</option>
-                        {categories?.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="product-brand">
-                      Marca
-                    </label>
-                    <input
-                      id="product-brand"
-                      name="brand"
-                      list="product-brands"
-                      autoComplete="off"
-                      maxLength={MAX_BRAND_LENGTH}
-                      value={form.brand}
-                      onChange={handleField}
-                      className={styles.input}
-                      placeholder="Opcional. Ej: Quilmes"
-                      disabled={isSaving}
-                    />
-                    <datalist id="product-brands">
-                      {brands.map((brand) => (
-                        <option key={brand} value={brand} />
-                      ))}
-                    </datalist>
-                  </div>
-
-                  <div className={styles.toggleList}>
-                    <label className={styles.toggleRow}>
-                      <span>
-                        <strong>Producto activo</strong>
-                        <small>Si está pausado, no se muestra en la tienda.</small>
-                      </span>
-                      <input
-                        name="is_active"
-                        type="checkbox"
-                        className={styles.switch}
-                        checked={form.is_active}
-                        onChange={handleField}
-                        disabled={isSaving}
-                      />
-                    </label>
-                    <label className={styles.toggleRow}>
-                      <span>
-                        <strong>Destacado</strong>
-                        <small>
-                          Aparece en el carrusel de la tienda (
-                          {featuredOthers + (form.is_featured ? 1 : 0)}/{MAX_FEATURED_PRODUCTS}).
-                        </small>
-                      </span>
-                      <input
-                        name="is_featured"
-                        type="checkbox"
-                        className={styles.switch}
-                        checked={form.is_featured}
-                        onChange={handleField}
-                        disabled={isSaving || (featuredLimitReached && !form.is_featured)}
-                      />
-                    </label>
-                    <label className={styles.toggleRow}>
-                      <span>
-                        <strong>Agotado</strong>
-                        <small>
-                          Se muestra en la tienda pero no se puede reservar. Si controlás el stock,
-                          en 0 se agota solo.
-                        </small>
-                      </span>
-                      <input
-                        name="is_out_of_stock"
-                        type="checkbox"
-                        className={styles.switch}
-                        checked={form.is_out_of_stock}
-                        onChange={handleField}
-                        disabled={isSaving}
-                      />
-                    </label>
-                    {featuredLimitReached && !form.is_featured && (
-                      <p className={styles.hintWarning}>
-                        Ya hay {MAX_FEATURED_PRODUCTS} productos destacados. Quitá uno para poder
-                        destacar este.
-                      </p>
-                    )}
-                  </div>
-
-                  {formError && (
-                    <p className={styles.formError} role="alert">
-                      <AlertIcon size={16} />
-                      {formError}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className={styles.dialogFooter}>
-                {!isCreating && selected && (
-                  <button
-                    type="button"
-                    className={styles.deleteButton}
-                    aria-label="Eliminar producto"
-                    onClick={() => handleDeleteRequest(selected)}
-                    disabled={isSaving}
-                  >
-                    <TrashIcon size={16} />
-                    <span className={styles.deleteLabel}>Eliminar</span>
-                  </button>
-                )}
-                {!isCreating && selected && (
-                  <button
-                    type="button"
-                    className={`${styles.cancelButton} ${styles.duplicateButton}`}
-                    onClick={duplicate}
-                    disabled={isSaving}
-                  >
-                    Duplicar
-                  </button>
-                )}
-                <span className={styles.footerSpacer} />
-                <button
-                  type="button"
-                  className={styles.cancelButton}
-                  onClick={closeDialog}
-                  disabled={isSaving}
-                >
-                  Cancelar
-                </button>
-                <button type="submit" className={styles.saveButton} disabled={isSaving}>
-                  {isSaving ? 'Guardando...' : isCreating ? 'Crear producto' : 'Guardar cambios'}
-                </button>
-              </div>
-            </form>
-          </>,
-          document.body
-        )}
-
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
-        </div>
-      )}
-
-      {stockProduct && (
-        <StockModal product={stockProduct} threshold={lowStockThreshold} onClose={closeStock} />
       )}
 
       {isBrandOpen && (
-        <BrandModal
+        <BrandDialog
           productIds={chosenIds}
           brands={brands}
-          onClose={closeBrand}
-          onSaved={(brand) => {
-            const count = chosenIds.length === 1 ? '1 producto' : `${chosenIds.length} productos`
+          onClose={() => setIsBrandOpen(false)}
+          onSaved={(saved) => {
             setIsBrandOpen(false)
-            setSelectedIds(null)
-            showToast(brand ? `Marca "${brand}" puesta a ${count}.` : `${count} sin marca.`)
+            const count = chosenIds.length === 1 ? '1 producto' : `${chosenIds.length} productos`
+            showToast(saved ? `${count} con la marca ${saved}.` : `${count} sin marca.`)
           }}
         />
       )}
-
-      {isPriceOpen && (
-        <PriceModal
-          products={all}
-          categories={categories ?? []}
-          selectedIds={selectedIds}
-          initialBrand={brandFilter === NO_BRAND ? '' : brandFilter}
-          initialCategoryId={searchCategoryId}
-          onApplied={() => setSelectedIds(null)}
-          onClose={closePrice}
-        />
+      {isSheetOpen && <SheetModal onClose={() => setIsSheetOpen(false)} />}
+      {toDestroy && (
+        <Dialog
+          title={`Borrar ${toDestroy.name} definitivamente`}
+          onClose={() => !destroyProduct.isPending && setToDestroy(null)}
+          actions={
+            <>
+              <button
+                type="button"
+                className={buttons.button}
+                onClick={() => setToDestroy(null)}
+                disabled={destroyProduct.isPending}
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                className={`${buttons.button} ${buttons.danger}`}
+                onClick={() => handleDestroy(toDestroy)}
+                disabled={destroyProduct.isPending}
+              >
+                {destroyProduct.isPending ? 'Borrando...' : 'Borrar'}
+              </button>
+            </>
+          }
+        >
+          <p>
+            No se puede recuperar. Se pierden también sus movimientos de stock y su historial de
+            precios. Las reservas que lo llevan no cambian.
+          </p>
+          {destroyProduct.isError && (
+            <p className={fields.error} role="alert">
+              No se pudo borrar. Revisá la conexión.
+            </p>
+          )}
+        </Dialog>
       )}
-
-      {isSheetOpen && <SheetModal onClose={closeSheet} />}
-
-      {productToPause && (
-        <ConfirmModal
-          title="Pausar producto"
-          message={`¿Pausar "${productToPause.name}"? Dejará de verse en la tienda hasta que lo actives de nuevo.`}
-          confirmLabel="Pausar"
-          isWarning={true}
-          onConfirm={handlePauseConfirm}
-          onCancel={() => setProductToPause(null)}
-        />
-      )}
-
-      {confirmPauseOnSave && (
-        <ConfirmModal
-          title="Pausar producto"
-          message={`Vas a guardar "${form.name.trim() || selected?.name}" como pausado. Dejará de verse en la tienda hasta que lo actives de nuevo.`}
-          confirmLabel="Pausar y guardar"
-          isWarning={true}
-          onConfirm={() => {
-            setConfirmPauseOnSave(false)
-            void saveForm()
-          }}
-          onCancel={() => setConfirmPauseOnSave(false)}
-        />
-      )}
-
-      {productToDelete && (
-        <ConfirmModal
-          title="Eliminar producto"
-          message={`¿Eliminar "${productToDelete.name}"? Deja de verse en la tienda. Lo podés recuperar desde Eliminados.`}
-          confirmLabel="Eliminar"
-          isDanger={true}
-          onConfirm={handleDeleteConfirm}
-          onCancel={() => setProductToDelete(null)}
-        />
-      )}
-
-      {productToDestroy && (
-        <ConfirmModal
-          title="Borrar definitivamente"
-          message={`¿Borrar "${productToDestroy.name}" para siempre? Las reservas ya hechas se conservan. Esta acción no se puede deshacer.`}
-          confirmLabel="Borrar"
-          isDanger={true}
-          onConfirm={handleDestroyConfirm}
-          onCancel={() => setProductToDestroy(null)}
-        />
-      )}
-    </div>
+    </>
   )
 }
 

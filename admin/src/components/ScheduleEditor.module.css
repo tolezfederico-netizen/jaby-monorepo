@@ -39,7 +39,7 @@
   width: 1.125rem;
   height: 1.125rem;
   flex-shrink: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-brand-dark);
   cursor: pointer;
 }
 
@@ -80,7 +80,7 @@
 .time:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
 .link,
@@ -92,7 +92,7 @@
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: none;
   border: none;
   cursor: pointer;

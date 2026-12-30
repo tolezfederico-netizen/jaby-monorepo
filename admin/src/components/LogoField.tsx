@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSetLogo } from '../hooks/useLogo'
 import ConfirmModal from './ConfirmModal'
+import buttons from '../styles/buttons.module.css'
 import styles from './LogoField.module.css'
 
 /** Logo de la tienda. Se guarda solo, sin esperar al botón del formulario. */
@@ -18,13 +19,12 @@ function LogoField({ logoUrl }: { logoUrl: string | null }) {
 
   return (
     <div className={styles.field}>
-      <span className={styles.label}>Logo</span>
       <div className={styles.row}>
         <div className={styles.preview}>
           {logoUrl ? <img src={logoUrl} alt="Logo actual" /> : <span>Sin logo</span>}
         </div>
         <div className={styles.actions}>
-          <label className={`${styles.button} ${busy ? styles.disabled : ''}`}>
+          <label className={`${buttons.button} ${busy ? styles.disabled : ''}`}>
             {busy ? 'Guardando...' : logoUrl ? 'Cambiar logo' : 'Subir logo'}
             <input
               type="file"
@@ -37,7 +37,7 @@ function LogoField({ logoUrl }: { logoUrl: string | null }) {
           {logoUrl && (
             <button
               type="button"
-              className={styles.remove}
+              className={`${buttons.button} ${buttons.danger}`}
               onClick={() => setIsRemoving(true)}
               disabled={busy}
             >

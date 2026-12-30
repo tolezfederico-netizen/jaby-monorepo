@@ -1,96 +1,147 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { getDistanceSale } from '@jaby/shared'
+import { useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useWaitingOrdersCount } from '../hooks/useOrders'
 import { useStoreConfig } from '../hooks/useStoreConfig'
-import { useWithdrawals } from '../hooks/useWithdrawals'
 import {
-  CategoriesIcon,
-  CustomersIcon,
-  DashboardIcon,
-  MediaIcon,
-  OrdersIcon,
-  ProductsIcon,
-  ReportsIcon,
-  SettingsIcon,
-  WithdrawalIcon,
-} from './icons'
+  BAR_SECTIONS,
+  CUSTOMERS,
+  getSection,
+  MENU,
+  MORE_SECTIONS,
+  ORDERS,
+  PRICES,
+  PRODUCTS,
+  REPORTS,
+  STOCK,
+  type Section,
+} from '../lib/sections'
+import { hasUnsavedChanges, leaveSafely } from '../lib/unsavedChanges'
+import MoreSheet from './MoreSheet'
+import SectionHeader from './SectionHeader'
+import StoreState from './StoreState'
 import styles from './AdminLayout.module.css'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', exact: true, Icon: DashboardIcon },
-  { to: '/orders', label: 'Reservas', exact: false, Icon: OrdersIcon },
-  { to: '/products', label: 'Productos', exact: false, Icon: ProductsIcon },
-  { to: '/categories', label: 'Categorías', exact: false, Icon: CategoriesIcon },
-  { to: '/contenido-multimedia', label: 'Contenido Multimedia', exact: false, Icon: MediaIcon },
-  { to: '/customers', label: 'Clientes', exact: false, Icon: CustomersIcon },
-  { to: '/arrepentimientos', label: 'Arrepentimientos', exact: false, Icon: WithdrawalIcon },
-  { to: '/reportes', label: 'Reportes', exact: false, Icon: ReportsIcon },
-  { to: '/settings', label: 'Configuración', exact: false, Icon: SettingsIcon },
-] as const
+const WITH_HEADER = [ORDERS, STOCK, PRODUCTS, PRICES, CUSTOMERS, REPORTS]
 
 function AdminLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isMoreOpen, setIsMoreOpen] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
+  const { pathname } = useLocation()
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const { data: config } = useStoreConfig()
-  const { data: withdrawals } = useWithdrawals()
-  // Solo para quien vende a distancia, o si ya llegó alguna
-  const showWithdrawals = getDistanceSale(config).applies || !!withdrawals?.length
-  const navItems = NAV_ITEMS.filter((item) => item.to !== '/arrepentimientos' || showWithdrawals)
+  const { data: waitingCount = 0 } = useWaitingOrdersCount()
 
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login', { replace: true })
+  const closeMore = useCallback(() => setIsMoreOpen(false), [])
+
+  const current = getSection(pathname)
+  const signOutNow = async () => {
+    setSignOutFailed(false)
+    try {
+      await signOut()
+      navigate('/login', { replace: true })
+    } catch {
+      setSignOutFailed(true)
+    }
   }
+
+  const handleSignOut = () => {
+    // La pregunta quedaría tapada por la ventana "Más"
+    if (hasUnsavedChanges()) closeMore()
+    leaveSafely(() => void signOutNow())
+  }
+
+  const renderLink = (section: Section, className: string, children?: ReactNode) => (
+    <Link
+      key={section.to}
+      to={section.to}
+      className={`${className} ${section === current ? styles.active : ''}`}
+      aria-current={section === current ? 'page' : undefined}
+      onClick={closeMore}
+    >
+      {section.label}
+      {children}
+    </Link>
+  )
+
+  // Lo que va en la sección Reservas: las nuevas más las que hay que preparar
+  const renderCount = (section: Section) =>
+    section.to === '/orders' &&
+    waitingCount > 0 && (
+      <span className={styles.count}>
+        {waitingCount}
+        <span className={styles.srOnly}> por atender</span>
+      </span>
+    )
+
+  const account = (
+    <div className={styles.account}>
+      {config && <StoreState config={config} />}
+      <span className={styles.userEmail}>{user?.email}</span>
+      <button type="button" className={styles.signOut} onClick={handleSignOut}>
+        Cerrar sesión
+      </button>
+      {signOutFailed && (
+        <p className={styles.signOutError} role="alert">
+          No se pudo cerrar la sesión. Revisá la conexión.
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <div className={styles.shell}>
-      <div className={styles.mobileBar} aria-hidden="true" />
-      <button
-        className={styles.hamburger}
-        onClick={() => setIsSidebarOpen(true)}
-        aria-label="Abrir menú"
-      >
-        ☰
-      </button>
-
-      {isSidebarOpen && <div className={styles.overlay} onClick={() => setIsSidebarOpen(false)} />}
-
-      <aside className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}>
-        <div className={styles.brand}>
-          <span className={styles.brandName}>{config?.store_name || 'Tienda'}</span>
-          <span className={styles.brandLabel}>Admin</span>
-        </div>
-
-        <nav className={styles.nav}>
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.exact}
-              className={({ isActive }) =>
-                `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
-              }
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              <item.Icon size={18} />
-              {item.label}
-            </NavLink>
+      <aside className={styles.menu}>
+        <p className={styles.storeName}>{config?.store_name || 'Tienda'}</p>
+        <nav className={styles.groups} aria-label="Secciones">
+          {MENU.map((group) => (
+            <div key={group.label}>
+              <p className={styles.groupLabel}>{group.label}</p>
+              {group.sections.map((section) =>
+                renderLink(section, styles.menuLink, renderCount(section))
+              )}
+            </div>
           ))}
         </nav>
-
-        <div className={styles.footer}>
-          <span className={styles.userEmail}>{user?.email}</span>
-          <button className={styles.signOutButton} onClick={handleSignOut}>
-            Salir
-          </button>
-        </div>
+        {account}
       </aside>
 
       <main className={styles.main}>
-        <Outlet />
+        <div className={styles.content}>
+          {/* Inicio y las ya rehechas tienen su propio encabezado */}
+          {current && current.to !== '/' && !WITH_HEADER.includes(current) && (
+            <SectionHeader title={current.label} tabs={current.tabs} />
+          )}
+          <Outlet />
+        </div>
       </main>
+
+      <nav className={styles.bar} aria-label="Secciones">
+        {BAR_SECTIONS.map((section) => renderLink(section, styles.barLink, renderCount(section)))}
+        <button
+          type="button"
+          className={`${styles.barLink} ${
+            current && MORE_SECTIONS.includes(current) ? styles.active : ''
+          }`}
+          aria-haspopup="dialog"
+          onClick={() => setIsMoreOpen(true)}
+        >
+          Más
+        </button>
+      </nav>
+
+      {isMoreOpen && (
+        <MoreSheet onClose={closeMore}>
+          <nav aria-label="Más secciones">
+            {MORE_SECTIONS.map((section) => renderLink(section, styles.moreLink))}
+          </nav>
+          {account}
+        </MoreSheet>
+      )}
+
+      <ScrollRestoration />
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { getPickupReminderUrl } from '../lib/orderMessages'
 import type { ReminderOrder } from '../lib/orderMessages'
 import { getReminderDate, saveReminder } from '../lib/orderReminders'
 import { timeAgo } from '../lib/timeAgo'
-import { WhatsAppIcon } from './icons'
+import buttons from '../styles/buttons.module.css'
 import styles from './ReminderLink.module.css'
 
 /**
@@ -17,16 +17,16 @@ function ReminderLink({ order }: { order: ReminderOrder & { id: string } }) {
 
   return (
     <span className={styles.wrapper}>
-      {remindedAt && <span className={styles.date}>Recordado {timeAgo(remindedAt)}</span>}
       <a
-        className={styles.link}
+        className={buttons.button}
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => setRemindedAt(saveReminder(order.id))}
       >
-        <WhatsAppIcon size={15} /> {remindedAt ? 'Recordarle de nuevo' : 'Recordarle el retiro'}
+        {remindedAt ? 'Recordarle de nuevo' : 'Recordarle'}
       </a>
+      {remindedAt && <span className={styles.date}>Recordado {timeAgo(remindedAt)}</span>}
     </span>
   )
 }

@@ -1,4 +1,4 @@
-/* Se apoya en StockModal.module.css y PriceModal.module.css. Doble clase: el orden entre los archivos
+/* Se apoya en Modal.module.css. Doble clase: el orden entre los archivos
    no está asegurado */
 .upload.upload {
   flex: none;
@@ -71,4 +71,71 @@
 
 .error svg {
   flex-shrink: 0;
+}
+
+/* La ventana y su lista de cambios */
+.modal.modal {
+  max-width: 560px;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.items li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.item input {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-brand-dark);
+}
+
+label.item {
+  cursor: pointer;
+}
+
+.itemExcluded {
+  color: var(--color-text-secondary);
+}
+
+.itemPrice {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.itemPrice small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer button {
+  flex: none;
 }
