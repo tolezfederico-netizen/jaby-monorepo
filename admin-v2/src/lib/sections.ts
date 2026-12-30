@@ -23,8 +23,15 @@ export const ORDERS: Section = {
     { to: WITHDRAWALS_PATH, label: 'Arrepentimientos' },
   ],
 }
-const STOCK: Section = { to: '/stock', label: 'Stock' }
-const PRODUCTS: Section = {
+export const STOCK: Section = {
+  to: '/stock',
+  label: 'Stock',
+  tabs: [
+    { to: '/stock', label: 'Qué hay' },
+    { to: '/stock/movimientos', label: 'Últimos movimientos' },
+  ],
+}
+export const PRODUCTS: Section = {
   to: '/products',
   label: 'Productos',
   tabs: [

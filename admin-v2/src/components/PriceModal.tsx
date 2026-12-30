@@ -14,7 +14,7 @@ import {
 } from '../lib/prices'
 import { AlertIcon, CheckCircleIcon, CloseIcon } from './icons'
 import PriceHistory from './PriceHistory'
-import base from './StockModal.module.css'
+import base from './Modal.module.css'
 import styles from './PriceModal.module.css'
 
 interface PriceModalProps {
@@ -297,8 +297,8 @@ function PriceModal({
 
               {!hasScope ? (
                 <p className={base.text}>
-                  Elegí una marca, una categoría o las dos. Para cambiar productos sueltos, usá
-                  &quot;Seleccionar&quot; en la lista.
+                  Elegí una marca, una categoría o las dos. Para cambiar productos sueltos, tildalos
+                  en Productos.
                 </p>
               ) : candidates.length === 0 ? (
                 <p className={base.text}>Ahí no hay productos con precio.</p>

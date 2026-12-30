@@ -9,7 +9,9 @@ describe('secciones del menú', () => {
     ['/orders/historial', 'Reservas'],
     ['/arrepentimientos', 'Reservas'],
     ['/products', 'Productos'],
+    ['/products/nuevo', 'Productos'],
     ['/categories', 'Productos'],
+    ['/stock/movimientos', 'Stock'],
     ['/settings', 'Configuración'],
     ['/settings/avisos', 'Configuración'],
   ])('%s es de %s', (path, label) => {

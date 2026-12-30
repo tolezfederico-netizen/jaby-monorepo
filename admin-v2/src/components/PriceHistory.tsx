@@ -11,7 +11,7 @@ import {
 import { formatPercentage, formatPrice } from '../lib/prices'
 import ConfirmModal from './ConfirmModal'
 import { AlertIcon } from './icons'
-import base from './StockModal.module.css'
+import base from './Modal.module.css'
 import styles from './PriceModal.module.css'
 
 const pricesText = (count: number) => (count === 1 ? '1 precio' : `${count} precios`)

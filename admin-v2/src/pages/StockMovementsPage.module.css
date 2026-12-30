@@ -1,0 +1,25 @@
+.product {
+  margin-top: 0.875rem;
+}
+
+.product a {
+  background: var(--color-surface);
+}
+
+.columns {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.numbers {
+  display: grid;
+  justify-items: end;
+}
+
+.order {
+  color: inherit;
+  font-weight: 600;
+}
+
+.more {
+  margin-top: 1rem;
+}

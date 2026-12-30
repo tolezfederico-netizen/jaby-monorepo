@@ -11,8 +11,8 @@ const AVISOS = ['notification_config', 'notification_devices', 'order_notificati
 const PAGOS = ['payment_events']
 // Se prueba en arrepentimiento.test.ts.
 const ARREPENTIMIENTOS = ['withdrawal_requests']
-// Se prueba en stock.test.ts.
-const STOCK = ['stock_movements']
+// Se prueban en stock.test.ts y cargas-stock.test.ts.
+const STOCK = ['stock_movements', 'stock_loads']
 // Se prueba en precios.test.ts.
 const PRECIOS = ['price_changes', 'price_change_items']
 const PUBLICAS = ['banners', 'categories', 'media_content', 'products', 'store_config']

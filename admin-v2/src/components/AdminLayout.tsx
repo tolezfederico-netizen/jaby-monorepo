@@ -10,6 +10,8 @@ import {
   MENU,
   MORE_SECTIONS,
   ORDERS,
+  PRODUCTS,
+  STOCK,
   type Section,
 } from '../lib/sections'
 import { hasUnsavedChanges, leaveSafely } from '../lib/unsavedChanges'
@@ -17,6 +19,8 @@ import MoreSheet from './MoreSheet'
 import SectionHeader from './SectionHeader'
 import StoreState from './StoreState'
 import styles from './AdminLayout.module.css'
+
+const WITH_HEADER = [ORDERS, STOCK, PRODUCTS]
 
 function AdminLayout() {
   const [isMoreOpen, setIsMoreOpen] = useState(false)
@@ -103,8 +107,8 @@ function AdminLayout() {
 
       <main className={styles.main}>
         <div className={styles.content}>
-          {/* Inicio y Reservas tienen su propio encabezado */}
-          {current && current.to !== '/' && current !== ORDERS && (
+          {/* Inicio y las ya rehechas tienen su propio encabezado */}
+          {current && current.to !== '/' && !WITH_HEADER.includes(current) && (
             <SectionHeader title={current.label} tabs={current.tabs} />
           )}
           <Outlet />

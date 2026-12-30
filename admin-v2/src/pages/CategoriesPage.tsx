@@ -1,360 +1,186 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import {
-  useCategories,
-  useCreateCategory,
-  useDeleteCategory,
-  useUpdateCategory,
-} from '../hooks/useCategories'
-import { useDeletedProducts, useProducts } from '../hooks/useProducts'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AgeRestrictionType, CategoryType } from '@jaby/shared'
-import ConfirmModal from '../components/ConfirmModal'
-import {
-  CategoriesIcon,
-  CloseIcon,
-  EditIcon,
-  PlusIcon,
-  TrashIcon,
-  AlertIcon,
-} from '../components/icons'
+import CategoryDialog from '../components/CategoryDialog'
+import LoadError from '../components/LoadError'
+import ProductsHeader from '../components/ProductsHeader'
+import { useCategories, useSortCategories, useUpdateCategory } from '../hooks/useCategories'
+import { useAllProducts } from '../hooks/useProducts'
+import { useToast } from '../hooks/useToast'
+import { AGE_RESTRICTIONS, moveItem } from '../lib/categories'
+import buttons from '../styles/buttons.module.css'
+import fields from '../styles/fields.module.css'
+import notices from '../styles/notices.module.css'
+import rows from '../styles/rows.module.css'
 import styles from './CategoriesPage.module.css'
 
-const AGE_RESTRICTIONS: { value: AgeRestrictionType; label: string; hint: string }[] = [
-  { value: 'none', label: 'No', hint: 'La tienda no pide la edad para reservar estos productos.' },
-  {
-    value: 'alcohol',
-    label: 'Sí, bebidas alcohólicas',
-    hint: 'La tienda pide ser mayor de 18 y respeta el horario de alcohol de Configuración.',
-  },
-  {
-    value: 'adults',
-    label: 'Sí, otros (cigarrillos)',
-    hint: 'La tienda pide ser mayor de 18, sin límite de horario.',
-  },
-]
-
+/** Las categorías, en el orden en que aparecen en la tienda. */
 function CategoriesPage() {
-  const { data: categories, isLoading } = useCategories()
-  const { data: products } = useProducts()
-  const { data: deletedProducts } = useDeletedProducts()
-  const createCategory = useCreateCategory()
-  const deleteCategory = useDeleteCategory()
+  const { data: categories, isError, refetch } = useCategories()
+  const { data: products } = useAllProducts()
+  const sortCategories = useSortCategories()
   const updateCategory = useUpdateCategory()
+  const showToast = useToast()
+  const [open, setOpen] = useState<CategoryType | 'new' | null>(null)
 
-  const [isCreating, setIsCreating] = useState(false)
-  const [selected, setSelected] = useState<CategoryType | null>(null)
-  const [name, setName] = useState('')
-  // Null = sin definir
-  const [ageRestriction, setAgeRestriction] = useState<AgeRestrictionType | null>(null)
-  const [formError, setFormError] = useState<string | null>(null)
-  const [categoryToDelete, setCategoryToDelete] = useState<CategoryType | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimer = useRef<number | undefined>(undefined)
+  const countProducts = (id: string) =>
+    products?.filter((product) => product.category_id === id && !product.deleted_at).length ?? 0
 
-  const isDialogOpen = isCreating || selected !== null
-  const isSaving = createCategory.isPending || updateCategory.isPending
-
-  const showToast = (message: string) => {
-    setToast(message)
-    window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 4000)
-  }
-  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
-
-  const productCounts = (categoryId: string) => {
-    const list = (products ?? []).filter((p) => p.category_id === categoryId)
-    return { total: list.length, paused: list.filter((p) => !p.is_active).length }
-  }
-
-  const openCreate = () => {
-    setSelected(null)
-    setName('')
-    setAgeRestriction(null)
-    setFormError(null)
-    setIsCreating(true)
-  }
-
-  const openEdit = (category: CategoryType) => {
-    setIsCreating(false)
-    setSelected(category)
-    setName(category.name)
-    setAgeRestriction(category.age_restriction ?? null)
-    setFormError(null)
-  }
-
-  const closeDialog = () => {
-    setIsCreating(false)
-    setSelected(null)
-    setName('')
-    setFormError(null)
-  }
-
-  useEffect(() => {
-    if (!isDialogOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !categoryToDelete) closeDialog()
+  /** Tampoco se puede si la usan productos eliminados: la base no la deja borrar. */
+  const getDeleteBlock = ({ id, name }: CategoryType) => {
+    if (!products) return 'Todavía no se cargaron los productos. Esperá un momento.'
+    const count = countProducts(id)
+    if (count > 0) {
+      return `${name} tiene ${count === 1 ? '1 producto' : `${count} productos`}. Primero pasalos a otra categoría.`
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [isDialogOpen, categoryToDelete])
+    return products.some((product) => product.category_id === id)
+      ? `La usan productos eliminados. En Productos, Eliminados, borralos definitivamente.`
+      : null
+  }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError(null)
+  const move = (index: number, step: -1 | 1) =>
+    categories &&
+    sortCategories.mutate(moveItem(categories, index, step), {
+      onError: (error) => showToast(error.message, { isLong: true }),
+    })
 
-    const trimmed = name.trim()
-    if (!trimmed) {
-      setFormError('El nombre es obligatorio.')
+  const changeAge = async (
+    category: CategoryType,
+    age: AgeRestrictionType,
+    previous?: AgeRestrictionType | null
+  ) => {
+    try {
+      await updateCategory.mutateAsync({ id: category.id, payload: { age_restriction: age } })
+    } catch {
+      showToast('No se pudo guardar. Revisá la conexión e intentá de nuevo.')
       return
     }
-    const duplicated = (categories ?? []).some(
-      (c) => c.id !== selected?.id && c.name.toLowerCase() === trimmed.toLowerCase()
+    const label = AGE_RESTRICTIONS.find(({ value }) => value === age)?.label
+    showToast(
+      `${category.name}: ${label}.`,
+      previous
+        ? { action: { label: 'Deshacer', onClick: () => void changeAge(category, previous) } }
+        : undefined
     )
-    if (duplicated) {
-      setFormError('Ya existe una categoría con ese nombre.')
-      return
-    }
-
-    const restriction = ageRestriction ? { age_restriction: ageRestriction } : {}
-    try {
-      if (isCreating) {
-        await createCategory.mutateAsync({ name: trimmed, ...restriction })
-      } else if (selected) {
-        await updateCategory.mutateAsync({
-          id: selected.id,
-          payload: { name: trimmed, ...restriction },
-        })
-      }
-      closeDialog()
-    } catch {
-      setFormError('Ocurrió un error al guardar. Intentá de nuevo.')
-    }
   }
 
-  const handleDeleteRequest = (category: CategoryType) => {
-    const { total } = productCounts(category.id)
-    if (total > 0) {
-      showToast(
-        `No se puede eliminar "${category.name}": tiene ${total} ${total === 1 ? 'producto' : 'productos'}. Movelos a otra categoría primero.`
-      )
-      return
-    }
-    // La base no deja borrar una categoría que todavía usan productos eliminados
-    if (deletedProducts?.some((p) => p.category_id === category.id)) {
-      showToast(
-        `No se puede eliminar "${category.name}": la usan productos eliminados. En Productos, Eliminados, borralos definitivamente.`
-      )
-      return
-    }
-    setCategoryToDelete(category)
-  }
-
-  const handleDeleteConfirm = async () => {
-    if (!categoryToDelete) return
-    try {
-      await deleteCategory.mutateAsync(categoryToDelete.id)
-      if (selected?.id === categoryToDelete.id) closeDialog()
-    } catch {
-      showToast('Error al eliminar la categoría. Intentá de nuevo.')
-    }
-    setCategoryToDelete(null)
-  }
-
-  const total = categories?.length ?? 0
-  const undefinedCount = categories?.filter((c) => !c.age_restriction).length ?? 0
+  const undefinedCount = categories?.filter((category) => !category.age_restriction).length ?? 0
 
   return (
-    <div className={styles.page}>
-      <div className={styles.topBar}>
-        <span className={styles.topBarInfo}>
-          {total} {total === 1 ? 'categoría' : 'categorías'}
-        </span>
-        <button className={styles.createButton} onClick={openCreate}>
-          <PlusIcon size={16} />
-          Nueva categoría
-        </button>
-      </div>
-
+    <>
+      <ProductsHeader
+        summary="En este orden aparecen en la tienda"
+        aside={
+          <button
+            type="button"
+            className={`${buttons.button} ${buttons.primary}`}
+            onClick={() => setOpen('new')}
+            disabled={!categories}
+          >
+            Nueva categoría
+          </button>
+        }
+      />
       {undefinedCount > 0 && (
-        <p className={styles.notice} role="status">
-          <AlertIcon size={16} />
-          <span>
-            {undefinedCount === 1
-              ? 'Falta definir si 1 categoría es solo para mayores de 18.'
-              : `Falta definir si ${undefinedCount} categorías son solo para mayores de 18.`}{' '}
-            Mientras tanto, la tienda pide la edad para reservar sus productos.
-          </span>
+        <p className={`${notices.notice} ${notices.warning} ${styles.notice}`} role="status">
+          {undefinedCount === 1
+            ? 'Falta decir si 1 categoría es para mayores de 18.'
+            : `Falta decir si ${undefinedCount} categorías son para mayores de 18.`}{' '}
+          Mientras tanto, la tienda pide la edad por las dudas.
         </p>
       )}
-
-      {isLoading ? (
-        <p className={styles.loadingText}>Cargando categorías...</p>
-      ) : !categories?.length ? (
-        <p className={styles.emptyText}>No hay categorías todavía.</p>
+      {isError && (
+        <LoadError
+          message={categories ? 'No se pudo actualizar.' : 'No se pudieron cargar las categorías.'}
+          onRetry={() => void refetch()}
+        />
+      )}
+      {!categories ? (
+        !isError && (
+          <p className={rows.message} role="status">
+            Cargando categorías...
+          </p>
+        )
+      ) : categories.length === 0 ? (
+        <p className={rows.message}>Todavía no hay categorías.</p>
       ) : (
-        <ul className={styles.list}>
-          {categories.map((category) => {
-            const { total: count, paused } = productCounts(category.id)
+        <ul className={`${rows.list} ${styles.list}`}>
+          {categories.map((category, index) => {
+            const count = countProducts(category.id)
             return (
-              <li key={category.id} className={styles.card} onClick={() => openEdit(category)}>
-                <span className={styles.cardIcon}>
-                  <CategoriesIcon size={20} />
-                </span>
-                <div className={styles.cardInfo}>
-                  <span className={styles.cardName} title={category.name}>
-                    {category.name}
-                  </span>
-                  <span className={styles.cardMeta}>
-                    {count === 0
-                      ? 'Sin productos'
-                      : `${count} ${count === 1 ? 'producto' : 'productos'}${
-                          paused > 0 ? ` · ${paused} ${paused === 1 ? 'pausado' : 'pausados'}` : ''
-                        }`}
-                  </span>
-                  {category.age_restriction !== 'none' && (
-                    <span
-                      className={`${styles.alcoholTag} ${category.age_restriction ? '' : styles.alcoholTagUndefined}`}
-                    >
-                      {!category.age_restriction
-                        ? '+18: sin definir'
-                        : category.age_restriction === 'alcohol'
-                          ? '+18 · Alcohol'
-                          : '+18'}
-                    </span>
+              <li key={category.id} className={`${rows.row} ${styles.columns}`}>
+                <div className={styles.order}>
+                  <button
+                    type="button"
+                    className={buttons.button}
+                    aria-label={`Subir ${category.name}`}
+                    onClick={() => move(index, -1)}
+                    disabled={index === 0}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className={buttons.button}
+                    aria-label={`Bajar ${category.name}`}
+                    onClick={() => move(index, 1)}
+                    disabled={index === categories.length - 1}
+                  >
+                    ↓
+                  </button>
+                </div>
+                <div className={rows.main}>
+                  <strong>{category.name}</strong>
+                </div>
+                <select
+                  className={`${fields.input} ${styles.age}`}
+                  aria-label={`Edad para ${category.name}`}
+                  value={category.age_restriction ?? ''}
+                  onChange={(event) =>
+                    void changeAge(
+                      category,
+                      event.target.value as AgeRestrictionType,
+                      category.age_restriction
+                    )
+                  }
+                  disabled={updateCategory.isPending}
+                >
+                  {!category.age_restriction && (
+                    <option value="" disabled>
+                      ¿Es para mayores de 18?
+                    </option>
                   )}
-                </div>
-                <div className={styles.cardActions}>
-                  <button
-                    className={styles.iconBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      openEdit(category)
-                    }}
-                    title="Editar"
-                    aria-label="Editar"
-                  >
-                    <EditIcon size={15} />
-                  </button>
-                  <button
-                    className={`${styles.iconBtn} ${styles.iconBtnDelete}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeleteRequest(category)
-                    }}
-                    disabled={deleteCategory.isPending}
-                    title="Eliminar"
-                    aria-label="Eliminar"
-                  >
-                    <TrashIcon size={15} />
-                  </button>
-                </div>
+                  {AGE_RESTRICTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <Link to={`/products?cat=${category.id}`} className={styles.count}>
+                  {products && (count === 1 ? '1 producto' : `${count} productos`)}
+                </Link>
+                <button
+                  type="button"
+                  className={`${buttons.button} ${styles.edit}`}
+                  aria-label={`Editar ${category.name}`}
+                  onClick={() => setOpen(category)}
+                >
+                  Editar
+                </button>
               </li>
             )
           })}
         </ul>
       )}
-
-      {isDialogOpen &&
-        createPortal(
-          <>
-            <div className={styles.overlay} onClick={closeDialog} />
-            <form className={styles.dialog} onSubmit={handleSubmit} role="dialog" aria-modal="true">
-              <div className={styles.dialogHeader}>
-                <h2 className={styles.dialogTitle}>
-                  {isCreating ? 'Nueva categoría' : 'Editar categoría'}
-                </h2>
-                <button
-                  type="button"
-                  className={styles.closeButton}
-                  onClick={closeDialog}
-                  aria-label="Cerrar"
-                >
-                  <CloseIcon size={18} />
-                </button>
-              </div>
-
-              <div className={styles.dialogBody}>
-                <label className={styles.label} htmlFor="category-name">
-                  Nombre *
-                </label>
-                <input
-                  id="category-name"
-                  name="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className={styles.input}
-                  placeholder="Ej: Bebidas"
-                  disabled={isSaving}
-                  autoFocus
-                  required
-                />
-                <fieldset className={styles.choice} disabled={isSaving}>
-                  <legend className={styles.label}>¿Es solo para mayores de 18?</legend>
-                  <div className={styles.choiceOptions}>
-                    {AGE_RESTRICTIONS.map(({ value, label }) => (
-                      <label
-                        key={value}
-                        className={`${styles.choiceOption} ${ageRestriction === value ? styles.choiceOptionActive : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name="age_restriction"
-                          checked={ageRestriction === value}
-                          onChange={() => setAgeRestriction(value)}
-                        />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                  <p className={styles.choiceHint}>
-                    {AGE_RESTRICTIONS.find(({ value }) => value === ageRestriction)?.hint ??
-                      'Sin definir: la tienda pide ser mayor de 18 por las dudas.'}{' '}
-                    Si mezcla productos, conviene separarlos en dos categorías.
-                  </p>
-                </fieldset>
-                {formError && (
-                  <p className={styles.formError} role="alert">
-                    <AlertIcon size={16} />
-                    {formError}
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.dialogFooter}>
-                <button
-                  type="button"
-                  className={styles.cancelButton}
-                  onClick={closeDialog}
-                  disabled={isSaving}
-                >
-                  Cancelar
-                </button>
-                <button type="submit" className={styles.saveButton} disabled={isSaving}>
-                  {isSaving ? 'Guardando...' : isCreating ? 'Crear categoría' : 'Guardar cambios'}
-                </button>
-              </div>
-            </form>
-          </>,
-          document.body
-        )}
-
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
-        </div>
-      )}
-
-      {categoryToDelete && (
-        <ConfirmModal
-          title="Eliminar categoría"
-          message={`¿Eliminar "${categoryToDelete.name}"? Esta acción no se puede deshacer.`}
-          confirmLabel="Eliminar"
-          isDanger={true}
-          onConfirm={handleDeleteConfirm}
-          onCancel={() => setCategoryToDelete(null)}
+      {open && (
+        <CategoryDialog
+          category={open === 'new' ? undefined : open}
+          categories={categories ?? []}
+          deleteBlock={open === 'new' ? null : getDeleteBlock(open)}
+          onClose={() => setOpen(null)}
         />
       )}
-    </div>
+    </>
   )
 }
 

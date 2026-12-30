@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 9UB3Vriw62HImVbD4YtZEZGk9SeO4l5I28ce4XrRoVKQpollptAou5n7xwF1oJt
+\restrict ZysASSOyDcCYImMmbaofXv0tGZbgzhmh9Cb4QSY3Y73Tzfu6tfzt9mNWioK47U9
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.11
@@ -1468,6 +1468,295 @@ end;
 $$;
 
 
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.products (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    description text,
+    price numeric(10,2),
+    category_id uuid NOT NULL,
+    image_url text,
+    is_active boolean DEFAULT true NOT NULL,
+    is_featured boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    is_out_of_stock boolean DEFAULT false NOT NULL,
+    out_of_stock_since timestamp with time zone,
+    stock integer,
+    brand text,
+    deleted_at timestamp with time zone,
+    CONSTRAINT products_brand_check CHECK (((char_length(brand) >= 1) AND (char_length(brand) <= 40))),
+    CONSTRAINT products_stock_check CHECK (((stock >= 0) AND (stock <= 99999)))
+);
+
+
+--
+-- Name: COLUMN products.stock; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.stock IS 'Unidades para vender. Null = no se controla. En 0 la tienda lo muestra agotado, sin tocar is_out_of_stock.';
+
+
+--
+-- Name: COLUMN products.brand; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.brand IS 'Marca, opcional. La escribe siempre igual el trigger products_normalize_brand. La lee cualquiera.';
+
+
+--
+-- Name: COLUMN products.deleted_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.products.deleted_at IS 'Cuándo se eliminó; vacío = no está eliminado. La fecha la pone la base.';
+
+
+--
+-- Name: save_product(uuid, boolean, jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.save_product(p_id uuid, p_is_new boolean, p_product jsonb, p_stock jsonb DEFAULT NULL::jsonb) RETURNS public.products
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_product public.products%rowtype;
+  v_new public.products%rowtype;
+  v_exists boolean;
+  v_before integer := (p_stock ->> 'before')::integer;
+  v_after integer := (p_stock ->> 'after')::integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar los productos'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_id is null or jsonb_typeof(p_product) is distinct from 'object'
+    or p_product - array[
+      'name', 'description', 'price', 'category_id', 'brand', 'image_url', 'is_active', 'is_featured',
+      'is_out_of_stock'
+    ] <> '{}'
+  then
+    raise exception 'Los datos del producto no son válidos';
+  end if;
+
+  -- Un doble envío espera acá
+  perform pg_advisory_xact_lock(2305, hashtext(p_id::text));
+
+  select * into v_product from public.products where id = p_id for update;
+  v_exists := found;
+  if not v_exists then
+    if p_is_new is not true then
+      raise exception 'El producto ya no existe. Actualizá la página.';
+    end if;
+    v_product.id := p_id;
+    v_product.is_active := false;
+    v_product.is_featured := false;
+    v_product.is_out_of_stock := false;
+  elsif v_product.deleted_at is not null then
+    raise exception 'El producto está en Eliminados: recuperalo para cambiarlo.';
+  end if;
+
+  v_new := jsonb_populate_record(v_product, p_product);
+  v_new.name := btrim(v_new.name);
+  v_new.description := nullif(btrim(v_new.description), '');
+  v_new.image_url := nullif(btrim(v_new.image_url), '');
+
+  if coalesce(v_new.name, '') = '' then
+    raise exception 'Falta el nombre';
+  end if;
+  if v_new.category_id is null
+    or not exists (select 1 from public.categories where id = v_new.category_id)
+  then
+    raise exception 'Elegí una categoría';
+  end if;
+  if char_length(btrim(v_new.brand)) > 40 then
+    raise exception 'La marca puede tener hasta 40 caracteres';
+  end if;
+  if p_product ? 'price' and v_new.price <= 0 then
+    raise exception 'El precio tiene que ser mayor que 0';
+  end if;
+  if v_new.is_active and v_new.price is null then
+    raise exception 'Sin precio no se puede publicar. Ponele uno o guardalo pausado.';
+  end if;
+
+  -- Si ya está en ese número, es un reintento
+  if p_stock is not null and v_product.stock is distinct from v_after then
+    if v_after not between 0 and 99999 then
+      raise exception 'El stock tiene que ser un número de 0 a 99.999';
+    end if;
+    if v_product.stock is distinct from v_before then
+      raise exception 'El stock cambió mientras editabas: %. No se guardó nada: revisalo y guardá de nuevo.',
+        case when v_product.stock is null then 'ya no se lleva la cuenta'
+          else 'ahora es de ' || v_product.stock end;
+    end if;
+    v_new.stock := v_after;
+  end if;
+
+  -- Entra pausado y se completa abajo: out_of_stock_since se pone al actualizar
+  if not v_exists then
+    insert into public.products (id, name, category_id, is_active)
+    values (p_id, v_new.name, v_new.category_id, false);
+  end if;
+
+  update public.products set
+    name = v_new.name,
+    description = v_new.description,
+    price = v_new.price,
+    category_id = v_new.category_id,
+    brand = v_new.brand,
+    image_url = v_new.image_url,
+    is_active = v_new.is_active,
+    is_featured = v_new.is_featured,
+    is_out_of_stock = v_new.is_out_of_stock,
+    stock = v_new.stock
+  where id = p_id
+  returning * into v_new;
+
+  if v_new.stock is distinct from v_product.stock then
+    insert into public.stock_movements (product_id, delta, stock, reason)
+    values (
+      p_id, coalesce(v_new.stock, 0) - coalesce(v_product.stock, 0), v_new.stock,
+      case when v_new.stock is null then 'adjustment' else 'count' end
+    );
+  end if;
+
+  return v_new;
+end;
+$$;
+
+
+--
+-- Name: save_stock_load(uuid, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.save_stock_load(p_id uuid, p_reason text, p_items jsonb) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_items jsonb;
+  v_count integer;
+  v_name text;
+  v_stock integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar el stock' using errcode = 'insufficient_privilege';
+  end if;
+  if p_id is null or p_reason is null or p_reason not in ('restock', 'counter_sale', 'count')
+    or jsonb_typeof(p_items) is distinct from 'array'
+  then
+    raise exception 'La carga no es válida';
+  end if;
+  v_count := jsonb_array_length(p_items);
+  if v_count = 0 then
+    raise exception 'Escribí al menos una cantidad';
+  end if;
+  if v_count > 1000 then
+    raise exception 'Son demasiados para una sola vez: hasta 1.000 productos. Guardá una parte y después el resto.';
+  end if;
+
+  -- Un doble envío espera acá, y después encuentra la carga ya hecha
+  perform pg_advisory_xact_lock(2304, hashtext(p_id::text));
+  if exists (select 1 from public.stock_loads where id = p_id) then
+    return v_count;
+  end if;
+
+  if exists (
+    select 1 from jsonb_to_recordset(p_items) as i (id uuid, quantity numeric)
+    where i.quantity is null or i.quantity <> trunc(i.quantity)
+      or i.quantity not between (case when p_reason = 'count' then 0 else 1 end) and 99999
+  ) then
+    raise exception 'Alguna cantidad no es válida. No se guardó nada.';
+  end if;
+
+  -- Se toman en el mismo orden que create_order, para que no se traben entre sí
+  perform 1 from public.products
+  where id in (select i.id from jsonb_to_recordset(p_items) as i (id uuid))
+  order by id
+  for update;
+
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_items) as i (id uuid)
+    left join public.products p on p.id = i.id and p.deleted_at is null
+    group by i.id
+    having count(*) > 1 or count(p.id) = 0
+  ) then
+    raise exception 'Algún producto ya no existe o está repetido. No se guardó nada: actualizá la página.';
+  end if;
+
+  if p_reason <> 'count' then
+    select p.name into v_name
+    from jsonb_to_recordset(p_items) as i (id uuid)
+    join public.products p on p.id = i.id
+    where p.stock is null
+    order by p.name
+    limit 1;
+    if found then
+      raise exception '"%" todavía no lleva la cuenta: primero contalo. No se guardó nada.', v_name;
+    end if;
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+    'id', c.id, 'before', c.stock, 'after', c.after,
+    'unmarked', c.is_out_of_stock and p_reason <> 'counter_sale' and c.after > 0
+  ))
+  into v_items
+  from (
+    select p.id, p.stock, p.is_out_of_stock, case p_reason
+      when 'restock' then p.stock + i.quantity::integer
+      when 'counter_sale' then p.stock - i.quantity::integer
+      else greatest(i.quantity::integer + coalesce(p.stock - i.seen, 0), 0)
+    end as after
+    from jsonb_to_recordset(p_items) as i (id uuid, quantity numeric, seen integer)
+    join public.products p on p.id = i.id
+  ) c;
+
+  select p.name, p.stock into v_name, v_stock
+  from jsonb_to_recordset(v_items) as c (id uuid, after integer)
+  join public.products p on p.id = c.id
+  where c.after < 0
+  order by p.name
+  limit 1;
+  if found then
+    raise exception 'De "%" hay %: no se guardó nada.', v_name, v_stock;
+  end if;
+
+  select p.name into v_name
+  from jsonb_to_recordset(v_items) as c (id uuid, after integer)
+  join public.products p on p.id = c.id
+  where c.after > 99999
+  order by p.name
+  limit 1;
+  if found then
+    raise exception 'De "%" quedarían más de 99.999 unidades. No se guardó nada.', v_name;
+  end if;
+
+  insert into public.stock_loads (id, reason, items) values (p_id, p_reason, v_items);
+
+  -- Si llegó o se contó algo, hay: se quita la marca de agotado. Una venta en mostrador no la toca.
+  update public.products p set
+    stock = c.after,
+    is_out_of_stock = p.is_out_of_stock and not c.unmarked
+  from jsonb_to_recordset(v_items) as c (id uuid, after integer, unmarked boolean)
+  where p.id = c.id and (p.stock is distinct from c.after or c.unmarked);
+
+  insert into public.stock_movements (product_id, delta, stock, reason)
+  select c.id, c.after - coalesce(c.before, 0), c.after, p_reason
+  from jsonb_to_recordset(v_items) as c (id uuid, before integer, after integer)
+  where c.before is distinct from c.after;
+
+  return v_count;
+end;
+$$;
+
+
 --
 -- Name: set_products_brand(uuid[], text); Type: FUNCTION; Schema: public; Owner: -
 --
@@ -1577,6 +1866,32 @@ CREATE FUNCTION public.set_updated_at() RETURNS trigger
 begin
   new.updated_at = now();
   return new;
+end;
+$$;
+
+
+--
+-- Name: sort_categories(uuid[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.sort_categories(p_ids uuid[]) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede ordenar las categorías'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if (select array_agg(id order by id) from public.categories)
+    is distinct from (select array_agg(i.id order by i.id) from unnest(p_ids) as i (id))
+  then
+    raise exception 'Las categorías cambiaron desde otro lugar. No se cambió el orden: actualizá la página.';
+  end if;
+
+  update public.categories c set sort_order = i.position
+  from unnest(p_ids) with ordinality as i (id, position)
+  where c.id = i.id and c.sort_order <> i.position;
 end;
 $$;
 
@@ -1732,6 +2047,75 @@ $$;
 
 
 --
+-- Name: undo_stock_load(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.undo_stock_load(p_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_load public.stock_loads%rowtype;
+  v_name text;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo un administrador puede cambiar el stock' using errcode = 'insufficient_privilege';
+  end if;
+
+  select * into v_load from public.stock_loads where id = p_id for update;
+  if not found then
+    raise exception 'Esa carga no se guardó: no hay nada para deshacer.';
+  end if;
+  -- Un doble toque no la deshace dos veces
+  if v_load.undone_at is not null then
+    return;
+  end if;
+
+  perform 1 from public.products
+  where id in (select c.id from jsonb_to_recordset(v_load.items) as c (id uuid))
+  order by id
+  for update;
+
+  -- Un producto que antes no llevaba la cuenta vuelve a no llevarla. Uno borrado definitivamente no
+  -- impide deshacer el resto.
+  select p.name into v_name
+  from jsonb_to_recordset(v_load.items) as c (id uuid, before integer, after integer)
+  join public.products p on p.id = c.id
+  where c.before is not null
+    and (p.stock is null or p.stock + c.before - c.after not between 0 and 99999)
+  order by p.name
+  limit 1;
+  if found then
+    raise exception 'El stock de "%" cambió después de esa carga: no se puede deshacer. Corregilo con "Conté el local".', v_name;
+  end if;
+
+  insert into public.stock_movements (product_id, delta, stock, reason)
+  select p.id, coalesce(p.stock + c.before - c.after, 0) - coalesce(p.stock, 0),
+    p.stock + c.before - c.after, 'undo'
+  from jsonb_to_recordset(v_load.items) as c (id uuid, before integer, after integer)
+  join public.products p on p.id = c.id
+  where c.before is distinct from c.after and p.stock is not null;
+
+  update public.products p set
+    stock = p.stock + c.before - c.after,
+    is_out_of_stock = p.is_out_of_stock or c.unmarked
+  from jsonb_to_recordset(v_load.items) as c (id uuid, before integer, after integer, unmarked boolean)
+  where p.id = c.id and (c.before is distinct from c.after or c.unmarked);
+
+  -- "Sin ventas" (unsold_products) toma las ventas en mostrador: una deshecha no es una venta. Los
+  -- movimientos de una carga tienen su misma fecha, la de la transacción.
+  if v_load.reason = 'counter_sale' then
+    update public.stock_movements set reason = 'adjustment'
+    where reason = 'counter_sale' and created_at = v_load.created_at
+      and product_id in (select c.id from jsonb_to_recordset(v_load.items) as c (id uuid));
+  end if;
+
+  update public.stock_loads set undone_at = now() where id = p_id;
+end;
+$$;
+
+
+--
 -- Name: unsold_products(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1860,10 +2244,6 @@ begin
 end;
 $$;
 
-
-SET default_tablespace = '';
-
-SET default_table_access_method = heap;
 
 --
 -- Name: admins; Type: TABLE; Schema: public; Owner: -
@@ -2208,48 +2588,31 @@ COMMENT ON COLUMN public.price_changes.product_count IS 'Cuántos precios cambi�
 
 
 --
--- Name: products; Type: TABLE; Schema: public; Owner: -
+-- Name: stock_loads; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.products (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    name text NOT NULL,
-    description text,
-    price numeric(10,2),
-    category_id uuid NOT NULL,
-    image_url text,
-    is_active boolean DEFAULT true NOT NULL,
-    is_featured boolean DEFAULT false NOT NULL,
+CREATE TABLE public.stock_loads (
+    id uuid NOT NULL,
+    reason text NOT NULL,
+    items jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    is_out_of_stock boolean DEFAULT false NOT NULL,
-    out_of_stock_since timestamp with time zone,
-    stock integer,
-    brand text,
-    deleted_at timestamp with time zone,
-    CONSTRAINT products_brand_check CHECK (((char_length(brand) >= 1) AND (char_length(brand) <= 40))),
-    CONSTRAINT products_stock_check CHECK (((stock >= 0) AND (stock <= 99999)))
+    undone_at timestamp with time zone,
+    CONSTRAINT stock_loads_reason_check CHECK ((reason = ANY (ARRAY['restock'::text, 'counter_sale'::text, 'count'::text])))
 );
 
 
 --
--- Name: COLUMN products.stock; Type: COMMENT; Schema: public; Owner: -
+-- Name: TABLE stock_loads; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.products.stock IS 'Unidades para vender. Null = no se controla. En 0 la tienda lo muestra agotado, sin tocar is_out_of_stock.';
-
-
---
--- Name: COLUMN products.brand; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.products.brand IS 'Marca, opcional. La escribe siempre igual el trigger products_normalize_brand. La lee cualquiera.';
+COMMENT ON TABLE public.stock_loads IS 'Cargas de stock de varios productos. El id lo elige la pantalla: repetido, no se carga de nuevo.';
 
 
 --
--- Name: COLUMN products.deleted_at; Type: COMMENT; Schema: public; Owner: -
+-- Name: COLUMN stock_loads.items; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.products.deleted_at IS 'Cuándo se eliminó; vacío = no está eliminado. La fecha la pone la base.';
+COMMENT ON COLUMN public.stock_loads.items IS 'Por producto: before y after (stock antes y después) y unmarked (si se le quitó la marca de agotado).';
 
 
 --
@@ -2264,7 +2627,7 @@ CREATE TABLE public.stock_movements (
     reason text NOT NULL,
     order_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT stock_movements_reason_check CHECK ((reason = ANY (ARRAY['order'::text, 'cancellation'::text, 'reopening'::text, 'adjustment'::text, 'counter_sale'::text])))
+    CONSTRAINT stock_movements_reason_check CHECK ((reason = ANY (ARRAY['order'::text, 'cancellation'::text, 'reopening'::text, 'adjustment'::text, 'counter_sale'::text, 'restock'::text, 'count'::text, 'undo'::text])))
 );
 
 
@@ -2577,6 +2940,14 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: stock_loads stock_loads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_loads
+    ADD CONSTRAINT stock_loads_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: stock_movements stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2662,6 +3033,13 @@ CREATE INDEX price_changes_created_at_idx ON public.price_changes USING btree (c
 --
 
 CREATE INDEX products_brand_key_idx ON public.products USING btree (public.brand_key(brand)) WHERE (brand IS NOT NULL);
+
+
+--
+-- Name: stock_movements_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX stock_movements_created_at_idx ON public.stock_movements USING btree (created_at DESC);
 
 
 --
@@ -3069,6 +3447,12 @@ CREATE POLICY products_public_read ON public.products FOR SELECT USING (true);
 
 
 --
+-- Name: stock_loads; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.stock_loads ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: stock_movements; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -3358,6 +3742,31 @@ GRANT ALL ON FUNCTION public.sales_report(p_from date, p_to date) TO authenticat
 
 
 --
+-- Name: TABLE products; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.products TO anon;
+GRANT ALL ON TABLE public.products TO authenticated;
+GRANT ALL ON TABLE public.products TO service_role;
+
+
+--
+-- Name: FUNCTION save_product(p_id uuid, p_is_new boolean, p_product jsonb, p_stock jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.save_product(p_id uuid, p_is_new boolean, p_product jsonb, p_stock jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.save_product(p_id uuid, p_is_new boolean, p_product jsonb, p_stock jsonb) TO authenticated;
+
+
+--
+-- Name: FUNCTION save_stock_load(p_id uuid, p_reason text, p_items jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.save_stock_load(p_id uuid, p_reason text, p_items jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.save_stock_load(p_id uuid, p_reason text, p_items jsonb) TO authenticated;
+
+
+--
 -- Name: FUNCTION set_products_brand(p_product_ids uuid[], p_brand text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -3392,6 +3801,14 @@ GRANT ALL ON FUNCTION public.set_updated_at() TO service_role;
 
 
 --
+-- Name: FUNCTION sort_categories(p_ids uuid[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.sort_categories(p_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.sort_categories(p_ids uuid[]) TO authenticated;
+
+
+--
 -- Name: FUNCTION undo_order_status(p_order_id uuid, p_expected text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -3405,6 +3822,14 @@ GRANT ALL ON FUNCTION public.undo_order_status(p_order_id uuid, p_expected text)
 
 REVOKE ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.undo_price_change(p_change_id uuid, p_expected integer) TO authenticated;
+
+
+--
+-- Name: FUNCTION undo_stock_load(p_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.undo_stock_load(p_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.undo_stock_load(p_id uuid) TO authenticated;
 
 
 --
@@ -3584,12 +4009,10 @@ GRANT SELECT ON TABLE public.price_changes TO authenticated;
 
 
 --
--- Name: TABLE products; Type: ACL; Schema: public; Owner: -
+-- Name: TABLE stock_loads; Type: ACL; Schema: public; Owner: -
 --
 
-GRANT ALL ON TABLE public.products TO anon;
-GRANT ALL ON TABLE public.products TO authenticated;
-GRANT ALL ON TABLE public.products TO service_role;
+GRANT ALL ON TABLE public.stock_loads TO service_role;
 
 
 --
@@ -3688,5 +4111,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 9UB3Vriw62HImVbD4YtZEZGk9SeO4l5I28ce4XrRoVKQpollptAou5n7xwF1oJt
+\unrestrict ZysASSOyDcCYImMmbaofXv0tGZbgzhmh9Cb4QSY3Y73Tzfu6tfzt9mNWioK47U9
 

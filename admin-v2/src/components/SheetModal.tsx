@@ -14,7 +14,7 @@ import {
 import { downloadSheet, readSheet } from '../lib/catalogSheetFile'
 import { formatPrice } from '../lib/prices'
 import { AlertIcon, CheckCircleIcon, CloseIcon } from './icons'
-import base from './StockModal.module.css'
+import base from './Modal.module.css'
 import prices from './PriceModal.module.css'
 import styles from './SheetModal.module.css'
 

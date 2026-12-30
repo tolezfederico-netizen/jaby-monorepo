@@ -1,0 +1,131 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.title {
+  margin-top: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 2rem;
+  min-width: 0;
+  margin-top: 1.25rem;
+  border: 0;
+}
+
+.column {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.column textarea {
+  resize: vertical;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.photoRow {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: var(--radius-md);
+  background: var(--color-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  object-fit: cover;
+}
+
+/* El botón es el rótulo: el campo de archivo está, pero no se ve */
+.file {
+  position: relative;
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.box {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-muted);
+}
+
+.box h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.box label {
+  width: 100%;
+}
+
+.link {
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions > button {
+  flex: 1;
+}
+
+@media (min-width: 861px) and (max-width: 1240px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .back {
+    min-height: 2.75rem;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}

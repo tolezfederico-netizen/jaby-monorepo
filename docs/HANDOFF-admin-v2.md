@@ -8,19 +8,22 @@ Las reglas de base de datos, git y despliegue son las de `CLAUDE.md`. Lo que ah�
 
 ## Estado en una línea
 
-**30/12/2026:** pasos 1 (base y menú), 2 (Reservas) y 3 (deshacer) programados en la rama `admin-v2`, más Configuración rehecha y el banner en Vidriera (adelantados a pedido del usuario, que quiso los bloques de Grow). La migración del paso 3 está aplicada y `schema.sql`, regenerado. La rama es local, **sin push**. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
+**30/12/2026:** pasos 1 (base y menú), 2 (Reservas), 3 (deshacer) y 4 (Stock y Productos, con Categorías) programados en la rama `admin-v2`, más Configuración rehecha y el banner en Vidriera (adelantados a pedido del usuario, que quiso los bloques de Grow). Las migraciones de los pasos 3 y 4 están aplicadas y `schema.sql`, regenerado. Todo está commiteado en la rama. La rama es local, **sin push**. Propuesta, maqueta y estilo (**Calma**) aprobados: la maqueta (`docs/mockups/admin-v2.html`, se abre con doble clic, datos inventados) es la referencia de cómo se ve cada pantalla.
 
 ## Próximo paso
 
-El **paso 4, Stock y Productos** (con Categorías): Opus, alto, con SQL que se le muestra antes. La última migración es `20270102000000_undo_order_status.sql`: la nueva necesita un número mayor. No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
+1. **Cerrar el paso 4.** La migración (`20270103000000_stock_loads_and_products.sql`) se aplicó el 30/12/2026 y pasan todas las pruebas. Con la base real se probó crear, cargar stock, deshacer y eliminar. Falta que el usuario mire las pantallas.
+2. El **paso 5, Precios y Vidriera**: Sonnet, medio, sin SQL. Una migración nueva necesita un número mayor al del paso 4.
+
+No publicar ni pushear la rama: crearía vistas previas en Cloudflare y Vercel.
 
 Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/launch.json`; la sesión la inicia el usuario). Si esa página muestra un error de importación después de editar, volver a guardar el archivo que nombra y recargar.
 
 ### Qué dejó el paso 1
 
-- **Menú** en `lib/sections.ts`: secciones, grupos, pestañas y barra del celular salen de ahí. `AdminLayout` pone el título y las pestañas (`SectionHeader`) de todas menos Inicio; al rehacer una sección que necesite un encabezado propio, sacarla de ahí.
+- **Menú** en `lib/sections.ts`: secciones, grupos, pestañas y barra del celular salen de ahí. `AdminLayout` pone el título y las pestañas (`SectionHeader`) de todas menos Inicio, Reservas, Stock y Productos; al rehacer una sección que necesite un encabezado propio, sacarla de ahí.
 - **Arrepentimientos y Categorías** ya son pestañas de Reservas y Productos, con la pantalla y la dirección de siempre.
-- **De paso, hasta que se rehagan:** `/stock` es Productos en "Agotados", `/precios` es Productos con la ventana abierta y `/vidriera`, Contenido Multimedia. Los destacados siguen en Productos.
+- **De paso, hasta el paso 5:** los destacados siguen en Productos.
 - **Número del menú:** `useWaitingOrdersCount` (nuevas y para preparar, sin archivadas). El paso 2 tiene que contar igual. Incluye las abiertas viejas.
 - **Estado de la tienda** al pie del menú y en "Más": `lib/storeState.ts`. Es la frase que va a usar Inicio en el paso 6.
 - **Estilo:** variables en `index.css`. Las pantallas sin rehacer tomaron letra, colores y líneas, pero conservan sus tarjetas y botones chicos. Lo que se fije al pie se apoya en `--bottom-bar`.
@@ -46,6 +49,21 @@ Para verla: `http://localhost:5178/orders` (servidor `admin-v2` de `.claude/laun
 - **No se deshace** una cancelada con pago online: el reembolso puede estar en camino. La ventana lo avisa antes. Tampoco hay límite de tiempo: deshacer una completada vieja cambia los reportes de ese mes.
 - Una archivada primero se desarchiva: la ficha no ofrece volver atrás.
 - Se probó en 375, 1366 y 1920 px con el esquema real en memoria y datos inventados: doble toque, sin stock, sin conexión, pago online y WhatsApp bloqueado. Con la base real, Claude hizo todo el recorrido con una reserva de prueba y la dejó como estaba. **Falta** ahí el stock (esa reserva no lo controla) y un celular de verdad.
+
+### Qué dejó el paso 4
+
+- **Direcciones:** `/stock` (`?tarea=ingreso|mostrador|conteo`), `/stock/movimientos` (`?producto=`), `/products` (`?filter=`, `cat`, `marca`, `orden`, `q`), `/products/nuevo`, `/products/:id` y `/categories`. Los filtros se manejan con `hooks/useListParams.ts`.
+- **SQL** (pruebas en `cargas-stock.test.ts` y `guardar-producto.test.ts`): `save_stock_load` y `undo_stock_load` guardan o deshacen varias cantidades juntas, `save_product` guarda producto y stock en una transacción y `sort_categories` recibe la lista completa. Las dos primeras no se repiten si se reintenta con el mismo id; el alta, tampoco.
+- **Conteo:** se manda lo que se veía al escribir (`seen`). Si entra una reserva en el medio, se descuenta igual. En la ficha, en cambio, un stock que cambió rechaza el guardado y pide revisarlo.
+- **Motivos nuevos** en `stock_movements`: `restock`, `count` y `undo`. Sus nombres están en `getReasonLabel` (`lib/stock.ts`).
+- **Errores** (`toSaveError` en `hooks/useStock.ts`): si la base contestó, es un `RejectedError` y no guardó nada. Si no contestó, no se sabe: Stock deja fijo lo escrito hasta reintentar.
+- **Sin precio no se publica** (falla 16): lo rechazan la pantalla y `save_product`. La planilla y `admin/` no pasan por ahí.
+- **Elegir varios** en Productos se conserva al filtrar: marca, precios y pausar, desde la barra al pie (`styles/bottomBar.module.css`, que sube los avisos para que no la tapen). Las listas usan `styles/rows.module.css`.
+- **Fotos:** al reemplazar una o borrar un producto definitivamente se borra la que no usa nadie (`removeUnusedPhoto`). Una copia comparte la foto del original. Las sueltas de antes siguen en Storage.
+- **"Queda poco"** cuenta lo mismo en Inicio, Stock y Productos (`needsRestock`): incluye los que figuran en 0.
+- **De paso, hasta el paso 5:** `/precios` es una página con el historial y la ventana de siempre. Los elegidos llegan por `state.ids`. Se borraron `StockModal`, `BrandModal` y `CardPrice`.
+- Resuelve las fallas 16 a 22, 24 y 25. La 23 queda para el paso 5.
+- Se probó en 375, 1366 y 1920 px con el esquema real y la migración en memoria, y datos inventados: reintentos con la conexión cortada, una reserva en el medio, deshacer, topes y rechazos. Con la base real, Claude creó un producto pausado con stock, le hizo una carga, la deshizo y lo eliminó: quedó en Eliminados como "PRUEBA paso 4". **Falta** ahí el orden de las categorías, subir y reemplazar una foto y borrar un producto definitivamente (sirve ese), y un celular de verdad.
 
 ### Qué dejó Configuración (adelantada del paso 6)
 

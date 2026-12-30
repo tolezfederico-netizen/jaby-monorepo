@@ -1,7 +1,7 @@
 .toast {
   position: fixed;
   right: 0;
-  bottom: calc(1.5rem + var(--bottom-bar));
+  bottom: calc(1.5rem + var(--bottom-bar) + var(--page-bar, 0rem));
   left: 0;
   z-index: 1100;
   display: flex;
