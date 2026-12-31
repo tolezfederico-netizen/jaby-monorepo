@@ -12,7 +12,7 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1 a 4 hechos; el 5 (videos) está en curso: lista y músicas aprobadas y tomas grabadas; faltan los guiones y exportar. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
+**Estado (31/12/2026):** pasos 1 a 4 hechos; el 5 (videos) está en curso: los 34 exportados y aprobados, salvo el nombre del paquete mayor. **"Completo" pasa a llamarse "Esquina"** (decisión del usuario, 31/12/2026): falta cambiarlo acá, en `CLAUDE.md`, en `docs/INSTALACION.md` y en los videos; en el código queda `completo` como nombre interno. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
 
 Los videos se trabajan en `Desktop\Ventas Tienda Express`: arrancar por su `PAQUETES.md` ("Para seguir en un chat nuevo"). Modelo recomendado: Opus, esfuerzo medio.
 
