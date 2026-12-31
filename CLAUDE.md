@@ -10,7 +10,7 @@ Se vende como **Tienda Express** a comercios de barrio de productos variados: lo
 
 **Tienda renovada (en curso desde el 30/12/2026):** para trabajar en `client/`, leer `docs/HANDOFF-tienda-v2.md`. La maqueta aprobada es `docs/mockups/tienda-v2.html`.
 
-**Paquetes de venta (en curso desde el 31/12/2026):** Vidriera, Mostrador y Completo, cada uno una rama con su código. Antes de tocar algo de eso, leer `docs/PAQUETES.md`. Los importes no van en el repo. A un cliente se le entrega sin historial, con `entrega/entregar.mjs`: un archivo interno nuevo en la raíz se suma a `.gitattributes`.
+**Paquetes de venta (en curso desde el 31/12/2026):** Vidriera, Mostrador y Esquina, cada uno una rama con su código. Antes de tocar algo de eso, leer `docs/PAQUETES.md`. Los importes no van en el repo. A un cliente se le entrega sin historial, con `entrega/entregar.mjs`: un archivo interno nuevo en la raíz se suma a `.gitattributes`.
 
 ## Forma de trabajo con Claude Code
 

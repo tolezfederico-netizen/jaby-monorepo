@@ -6,13 +6,13 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 | Paquete   | Rama                | Sale de             |
 | --------- | ------------------- | ------------------- |
-| Completo  | `master`            | —                   |
+| Esquina   | `master`            | —                   |
 | Mostrador | `paquete/mostrador` | `master`            |
 | Vidriera  | `paquete/vidriera`  | `paquete/mostrador` |
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1 a 4 hechos; el 5 (videos) está en curso: los 34 exportados y aprobados, salvo el nombre del paquete mayor. **"Completo" pasa a llamarse "Esquina"** (decisión del usuario, 31/12/2026): falta cambiarlo acá, en `CLAUDE.md`, en `docs/INSTALACION.md` y en los videos; en el código queda `completo` como nombre interno. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
+**Estado (31/12/2026):** pasos 1 a 4 hechos; el 5 (videos) está en curso: los 34 exportados con el nombre nuevo y música propia, a revisar por el usuario. El paquete mayor **pasó a llamarse Esquina** (antes "Completo"); en el código y las marcas del manual queda `completo` como nombre interno. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
 
 Los videos se trabajan en `Desktop\Ventas Tienda Express`: arrancar por su `PAQUETES.md` ("Para seguir en un chat nuevo"). Modelo recomendado: Opus, esfuerzo medio.
 
@@ -27,21 +27,21 @@ Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes
 
 ## Qué trae cada uno
 
-|                                                                  | Vidriera | Mostrador | Completo |
-| ---------------------------------------------------------------- | :------: | :-------: | :------: |
-| Catálogo, buscador, marcas, favoritos y repetir reserva          |    sí    |    sí     |    sí    |
-| Reservas con estados, seguimiento, aviso y WhatsApp              |    sí    |    sí     |    sí    |
-| Retiro y delivery con sus horarios, pausa y corte por hoy        |    sí    |    sí     |    sí    |
-| Precios por porcentaje, con vista previa y deshacer              |    sí    |    sí     |    sí    |
-| Vidriera (banner, destacados, TikTok e Instagram), +18 y alcohol |    sí    |    sí     |    sí    |
-| Agotado marcado a mano                                           |    sí    |    sí     |    sí    |
-| Stock con cantidades, cargas y movimientos                       |    —     |    sí     |    sí    |
-| Planilla de Excel                                                |    —     |    sí     |    sí    |
-| Reportes y "sin ventas"                                          |    —     |     —     |    sí    |
-| Sección Clientes, historial y su Excel                           |    —     |     —     |    sí    |
-| Botón de arrepentimiento (lo exige la ley si hay delivery)       |    sí    |    sí     |    sí    |
-| Pago online con Mercado Pago                                     |    —     |     —     |    sí    |
-| Portada animada                                                  |    —     |     —     |    sí    |
+|                                                                  | Vidriera | Mostrador | Esquina |
+| ---------------------------------------------------------------- | :------: | :-------: | :-----: |
+| Catálogo, buscador, marcas, favoritos y repetir reserva          |    sí    |    sí     |   sí    |
+| Reservas con estados, seguimiento, aviso y WhatsApp              |    sí    |    sí     |   sí    |
+| Retiro y delivery con sus horarios, pausa y corte por hoy        |    sí    |    sí     |   sí    |
+| Precios por porcentaje, con vista previa y deshacer              |    sí    |    sí     |   sí    |
+| Vidriera (banner, destacados, TikTok e Instagram), +18 y alcohol |    sí    |    sí     |   sí    |
+| Agotado marcado a mano                                           |    sí    |    sí     |   sí    |
+| Stock con cantidades, cargas y movimientos                       |    —     |    sí     |   sí    |
+| Planilla de Excel                                                |    —     |    sí     |   sí    |
+| Reportes y "sin ventas"                                          |    —     |     —     |   sí    |
+| Sección Clientes, historial y su Excel                           |    —     |     —     |   sí    |
+| Botón de arrepentimiento (lo exige la ley si hay delivery)       |    sí    |    sí     |   sí    |
+| Pago online con Mercado Pago                                     |    —     |     —     |   sí    |
+| Portada animada                                                  |    —     |     —     |   sí    |
 
 ## La base es la misma en los tres
 
@@ -98,7 +98,7 @@ Resolver y verificar; después, lo mismo en `paquete/vidriera` con `git merge pa
 
 ## Entregar a un cliente
 
-Los tres paquetes se entregan **sin historial**, también el Completo: el historial guarda todo lo borrado y las decisiones internas. Por eso ninguna rama de este repo se empuja al del cliente (ni las `cliente/*` a este, que es público): se copia con `entrega/entregar.mjs`, que hace un solo commit con los archivos del momento. Lo que no viaja está en `.gitattributes`: `docs/`, `CLAUDE.md`, `TODO.md`, `AUDITORIA.md`, `.claude/`, `pruebas-sql/`, `entrega/` y `scripts/volcar-base.ps1` (apunta a la base de este proyecto). **Un archivo interno nuevo se suma ahí.**
+Los tres paquetes se entregan **sin historial**, también Esquina: el historial guarda todo lo borrado y las decisiones internas. Por eso ninguna rama de este repo se empuja al del cliente (ni las `cliente/*` a este, que es público): se copia con `entrega/entregar.mjs`, que hace un solo commit con los archivos del momento. Lo que no viaja está en `.gitattributes`: `docs/`, `CLAUDE.md`, `TODO.md`, `AUDITORIA.md`, `.claude/`, `pruebas-sql/`, `entrega/` y `scripts/volcar-base.ps1` (apunta a la base de este proyecto). **Un archivo interno nuevo se suma ahí.**
 
 Lo del cliente se cambia **siempre en su rama, acá**, nunca en la carpeta entregada: el script no pisa cambios hechos ahí, pero se niega a seguir.
 
@@ -114,7 +114,7 @@ git switch -c cliente/<comercio> paquete/vidriera
 node entrega/entregar.mjs cliente/<comercio> C:\Users\Garel\Desktop\Clientes\tienda-<comercio>
 ```
 
-3. Antes del primer push, desde esa carpeta: `git log --oneline --all` muestra un solo commit, y `git log --all --oneline -S"ReportsPage"` no devuelve nada (en Vidriera, probar también con `StockPage`; en el Completo no aplica).
+3. Antes del primer push, desde esa carpeta: `git log --oneline --all` muestra un solo commit, y `git log --all --oneline -S"ReportsPage"` no devuelve nada (en Vidriera, probar también con `StockPage`; en Esquina no aplica).
 
 El script no entrega si la rama o la carpeta tienen algo sin commitear, si el último commit de la carpeta no es una entrega o si es una copia del proyecto con su historia. No hace push. El mensaje del commit guarda la "Versión de origen", para saber qué tiene cada comercio.
 
@@ -151,13 +151,13 @@ git cherry-pick <cada commit de la lista, en ese orden>
 Después, entregar la rama nueva en **la misma carpeta**. Desde ahí, esa es la rama del cliente. Si algo suyo se resolvió dentro de un merge y no en un commit propio, no aparece en la lista: pasarlo a mano.
 
 - **De Vidriera a Mostrador:** los productos quedan sin control de stock; se cargan las cantidades de los que quiera controlar, y los marcados agotados siguen así. Si tiene colores propios, sumar el encabezado de la planilla (`admin/src/lib/catalogSheetFile.ts`), que en Vidriera no existe.
-- **A Completo:** Reportes y Clientes ya muestran lo anterior, porque la base lo guardó siempre. La portada pasa a ser la animada (o `VITE_PORTADA=clasica` para dejarla como estaba). Mercado Pago arranca apagado: desplegar `mp-create-preference` y `mp-webhook`, y seguir `PAGO-ONLINE.md`.
+- **A Esquina:** Reportes y Clientes ya muestran lo anterior, porque la base lo guardó siempre. La portada pasa a ser la animada (o `VITE_PORTADA=clasica` para dejarla como estaba). Mercado Pago arranca apagado: desplegar `mp-create-preference` y `mp-webhook`, y seguir `PAGO-ONLINE.md`.
 
 En los dos casos, mandarle el manual del paquete nuevo.
 
 ### Qué se probó (31/12/2026)
 
-En una copia del proyecto, con un cliente inventado y sin tocar GitHub ni Supabase: entrega de Vidriera, un arreglo de `master` que también toca archivos borrados, actualización, y suba a Mostrador y a Completo en la misma carpeta. En cada paso lo entregado es idéntico a la rama menos lo excluido, y el historial de Vidriera no tiene Reportes, Clientes, pago online, portada animada, Stock ni planilla. Lo entregado de cada paquete, instalado desde cero con `npm ci`, pasa tipos y pruebas y compila. Los frenos del script, probados uno por uno.
+En una copia del proyecto, con un cliente inventado y sin tocar GitHub ni Supabase: entrega de Vidriera, un arreglo de `master` que también toca archivos borrados, actualización, y suba a Mostrador y a Esquina en la misma carpeta. En cada paso lo entregado es idéntico a la rama menos lo excluido, y el historial de Vidriera no tiene Reportes, Clientes, pago online, portada animada, Stock ni planilla. Lo entregado de cada paquete, instalado desde cero con `npm ci`, pasa tipos y pruebas y compila. Los frenos del script, probados uno por uno.
 
 Sin probar: una instalación real (push al repo del cliente, Supabase y Cloudflare).
 

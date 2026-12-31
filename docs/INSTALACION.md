@@ -2,14 +2,14 @@
 
 Checklist para quien instala. Se copia una por comercio y se tilda. Para el dueño está [MANUAL-DUENO.md](MANUAL-DUENO.md).
 
-Sirve para los tres paquetes ([PAQUETES.md](PAQUETES.md)). Lo que dice **(Completo)** o **(Mostrador y Completo)** se saltea en los demás. **Paquete de este comercio:** **\_\_**
+Sirve para los tres paquetes ([PAQUETES.md](PAQUETES.md)). Lo que dice **(Esquina)** o **(Mostrador y Esquina)** se saltea en los demás. **Paquete de este comercio:** **\_\_**
 
 **Todavía no se probó de punta a punta en un proyecto nuevo.** El armado de la base (paso 3) está probado solo en la base en memoria de `pruebas-sql/`. En la primera instalación, anotar acá lo que no coincida.
 
 ## 0. Qué pedirle al comercio
 
 - [ ] Nombre tal como se muestra y logo (PNG con fondo transparente o similar). Colores, si quiere los suyos.
-- [ ] **(Completo)** Portada: **animada** (una cuadra que cuenta cómo se reserva; es la que viene) o **clásica** (directo al catálogo). Mostrarle las dos.
+- [ ] **(Esquina)** Portada: **animada** (una cuadra que cuenta cómo se reserva; es la que viene) o **clásica** (directo al catálogo). Mostrarle las dos.
 - [ ] Dirección, barrio, municipio, Instagram y TikTok.
 - [ ] WhatsApp con código de área: ahí llegan las reservas.
 - [ ] Horario de cada día del local y del delivery (hasta 2 franjas por día).
@@ -17,8 +17,8 @@ Sirve para los tres paquetes ([PAQUETES.md](PAQUETES.md)). Lo que dice **(Comple
 - [ ] Email del dueño y de cada persona que vaya a entrar al panel.
 - [ ] Si vende alcohol o cigarrillos, y el horario en que puede vender alcohol (retiro y delivery). **Ciudad y rubro**: en CABA los kioscos no pueden vender alcohol ([CONSULTA-LEGAL.md](CONSULTA-LEGAL.md)).
 - [ ] Razón social o nombre del titular, CUIT, domicilio y correo (obligatorios con delivery o pago online).
-- [ ] **(Completo)** Pago online: si lo quiere, si también para delivery, y una cuenta de Mercado Pago propia del negocio.
-- [ ] Catálogo: categorías y, por producto, nombre, descripción, marca, precio y foto. En Mostrador y Completo, también el stock de los que quiera controlar.
+- [ ] **(Esquina)** Pago online: si lo quiere, si también para delivery, y una cuenta de Mercado Pago propia del negocio.
+- [ ] Catálogo: categorías y, por producto, nombre, descripción, marca, precio y foto. En Mostrador y Esquina, también el stock de los que quiera controlar.
 - [ ] Dominio, si ya tiene o quiere comprar.
 
 ## 1. Cuentas
@@ -28,13 +28,13 @@ Base, hosting, Mercado Pago, Resend y dominio van a nombre del comercio, con vos
 - [ ] Supabase (plan Free). Con Free, el proyecto se pausa sin actividad: lo evita el paso 7.
 - [ ] Cloudflare.
 - [ ] Resend, solo si quiere el aviso de reserva también por email.
-- [ ] **(Completo)** Mercado Pago, solo con pago online.
+- [ ] **(Esquina)** Mercado Pago, solo con pago online.
 
 ## 2. Repo
 
 El código sale de una rama por comercio en este proyecto y se copia **sin historial** a su repo ([PAQUETES.md](PAQUETES.md), "Entregar a un cliente").
 
-- [ ] Acá, la rama del comercio desde su paquete (`paquete/vidriera`, `paquete/mostrador` o `master`, que es el Completo):
+- [ ] Acá, la rama del comercio desde su paquete (`paquete/vidriera`, `paquete/mostrador` o `master`, que es Esquina):
 
 ```powershell
 git switch -c cliente/<comercio> paquete/vidriera
@@ -99,7 +99,7 @@ supabase migration repair --status applied <versiones que imprimió el script>
 supabase functions deploy create-order fetch-media-thumbnail notify-new-order --project-ref <ref>
 ```
 
-- [ ] **(Completo)** Las cinco:
+- [ ] **(Esquina)** Las cinco:
 
 ```powershell
 supabase functions deploy --project-ref <ref>
@@ -121,7 +121,7 @@ Dos proyectos conectados al repo. Entrar por `dash.cloudflare.com/<cuenta>/pages
 | Build watch paths | `client/*`, `shared/*`, `package.json`, `package-lock.json`      | `admin/*`, `shared/*`, `package.json`, `package-lock.json` |
 
 - [ ] Los watch paths se cargan de a uno, y hay que quitar el `*` que viene puesto.
-- [ ] **(Completo)** Si eligió la portada clásica, sumar en la tienda la variable `VITE_PORTADA` con el valor `clasica`. Sin esa variable sale la animada. Se lee al compilar: si se cambia después, hay que volver a desplegar.
+- [ ] **(Esquina)** Si eligió la portada clásica, sumar en la tienda la variable `VITE_PORTADA` con el valor `clasica`. Sin esa variable sale la animada. Se lee al compilar: si se cambia después, hay que volver a desplegar.
 - [ ] Abrir las dos direcciones `*.pages.dev`.
 - [ ] Dominio propio, si hay: agregarlo en el proyecto de Pages (**Custom domains**) antes de crear ningún registro a mano. Tienda en el dominio y admin en `admin.<dominio>`.
 
@@ -129,11 +129,11 @@ Dos proyectos conectados al repo. Entrar por `dash.cloudflare.com/<cuenta>/pages
 
 En el admin publicado, con la tienda todavía desactivada.
 
-- [ ] Configuración: información del local, horarios, delivery y zonas, datos del titular, logo, horario de alcohol (en Horarios) y, en Mostrador y Completo, aviso de stock bajo (en Avisos).
+- [ ] Configuración: información del local, horarios, delivery y zonas, datos del titular, logo, horario de alcohol (en Horarios) y, en Mostrador y Esquina, aviso de stock bajo (en Avisos).
 - [ ] Categorías, marcando las que son para mayores de 18.
 - [ ] Productos. En Vidriera, de a uno: **Duplicar** ahorra tiempo con los parecidos.
-- [ ] **(Mostrador y Completo)** Para muchos: Productos → **Excel** → bajar la planilla, una fila por producto nuevo sin código y subirla. Entran pausados y las fotos se cargan de a una. La planilla no crea categorías.
-- [ ] **(Mostrador y Completo)** Stock → **Conté el local**, los que quiera controlar.
+- [ ] **(Mostrador y Esquina)** Para muchos: Productos → **Excel** → bajar la planilla, una fila por producto nuevo sin código y subirla. Entran pausados y las fotos se cargan de a una. La planilla no crea categorías.
+- [ ] **(Mostrador y Esquina)** Stock → **Conté el local**, los que quiera controlar.
 - [ ] Vidriera: destacados, y banner y videos si los quiere.
 - [ ] Inicio → **Volver a tomar reservas**.
 - [ ] Configuración → **Avisos** → "Avisarme en este dispositivo" desde el celular del dueño, y "Probar". Hacerlo con el dominio definitivo: si cambia, hay que activarlo de nuevo. En Android, revisar que las notificaciones se vean con la pantalla bloqueada. En iPhone (sin probar), antes agregar el panel a la pantalla de inicio desde Safari y abrirlo desde ese ícono.
@@ -144,7 +144,7 @@ En el admin publicado, con la tienda todavía desactivada.
 - [ ] **No** crear la variable `PERMITIR_BACKUP_PUBLICO`.
 - [ ] Actions: correr a mano los tres workflows y que queden en verde.
 
-## 8. Pago online (Completo, opcional)
+## 8. Pago online (Esquina, opcional)
 
 En Vidriera y Mostrador, saltear: `mercadopago_enabled` nace en `false` y no se toca.
 
@@ -169,7 +169,7 @@ Para apagarlo, el mismo `update` con `mercadopago_enabled = false`.
 
 Con la tienda publicada, en celular y PC.
 
-- [ ] La portada (en Completo, la elegida) no nombra nada que el comercio no tenga (delivery, pago online).
+- [ ] La portada (en Esquina, la elegida) no nombra nada que el comercio no tenga (delivery, pago online).
 - [ ] El menú del panel es el del paquete: Vidriera no tiene Stock, Clientes ni Reportes; Mostrador no tiene Clientes ni Reportes.
 - [ ] Carga con nombre, logo, horarios y catálogo, y el enlace compartido por WhatsApp muestra la vista previa.
 - [ ] Reserva con retiro y con delivery: abre WhatsApp **al número del comercio**, llega el aviso al dueño y el seguimiento cambia solo al avanzar la reserva.
