@@ -1,6 +1,6 @@
 # Paquetes de Tienda Express
 
-Definidos el 31/12/2026, tomando el formato de Grow. **Armado: el Mostrador** (rama local `paquete/mostrador`); falta la Vidriera. Los precios y condiciones no van acá (el repo es público): están en la carpeta de ventas.
+Definidos el 31/12/2026, tomando el formato de Grow. **Las dos ramas están armadas** (locales): `paquete/mostrador` y `paquete/vidriera`. Los precios y condiciones no van acá (el repo es público): están en la carpeta de ventas.
 
 Cada paquete es una rama con su propio código: lo que no trae **no está**, no es que esté apagado.
 
@@ -34,7 +34,7 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Qué se saca de cada rama
 
-Lo del Mostrador es lo que se sacó de verdad; lo de la Vidriera está relevado buscando por nombre y se confirma con `npm run typecheck` al armarla.
+Es lo que se sacó de verdad al armar cada rama.
 
 ### `paquete/mostrador` (desde `master`)
 
@@ -51,12 +51,16 @@ Mostrador verificado el 31/12/2026: tipos, lint, las 853 pruebas y los builds; r
 
 ### `paquete/vidriera` (desde `paquete/mostrador`)
 
-| Se saca  | Archivos propios                                                                                                | Dónde además hay que editar                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Stock    | `admin`: `pages/StockPage`, `pages/StockMovementsPage`, `components/StockHeader`, `hooks/useStock`, `lib/stock` | `router`, `lib/sections` (la barra del celular), `ProductPage`, `ProductsPage`, `productList`, Inicio |
-| Planilla | `admin`: `SheetModal`, `useCatalogSheet`, `lib/catalogSheet`, `lib/catalogSheetFile`; `exceljs`                 | `ProductsPage`, `productForm`                                                                         |
+| Se saca  | Archivos propios                                                                                                                                                   | Dónde además hay que editar                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stock    | `admin`: `pages/StockPage`, `pages/StockMovementsPage`, `components/StockHeader`, `hooks/useStock` (lo de errores de guardado pasó a `lib/saveError`), `lib/stock` | `router`, `lib/sections`, `ProductPage`, `ProductsPage` (la columna pasa a ser el interruptor "Hay"), `productList` (sin "Queda poco"), Inicio, Avisos (sin "Stock bajo") |
+| Planilla | `admin`: `SheetModal`, `useCatalogSheet`, `lib/catalogSheet`, `lib/catalogSheetFile`; `exceljs`                                                                    | `ProductsPage`, `PricesHeader`, `productForm`, `pruebas-sql/planilla.test.ts`                                                                                             |
 
-`shared/utils/stock.ts` se queda: decide qué está agotado y con `stock` en null no descuenta nada.
+`shared/utils/stock.ts` se queda: decide qué está agotado, y con `stock` en null no descuenta nada. Por lo mismo la tienda no cambia: sus avisos de cantidad ("Últimas unidades", "No alcanza el stock") nunca aparecen.
+
+Vidriera verificada el 31/12/2026: tipos, lint, 831 pruebas y los builds; recorrido en celular y escritorio contra la base de prueba local con las cantidades vacías.
+
+Las ramas quitan librerías: al volver a `master` desde una de ellas, correr `npm install`.
 
 ## Entregar, actualizar y subir de paquete
 
@@ -69,7 +73,7 @@ Igual que en Grow (`Desktop\Grow`, rama `paquete/mostrador`: `docs/paquetes.md` 
 ## Pasos
 
 1. ~~Rama `paquete/mostrador`~~ (hecha el 31/12/2026).
-2. Rama `paquete/vidriera`, igual.
+2. ~~Rama `paquete/vidriera`~~ (hecha el 31/12/2026).
 3. `entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete.
 4. Manual del dueño e instalación por paquete.
 5. Al final: los videos (ver la carpeta de ventas).
