@@ -12,7 +12,9 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1 a 4 hechos; sigue el 5 (videos), que se trabaja en la carpeta de ventas.
+**Estado (31/12/2026):** pasos 1 a 4 hechos; sigue el 5 (videos). `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
+
+Los videos se trabajan en `Desktop\Ventas Tienda Express`: arrancar por su `PAQUETES.md` ("Para arrancar con los videos"). Modelo recomendado: Opus, esfuerzo medio.
 
 Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes de editar: los documentos y los arreglos van en `master`.
 
@@ -21,6 +23,7 @@ Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes
 - Tres paquetes con el formato de Grow, cada uno una rama con su código.
 - Primero los paquetes; los videos al final, regrabados y editados en horizontal y vertical, como en Grow.
 - Un paso por vez: hacer el que pide y frenar.
+- Los videos se hacen en un chat aparte.
 
 ## Qué trae cada uno
 
