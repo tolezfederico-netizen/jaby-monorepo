@@ -23,7 +23,7 @@ Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes
 - Tres paquetes con el formato de Grow, cada uno una rama con su código.
 - Primero los paquetes; los videos al final, regrabados y editados en horizontal y vertical, como en Grow.
 - Un paso por vez: hacer el que pide y frenar.
-- Los videos se hacen en un chat aparte.
+- Se rehacen **todos** los videos, no solo los de los paquetes: mismo estilo, tienda y panel actuales, funciones nuevas y una música distinta por video. En un chat aparte; el pedido completo está en la carpeta de ventas.
 
 ## Qué trae cada uno
 
