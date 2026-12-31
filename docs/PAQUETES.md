@@ -1,6 +1,6 @@
 # Paquetes de Tienda Express
 
-Definidos el 31/12/2026, tomando el formato de Grow. **Todavía no hay código de paquetes**: este documento dice qué hay que hacer. Los precios y condiciones no van acá (el repo es público): están en la carpeta de ventas.
+Definidos el 31/12/2026, tomando el formato de Grow. **Armado: el Mostrador** (rama local `paquete/mostrador`); falta la Vidriera. Los precios y condiciones no van acá (el repo es público): están en la carpeta de ventas.
 
 Cada paquete es una rama con su propio código: lo que no trae **no está**, no es que esté apagado.
 
@@ -24,7 +24,8 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 | Planilla de Excel                                                |    —     |    sí     |    sí    |
 | Reportes y "sin ventas"                                          |    —     |     —     |    sí    |
 | Sección Clientes, historial y su Excel                           |    —     |     —     |    sí    |
-| Pago online con Mercado Pago y arrepentimiento                   |    —     |     —     |    sí    |
+| Botón de arrepentimiento (lo exige la ley si hay delivery)       |    sí    |    sí     |    sí    |
+| Pago online con Mercado Pago                                     |    —     |     —     |    sí    |
 | Portada animada                                                  |    —     |     —     |    sí    |
 
 ## La base es la misma en los tres
@@ -33,17 +34,20 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Qué se saca de cada rama
 
-Relevado el 31/12/2026 buscando por nombre; al armar cada rama, confirmar con `npm run typecheck` qué más cae.
+Lo del Mostrador es lo que se sacó de verdad; lo de la Vidriera está relevado buscando por nombre y se confirma con `npm run typecheck` al armarla.
 
 ### `paquete/mostrador` (desde `master`)
 
-| Se saca         | Archivos propios                                                                                                                                                                  | Dónde además hay que editar                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reportes        | `admin`: `pages/ReportsPage`, `hooks/useReports`, `lib/reports`                                                                                                                   | `router`, `lib/sections`, `AdminLayout`, **Inicio** (`HomePage` muestra ventas), `useOrders`                                                |
-| Clientes        | `admin`: `pages/CustomersPage`, `pages/CustomerPage`, `hooks/useCustomers`, `lib/customers`, `lib/customersFile`                                                                  | `router`, `lib/sections`. "Borrar los datos" pasa a la reserva (`OrderPage`). La casilla de publicidad sale del checkout y de `/privacidad` |
-| Pago online     | `client`: `PendingPaymentSync`, `lib/onlinePayment`, `hooks/usePendingPayment`, `hooks/useStartPayment`. `admin`: `ResolvePaymentButton`, `hooks/usePayments`, `lib/orderPayment` | Checkout, seguimiento, `OrderInProgress`, textos de portada, `Footer`, Términos, estados y avisos del panel                                 |
-| Arrepentimiento | `client`: `pages/WithdrawalPage`, `hooks/useRequestWithdrawal`. `admin`: `pages/WithdrawalsPage`, `hooks/useWithdrawals`                                                          | `router` de las dos apps, `Footer`, Términos, `OrdersHeader`                                                                                |
-| Portada animada | `client/src/home/` (menos lo que use el seguimiento: `Cuadra`), `pages/HomePage`                                                                                                  | `lib/storefront` queda fijo en clásica; enlaces a `CATALOG_PATH`                                                                            |
+| Se saca         | Archivos propios                                                                                                                                                                   | Dónde además hay que editar                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reportes        | `admin`: `pages/ReportsPage`, `hooks/useReports`, `lib/reports`                                                                                                                    | `router`, `lib/sections`, `AdminLayout`, **Inicio** (`HomePage` muestra ventas), `useOrders`                                                |
+| Clientes        | `admin`: `pages/CustomersPage`, `pages/CustomerPage`, `hooks/useCustomers`, `lib/customers`, `lib/customersFile`                                                                   | `router`, `lib/sections`. "Borrar los datos" pasa a la reserva (`OrderPage`). La casilla de publicidad sale del checkout y de `/privacidad` |
+| Pago online     | `client`: `PendingPaymentSync`, `lib/onlinePayment`, `hooks/usePendingPayment`, `hooks/useStartPayment`. `admin`: `ResolvePaymentButton`, `hooks/usePayments`, `lib/orderPayment`  | Checkout, seguimiento, `OrderInProgress`, textos de la tienda, Términos, Privacidad, avisos del panel                                       |
+| Portada animada | `client`: `pages/HomePage`, `pages/StorePage` y de `home/` las escenas (`Barrio`, `Vereda`, `Cuadra`, `HomeScene`, `scrollEngine`). Quedan `StoreHero`, `StoreData` y `storeTexts` | `lib/storefront` (`CATALOG_PATH` es `/`), `router`, `Header`, ficha de producto                                                             |
+
+**Qué se queda aunque sea de algo que se sacó:** las reglas que copian a la base (schemas y tipos de `shared`, `lib/orderStatus`, `orderWait` y los mensajes de `orderMessages` para pago online). Sin pago online no se ejecutan, y tocarlas solo complica bajar arreglos. El botón de arrepentimiento queda en los tres paquetes.
+
+Mostrador verificado el 31/12/2026: tipos, lint, las 853 pruebas y los builds; recorrido en celular y escritorio contra la base de prueba local (`produccion/` en la carpeta de ventas).
 
 ### `paquete/vidriera` (desde `paquete/mostrador`)
 
@@ -64,7 +68,7 @@ Igual que en Grow (`Desktop\Grow`, rama `paquete/mostrador`: `docs/paquetes.md` 
 
 ## Pasos
 
-1. Rama `paquete/mostrador`, con typecheck, tests, lint, builds y recorrido en celular y escritorio.
+1. ~~Rama `paquete/mostrador`~~ (hecha el 31/12/2026).
 2. Rama `paquete/vidriera`, igual.
 3. `entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete.
 4. Manual del dueño e instalación por paquete.
