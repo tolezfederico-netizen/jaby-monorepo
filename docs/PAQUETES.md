@@ -12,9 +12,9 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1 a 4 hechos; el 5 (videos) está en curso: los 34 exportados con el nombre nuevo y música propia, a revisar por el usuario. El paquete mayor **pasó a llamarse Esquina** (antes "Completo"); en el código y las marcas del manual queda `completo` como nombre interno. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real.
+**Estado (31/12/2026):** los cinco pasos están hechos. El paquete mayor **pasó a llamarse Esquina** (antes "Completo"); en el código y las marcas del manual queda `completo` como nombre interno. `master` está en GitHub; las dos ramas de paquete, al día y solo locales. Falta probar una instalación real. Lo que sigue, anotado en la carpeta de ventas y sin empezar: guía de ventas, propuesta en PDF por paquete y contrato.
 
-Los videos se trabajan en `Desktop\Ventas Tienda Express`: arrancar por su `PAQUETES.md` ("Para seguir en un chat nuevo"). Modelo recomendado: Opus, esfuerzo medio.
+El material de venta vive en `Desktop\Ventas Tienda Express`, fuera del repo: arrancar por su `PAQUETES.md`; los videos, por su `LEEME.md`. Modelo recomendado: Sonnet, esfuerzo medio (Opus para el contrato).
 
 Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes de editar: los documentos y los arreglos van en `master`.
 
@@ -23,7 +23,7 @@ Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes
 - Tres paquetes con el formato de Grow, cada uno una rama con su código.
 - Primero los paquetes; los videos al final, regrabados y editados en horizontal y vertical, como en Grow.
 - Un paso por vez: hacer el que pide y frenar.
-- Se rehacen **todos** los videos, no solo los de los paquetes: mismo estilo, tienda y panel actuales, funciones nuevas y una música distinta por video. En un chat aparte; el pedido completo está en la carpeta de ventas.
+- Se rehacen **todos** los videos, no solo los de los paquetes: mismo estilo, tienda y panel actuales, funciones nuevas y una música distinta por video. La música es un tema propio con variaciones, sin derivar de Grow.
 
 ## Qué trae cada uno
 
@@ -171,7 +171,7 @@ Un solo texto para los tres, `docs/MANUAL-DUENO.md`: un comentario al final del 
 2. ~~Rama `paquete/vidriera`~~ (hecha el 31/12/2026).
 3. ~~`entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete~~ (hecho el 31/12/2026).
 4. ~~Manual del dueño e instalación por paquete~~ (hecho el 31/12/2026).
-5. Al final: los videos (ver la carpeta de ventas).
+5. ~~Videos~~ (hechos el 31/12/2026: 17 en horizontal y vertical, en `videos/` de la carpeta de ventas).
 
 ## Probar sin tocar la base publicada
 
