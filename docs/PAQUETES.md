@@ -10,6 +10,18 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 | Mostrador | `paquete/mostrador` | `master`            |
 | Vidriera  | `paquete/vidriera`  | `paquete/mostrador` |
 
+## Para arrancar en un chat nuevo
+
+**Estado (31/12/2026):** pasos 1 y 2 hechos; sigue el 3 (entrega). Modelo recomendado: Opus, esfuerzo alto.
+
+Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes de editar: los documentos y los arreglos van en `master`.
+
+## Decisiones del usuario (31/12/2026)
+
+- Tres paquetes con el formato de Grow, cada uno una rama con su código.
+- Primero los paquetes; los videos al final, regrabados y editados en horizontal y vertical, como en Grow.
+- Un paso por vez: hacer el que pide y frenar.
+
 ## Qué trae cada uno
 
 |                                                                  | Vidriera | Mostrador | Completo |
@@ -77,6 +89,17 @@ Igual que en Grow (`Desktop\Grow`, rama `paquete/mostrador`: `docs/paquetes.md` 
 3. `entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete.
 4. Manual del dueño e instalación por paquete.
 5. Al final: los videos (ver la carpeta de ventas).
+
+## Probar sin tocar la base publicada
+
+`.claude/launch.json` (no se sube) tiene `demo-base` (6098), `demo-client` (6091) y `demo-admin` (6092): usan `produccion/` de la carpeta de ventas y sirven la rama que esté puesta. La base vive en memoria y vuelve a empezar al reiniciarla; se ajusta con `POST /demo/sql` (`{"id":"libre","sql":"..."}`), por ejemplo para abrir los horarios. Trae cantidades cargadas: para probar la Vidriera, dejarlas vacías (desactivando los triggers de `products` en esa base).
+
+## Trampas
+
+- `npm uninstall` en una rama saca la librería de `node_modules`: al volver a `master`, `npm install`.
+- En Windows, `npm run format:check` marca decenas de archivos que no se tocaron: revisar el formato solo de lo cambiado, con `--end-of-line auto`.
+- El `package-lock.json` puede quedar "modificado" solo por saltos de línea (`git diff --ignore-space-at-eol`).
+- La entrega excluiría `docs/`, y ahí está el manual del dueño (`MANUAL-DUENO.md`): resolver en los pasos 3 y 4 cómo le llega, y que nombre solo lo que trae su paquete.
 
 ## Sin decidir
 
