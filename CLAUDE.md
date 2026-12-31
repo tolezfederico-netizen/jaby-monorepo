@@ -10,6 +10,8 @@ Se vende como **Tienda Express** a comercios de barrio de productos variados: lo
 
 **Tienda renovada (en curso desde el 30/12/2026):** para trabajar en `client/`, leer `docs/HANDOFF-tienda-v2.md`. La maqueta aprobada es `docs/mockups/tienda-v2.html`.
 
+**Paquetes de venta (en curso desde el 31/12/2026):** Vidriera, Mostrador y Completo, cada uno una rama con su código. Antes de tocar algo de eso, leer `docs/PAQUETES.md`. Los importes no van en el repo.
+
 ## Forma de trabajo con Claude Code
 
 - **Roles**: Claude analiza, edita, corre lint y build, y se revisa. El usuario aprueba el SQL, corre `supabase db push`, despliega funciones, maneja secrets y credenciales, prueba en el navegador y lanza el push. Claude no usa ni imprime tokens o secretos.
