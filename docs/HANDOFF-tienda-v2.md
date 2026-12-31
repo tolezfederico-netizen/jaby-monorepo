@@ -8,11 +8,13 @@
 
 ## Estado en una línea (31/12/2026)
 
-Las seis etapas aprobadas (commits locales); la 6, el 31/12/2026. Nada pusheado.
+**Publicada el 31/12/2026** (`master` en `fa83ec9`), a pedido del usuario. Cloudflare Pages y Vercel construyeron bien.
 
 ## Próximo paso
 
-Que el usuario pruebe en su celular físico (la rama no está publicada: hace falta abrir el servidor local a la red). Publicar (`tienda-v2` a `master` y push) solo cuando lo pida. Después sigue pendiente la landing ("Próximo paso" de [HANDOFF-renovacion.md](HANDOFF-renovacion.md)), con capturas de la tienda nueva.
+1. Arreglar el encabezado: en la portada animada, con algo en el carrito, el botón del carrito tapa el buscador (115 px a 1024 de ancho, 48 a 1150; a 800 y 1366 no pasa).
+2. Que el usuario pruebe en su celular físico (`antojosexpress.pages.dev`), con una reserva y un pago de punta a punta.
+3. La landing ("Próximo paso" de [HANDOFF-renovacion.md](HANDOFF-renovacion.md)), con capturas de la tienda nueva.
 
 De la etapa 6, corregido: nombre del local cortado a 320 y 768 px, descripciones cortadas en el checkout a 320, foco del teclado perdido al cerrar la ficha (en `ProductSheet` el efecto que anota el foco anterior va primero), lo enfocado tapado por la barra fija, y botones de menos de 24 px. `etapa6.mjs ancho alto puerto [quieto]` recorre las dos versiones (desbordes, textos cortados, teclado, fluidez).
 
@@ -20,7 +22,7 @@ Queda: en la portada animada, la primera bajada tiene algunos cuadros de 100 a 5
 
 De la etapa 5: `lib/orderTracking.ts` decide la escena (`getTrackingScene`), el botón principal (`getTrackingAction`) y el texto del aviso (`getInProgressText`); `Cuadra` recibe `scene`. Esperando el pago y cancelada van sin escena. La persiana es la real del local: cerrado, una reserva lista no ofrece "Cómo llegar". El aviso (`components/OrderInProgress.tsx`) sale de la última reserva o del pago pendiente de este dispositivo y se deja de mostrar a los 3 días. "Repetir" del seguimiento y de "Ver mi última reserva" comparten `hooks/useRepeatOrder.ts`; sin el id del producto (enlace abierto en otro dispositivo) no se adivina entre variantes. Capturas: `etapa5.mjs cel|pc|chico` y `etapa5-extra.mjs` (repetir, avisos, teclado).
 
-Cada push a `master` publica la tienda: no publicar hasta que el usuario lo pida.
+Cada push a `master` publica la tienda.
 
 En la etapa 1 se resolvieron las fallas 1, 2, 3, 6, 7, 9, 10, 12, 13, 14 y 15. Para la 1, **en el celular ya no hay globo de WhatsApp flotante** (queda en "Opciones" y en "Horarios y ubicación"), aprobado el 30/12/2026.
 
