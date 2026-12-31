@@ -12,7 +12,7 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1 y 2 hechos; sigue el 3 (entrega). Modelo recomendado: Opus, esfuerzo alto.
+**Estado (31/12/2026):** pasos 1, 2 y 3 hechos; sigue el 4 (manual del dueño e instalación por paquete). Modelo recomendado: Sonnet, esfuerzo medio.
 
 Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes de editar: los documentos y los arreglos van en `master`.
 
@@ -74,19 +74,93 @@ Vidriera verificada el 31/12/2026: tipos, lint, 831 pruebas y los builds; recorr
 
 Las ramas quitan librerías: al volver a `master` desde una de ellas, correr `npm install`.
 
-## Entregar, actualizar y subir de paquete
+## Bajar un arreglo a los paquetes
 
-Igual que en Grow (`Desktop\Grow`, rama `paquete/mostrador`: `docs/paquetes.md` y `entrega/`), a adaptar acá:
+Los arreglos se hacen siempre en `master` y bajan en cadena: `master` → Mostrador → Vidriera. Nunca al revés ni directo a Vidriera.
 
-- Los arreglos se hacen en `master` y bajan en cadena: `master` → Mostrador → Vidriera. Después de cada merge, mirar los archivos agregados (git no avisa de una función nueva) y borrar lo que no corresponda.
-- Al cliente se le entrega **sin historial** con `entrega/entregar.mjs` (un commit con los archivos del momento; `.gitattributes` excluye `docs/`, `CLAUDE.md`, `.claude/` y `pruebas-*`). En Tienda Express conviene usarlo también para el Completo: el historial tiene decisiones internas.
-- Para subir de paquete: rama nueva desde el paquete de destino y `cherry-pick` de la personalización del cliente, no `merge`.
+```powershell
+git switch paquete/mostrador
+```
+
+```powershell
+git merge master
+```
+
+Resolver y verificar; después, lo mismo en `paquete/vidriera` con `git merge paquete/mostrador`.
+
+- `CONFLICT (modify/delete)`: `master` cambió un archivo que el paquete no tiene. `git rm <archivo>`.
+- `CONFLICT (content)`: quedarse con el arreglo, sin lo que el paquete no trae.
+- **Lo que git no avisa:** una función nueva baja entera, sin choque. Mirar los archivos agregados y borrar lo que no corresponda: `git diff --name-status --diff-filter=A HEAD^1 HEAD`.
+- Verificar con `npm run typecheck`, `npm test` y `npm run build`. `git diff --stat master -- supabase scripts entrega` no tiene que devolver nada.
+
+## Entregar a un cliente
+
+Los tres paquetes se entregan **sin historial**, también el Completo: el historial guarda todo lo borrado y las decisiones internas. Por eso ninguna rama de este repo se empuja al del cliente (ni las `cliente/*` a este, que es público): se copia con `entrega/entregar.mjs`, que hace un solo commit con los archivos del momento. Lo que no viaja está en `.gitattributes`: `docs/`, `CLAUDE.md`, `TODO.md`, `AUDITORIA.md`, `.claude/`, `pruebas-sql/`, `entrega/` y `scripts/volcar-base.ps1` (apunta a la base de este proyecto). **Un archivo interno nuevo se suma ahí.**
+
+Lo del cliente se cambia **siempre en su rama, acá**, nunca en la carpeta entregada: el script no pisa cambios hechos ahí, pero se niega a seguir.
+
+1. Rama del cliente, con su personalización commiteada (`INSTALACION.md`, paso 2). Sale de `paquete/vidriera`, `paquete/mostrador` o `master`:
+
+```powershell
+git switch -c cliente/<comercio> paquete/vidriera
+```
+
+2. Copiarla a una carpeta de afuera del proyecto (la crea el script):
+
+```powershell
+node entrega/entregar.mjs cliente/<comercio> C:\Users\Garel\Desktop\Clientes\tienda-<comercio>
+```
+
+3. Antes del primer push, desde esa carpeta: `git log --oneline --all` muestra un solo commit, y `git log --all --oneline -S"ReportsPage"` no devuelve nada (en Vidriera, probar también con `StockPage`; en el Completo no aplica).
+
+El script no entrega si la rama o la carpeta tienen algo sin commitear, si el último commit de la carpeta no es una entrega o si es una copia del proyecto con su historia. No hace push. El mensaje del commit guarda la "Versión de origen", para saber qué tiene cada comercio.
+
+### Actualizar
+
+Con el arreglo ya bajado al paquete:
+
+```powershell
+git switch cliente/<comercio>
+```
+
+```powershell
+git merge paquete/vidriera
+```
+
+Y entregar en la misma carpeta: agrega un commit con solo lo que cambió. `node_modules` y los `.env.local` de esa carpeta quedan. Si hay migraciones o funciones nuevas (`git show --stat` en la carpeta), van **antes** del push: `INSTALACION.md`, "Mantenimiento".
+
+### Subir de paquete
+
+No se migra la base ni se recarga nada. No sirve `git merge` del paquete más grande: Vidriera sale de Mostrador y git cree que ya lo tiene. Se crea una rama nueva y se le pasa la personalización:
+
+```powershell
+git log --oneline --reverse --no-merges paquete/vidriera..cliente/<comercio>
+```
+
+```powershell
+git switch -c cliente/<comercio>-mostrador paquete/mostrador
+```
+
+```powershell
+git cherry-pick <cada commit de la lista, en ese orden>
+```
+
+Después, entregar la rama nueva en **la misma carpeta**. Desde ahí, esa es la rama del cliente. Si algo suyo se resolvió dentro de un merge y no en un commit propio, no aparece en la lista: pasarlo a mano.
+
+- **De Vidriera a Mostrador:** los productos quedan sin control de stock; se cargan las cantidades de los que quiera controlar, y los marcados agotados siguen así. Si tiene colores propios, sumar el encabezado de la planilla (`admin/src/lib/catalogSheetFile.ts`), que en Vidriera no existe.
+- **A Completo:** Reportes y Clientes ya muestran lo anterior, porque la base lo guardó siempre. La portada pasa a ser la animada (o `VITE_PORTADA=clasica` para dejarla como estaba). Mercado Pago arranca apagado: desplegar `mp-create-preference` y `mp-webhook`, y seguir `PAGO-ONLINE.md`.
+
+### Qué se probó (31/12/2026)
+
+En una copia del proyecto, con un cliente inventado y sin tocar GitHub ni Supabase: entrega de Vidriera, un arreglo de `master` que también toca archivos borrados, actualización, y suba a Mostrador y a Completo en la misma carpeta. En cada paso lo entregado es idéntico a la rama menos lo excluido, y el historial de Vidriera no tiene Reportes, Clientes, pago online, portada animada, Stock ni planilla. Lo entregado de cada paquete, instalado desde cero con `npm ci`, pasa tipos y pruebas y compila. Los frenos del script, probados uno por uno.
+
+Sin probar: una instalación real (push al repo del cliente, Supabase y Cloudflare).
 
 ## Pasos
 
 1. ~~Rama `paquete/mostrador`~~ (hecha el 31/12/2026).
 2. ~~Rama `paquete/vidriera`~~ (hecha el 31/12/2026).
-3. `entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete.
+3. ~~`entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete~~ (hecho el 31/12/2026).
 4. Manual del dueño e instalación por paquete.
 5. Al final: los videos (ver la carpeta de ventas).
 
@@ -99,7 +173,7 @@ Igual que en Grow (`Desktop\Grow`, rama `paquete/mostrador`: `docs/paquetes.md` 
 - `npm uninstall` en una rama saca la librería de `node_modules`: al volver a `master`, `npm install`.
 - En Windows, `npm run format:check` marca decenas de archivos que no se tocaron: revisar el formato solo de lo cambiado, con `--end-of-line auto`.
 - El `package-lock.json` puede quedar "modificado" solo por saltos de línea (`git diff --ignore-space-at-eol`).
-- La entrega excluiría `docs/`, y ahí está el manual del dueño (`MANUAL-DUENO.md`): resolver en los pasos 3 y 4 cómo le llega, y que nombre solo lo que trae su paquete.
+- La entrega excluye `docs/`, y ahí está el manual del dueño (`MANUAL-DUENO.md`), que hoy es el del Completo: resolver en el paso 4 cómo le llega, y que nombre solo lo que trae su paquete.
 
 ## Sin decidir
 

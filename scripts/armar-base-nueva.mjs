@@ -13,6 +13,12 @@ const leer = (ruta) => readFileSync(join(raiz, ruta), 'utf8').replace(/\r\n/g, '
 const SOBRAN =
   /^(\\(un)?restrict |CREATE SCHEMA public;|COMMENT ON SCHEMA public |ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin ).*$/gm
 
+/**
+ * Última migración incluida en supabase/schema.sql. Al regenerar ese archivo, poner acá la última
+ * aplicada. Está acá y no en pruebas-sql/, que no se le entrega al cliente.
+ */
+export const ULTIMA_EN_SCHEMA = '20270104000000'
+
 export function armarSql() {
   return [
     'begin;',
@@ -26,11 +32,9 @@ export function armarSql() {
 
 /** Migraciones que ya están dentro de supabase/schema.sql. */
 export function versionesIncluidas() {
-  const ultima = leer('pruebas-sql/base.ts').match(/ULTIMA_EN_SCHEMA = '(\d+)'/)?.[1]
-  if (!ultima) throw new Error('No encontré ULTIMA_EN_SCHEMA en pruebas-sql/base.ts')
   return readdirSync(join(raiz, 'supabase/migrations'))
     .map((nombre) => nombre.split('_')[0])
-    .filter((version) => version <= ultima)
+    .filter((version) => version <= ULTIMA_EN_SCHEMA)
     .sort()
 }
 

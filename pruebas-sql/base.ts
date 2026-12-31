@@ -2,13 +2,8 @@
 // esa foto. No toca la red ni la base publicada.
 // Límite: acá las migraciones corren como superusuario; en Supabase, `postgres` no lo es.
 import { PGlite, type Transaction } from '@electric-sql/pglite'
+import { ULTIMA_EN_SCHEMA } from '../scripts/armar-base-nueva.mjs'
 import schema from '../supabase/schema.sql?raw'
-
-/**
- * Última migración incluida en supabase/schema.sql. Al regenerar ese archivo, poner acá la última
- * aplicada: las posteriores se corren encima.
- */
-const ULTIMA_EN_SCHEMA = '20270104000000'
 
 /** `authenticated` es un usuario con sesión que no es administrador; `admin`, uno que sí. */
 export type Rol = 'anon' | 'authenticated' | 'admin' | 'service_role'
@@ -102,7 +97,7 @@ export async function aplicarMigracion(db: PGlite, nombre: string) {
     await db.transaction((tx) => tx.exec(migracion.sql.replace(EXTENSIONES, '')))
   } catch (error) {
     throw new Error(
-      `Falló ${nombre}. Si dice "already exists", revisar ULTIMA_EN_SCHEMA en pruebas-sql/base.ts`,
+      `Falló ${nombre}. Si dice "already exists", revisar ULTIMA_EN_SCHEMA en scripts/armar-base-nueva.mjs`,
       { cause: error }
     )
   }

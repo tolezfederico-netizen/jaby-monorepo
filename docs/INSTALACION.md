@@ -30,23 +30,32 @@ Base, hosting, Mercado Pago, Resend y dominio van a nombre del comercio, con vos
 
 ## 2. Repo
 
-- [ ] En GitHub, repo nuevo **privado** `tienda-<comercio>`, sin README.
-- [ ] Desde una copia limpia de `master`:
+El código sale de una rama por comercio en este proyecto y se copia **sin historial** a su repo ([PAQUETES.md](PAQUETES.md), "Entregar a un cliente").
+
+- [ ] Acá, la rama del comercio desde su paquete (`paquete/vidriera`, `paquete/mostrador` o `master`, que es el Completo):
 
 ```powershell
-git clone https://github.com/tolezfederico-netizen/jaby-monorepo.git tienda-comercio
+git switch -c cliente/<comercio> paquete/vidriera
 ```
 
+- [ ] Colores, solo si quiere los suyos: variables `--color-primary*`, `--color-brand-dark*` y `--color-card` en `client/src/index.css` y `admin/src/index.css`; `theme-color` de los dos `index.html`; `admin/public/manifest.webmanifest`, los íconos de `admin/public/` y el encabezado de la planilla (`admin/src/lib/catalogSheetFile.ts`; Vidriera no lo tiene). Commitearlo en esa rama. El nombre y el logo no van en el código: se cargan en el panel.
+- [ ] Copiar la rama a la carpeta del comercio, fuera del proyecto (la crea el script):
+
 ```powershell
-git remote set-url origin https://github.com/<tu-usuario>/tienda-<comercio>.git
+node entrega/entregar.mjs cliente/<comercio> C:\Users\Garel\Desktop\Clientes\tienda-<comercio>
+```
+
+- [ ] En GitHub, repo nuevo **privado** `tienda-<comercio>`, sin README. Desde la carpeta del comercio:
+
+```powershell
+git remote add origin https://github.com/<tu-usuario>/tienda-<comercio>.git
 ```
 
 ```powershell
 git push -u origin master
 ```
 
-- [ ] `npm install` en la carpeta nueva. Desde acá, **todo se hace en esa carpeta**, para no tocar el proyecto de otro comercio.
-- [ ] Colores, solo si quiere los suyos: variables `--color-primary*`, `--color-brand-dark*` y `--color-card` en `client/src/index.css` y `admin/src/index.css`; `theme-color` de los dos `index.html`; `admin/public/manifest.webmanifest`, los íconos de `admin/public/` y el encabezado de la planilla (`admin/src/lib/catalogSheetFile.ts`). El nombre y el logo no van en el código: se cargan en el panel.
+- [ ] `npm install` en esa carpeta. Desde acá, **los comandos se corren ahí**, para no tocar el proyecto de otro comercio. El código no se edita ahí: se cambia en la rama y se vuelve a entregar.
 
 ## 3. Base de datos
 
@@ -163,4 +172,4 @@ Con la tienda publicada, en celular y PC.
 ## Mantenimiento
 
 - Cada mes: que los backups estén en verde y mirar el uso de Supabase (tamaño de la base e imágenes).
-- Para actualizar un comercio, desde su carpeta: traer los cambios de `master` de Tienda Express. Si hay migraciones nuevas, `supabase db push --dry-run` y `supabase db push`; si cambiaron funciones, desplegarlas; recién después, `git push`.
+- Para actualizar un comercio o subirlo de paquete: [PAQUETES.md](PAQUETES.md), "Actualizar" y "Subir de paquete". Después de entregar, desde su carpeta: si hay migraciones nuevas, `supabase db push --dry-run` y `supabase db push`; si cambiaron funciones, desplegarlas; recién después, `git push`.

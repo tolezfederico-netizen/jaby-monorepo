@@ -10,7 +10,7 @@ Se vende como **Tienda Express** a comercios de barrio de productos variados: lo
 
 **Tienda renovada (en curso desde el 30/12/2026):** para trabajar en `client/`, leer `docs/HANDOFF-tienda-v2.md`. La maqueta aprobada es `docs/mockups/tienda-v2.html`.
 
-**Paquetes de venta (en curso desde el 31/12/2026):** Vidriera, Mostrador y Completo, cada uno una rama con su código. Antes de tocar algo de eso, leer `docs/PAQUETES.md`. Los importes no van en el repo.
+**Paquetes de venta (en curso desde el 31/12/2026):** Vidriera, Mostrador y Completo, cada uno una rama con su código. Antes de tocar algo de eso, leer `docs/PAQUETES.md`. Los importes no van en el repo. A un cliente se le entrega sin historial, con `entrega/entregar.mjs`: un archivo interno nuevo en la raíz se suma a `.gitattributes`.
 
 ## Forma de trabajo con Claude Code
 
@@ -62,7 +62,7 @@ Rutas: client `/` (portada animada, `HomePage.tsx`), `/productos` (catálogo, `?
 
 Postgres, Auth (email/clave para admin), Storage (buckets `Productos` y `media-thumbnails`), Realtime, Edge Functions. El plan gratuito pausa el proyecto por inactividad.
 
-- Las migraciones versionadas en `supabase/migrations/` arrancan en septiembre 2026. Foto del esquema `public` completo (tablas, funciones, triggers, RLS, grants) en `supabase/schema.sql`: es referencia, no una migración. Regenerarla con `pg_dump --schema-only --schema=public --no-owner` (PostgreSQL 17, session pooler) después de cambios de DB, y actualizar `ULTIMA_EN_SCHEMA` en `pruebas-sql/base.ts`.
+- Las migraciones versionadas en `supabase/migrations/` arrancan en septiembre 2026. Foto del esquema `public` completo (tablas, funciones, triggers, RLS, grants) en `supabase/schema.sql`: es referencia, no una migración. Regenerarla con `pg_dump --schema-only --schema=public --no-owner` (PostgreSQL 17, session pooler) después de cambios de DB, y actualizar `ULTIMA_EN_SCHEMA` en `scripts/armar-base-nueva.mjs`.
 - Comercio nuevo (`docs/INSTALACION.md`): las migraciones no arrancan de cero; la base se arma con `node scripts/armar-base-nueva.mjs` (`schema.sql` + `scripts/base-nueva-*.sql`). Un bucket, política de Storage, tabla en vivo o tarea de `pg_cron` nueva se suma también en `base-nueva-despues.sql`. El manual del dueño es `docs/MANUAL-DUENO.md`: si cambia una pantalla del panel, revisarlo.
 - **Cambios de DB siempre como migración nueva + `supabase db push`. Nunca SQL directo contra producción** (ya causó una desincronización de historial). El historial está reconciliado desde el 21/10/2026: `db push` funciona; antes de aplicar, `supabase db push --dry-run`.
 - El MCP de Supabase, si está configurado, es de este proyecto (`zeuavbkhpvgxlgkcvwwy`): confirmarlo antes de consultar. Desde el 26/12/2026 tiene **escritura**, a pedido del usuario y solo para esta base de prueba: Claude cambia datos con `execute_sql` cuando el usuario lo pide, mostrando antes el SQL. El esquema sigue yendo por migración. En la base de un cliente, solo lectura. No usar `apply_migration`: registra otra versión y rompe el historial de `db push`. No volcar nombres, teléfonos ni direcciones en el chat.

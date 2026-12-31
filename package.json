@@ -17,7 +17,7 @@
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin && npm exec --workspace=client -- tsc -p ../pruebas-sql",
+    "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=admin && npm exec --workspace=client -- tsc -p ../tsconfig.pruebas.json",
     "test": "vitest run"
   },
   "devDependencies": {

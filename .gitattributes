@@ -1,0 +1,12 @@
+# Lo que no se le entrega a un cliente: `git archive`, que usa entrega/entregar.mjs, lo saltea.
+# Un archivo interno nuevo en la raíz se suma acá. Más en docs/PAQUETES.md.
+/.claude export-ignore
+/docs export-ignore
+/entrega export-ignore
+/pruebas-* export-ignore
+/.gitattributes export-ignore
+/AUDITORIA.md export-ignore
+/CLAUDE.md export-ignore
+/TODO.md export-ignore
+# Apunta a la base de este proyecto
+/scripts/volcar-base.ps1 export-ignore
