@@ -502,12 +502,24 @@ button.contactMenuItem {
   font-weight: 800;
 }
 
-/* Tablet: las columnas parejas no le dejan lugar al nombre; el buscador toma lo que sobra */
-@media (min-width: 768px) and (max-width: 999px) {
+/* Tablet y computadora chica: con columnas parejas no entran el nombre ni las acciones (el
+   carrito se encimaba con el buscador); el buscador toma lo que sobra */
+@media (min-width: 768px) and (max-width: 1399px) {
   .headerInner {
     grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 999px) {
+  .headerInner {
     padding-left: 1rem;
     padding-right: 1rem;
+  }
+
+  /* Con el carrito, "Opciones" queda solo con el ícono para no achicar el buscador */
+  .headerInner:has([data-cart-target]) .actionText,
+  .headerInner:has([data-cart-target]) .contactChevron {
+    display: none;
   }
 }
 

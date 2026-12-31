@@ -8,13 +8,12 @@
 
 ## Estado en una línea (31/12/2026)
 
-**Publicada el 31/12/2026** (`master` en `fa83ec9`), a pedido del usuario. Cloudflare Pages y Vercel construyeron bien.
+**Publicada el 31/12/2026** (`master` en `fa83ec9`), a pedido del usuario. Cloudflare Pages y Vercel construyeron bien. Después se corrigió el carrito encimado con el buscador (de 768 a 1399 px el buscador toma lo que sobra).
 
 ## Próximo paso
 
-1. Arreglar el encabezado: en la portada animada, con algo en el carrito, el botón del carrito tapa el buscador (115 px a 1024 de ancho, 48 a 1150; a 800 y 1366 no pasa).
-2. Que el usuario pruebe en su celular físico (`antojosexpress.pages.dev`), con una reserva y un pago de punta a punta.
-3. La landing ("Próximo paso" de [HANDOFF-renovacion.md](HANDOFF-renovacion.md)), con capturas de la tienda nueva.
+1. Que el usuario pruebe en su celular físico (`antojosexpress.pages.dev`), con una reserva y un pago de punta a punta.
+2. La landing ("Próximo paso" de [HANDOFF-renovacion.md](HANDOFF-renovacion.md)), con capturas de la tienda nueva.
 
 De la etapa 6, corregido: nombre del local cortado a 320 y 768 px, descripciones cortadas en el checkout a 320, foco del teclado perdido al cerrar la ficha (en `ProductSheet` el efecto que anota el foco anterior va primero), lo enfocado tapado por la barra fija, y botones de menos de 24 px. `etapa6.mjs ancho alto puerto [quieto]` recorre las dos versiones (desbordes, textos cortados, teclado, fluidez).
 
