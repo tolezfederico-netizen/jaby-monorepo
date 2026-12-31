@@ -6,13 +6,13 @@
 2. Servidores: `original-client` (animada, puerto 5173) y `original-clasica` (clásica, puerto 5190) de `.claude/launch.json`, que no se versiona. Para la clásica: `VITE_PORTADA=clasica`.
 3. Referencia: `Grow-diseno-1/docs/HANDOFF-tienda-animada.md`, de solo lectura. Adaptar, no copiar: acá el mundo es la cuadra del barrio, no la planta.
 
-## Estado en una línea (30/12/2026)
+## Estado en una línea (31/12/2026)
 
 Las seis etapas aprobadas (commits locales); la 6, el 31/12/2026. Nada pusheado.
 
 ## Próximo paso
 
-Publicar (`tienda-v2` a `master` y push) solo cuando el usuario lo pida.
+Que el usuario pruebe en su celular físico (la rama no está publicada: hace falta abrir el servidor local a la red). Publicar (`tienda-v2` a `master` y push) solo cuando lo pida. Después sigue pendiente la landing ("Próximo paso" de [HANDOFF-renovacion.md](HANDOFF-renovacion.md)), con capturas de la tienda nueva.
 
 De la etapa 6, corregido: nombre del local cortado a 320 y 768 px, descripciones cortadas en el checkout a 320, foco del teclado perdido al cerrar la ficha (en `ProductSheet` el efecto que anota el foco anterior va primero), lo enfocado tapado por la barra fija, y botones de menos de 24 px. `etapa6.mjs ancho alto puerto [quieto]` recorre las dos versiones (desbordes, textos cortados, teclado, fluidez).
 
@@ -76,7 +76,8 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 
 ## Trampas
 
-- Los dos servidores pueden estar ya corriendo: probar el puerto antes de iniciarlos.
+- Los dos servidores pueden estar ya corriendo, o haberse cortado entre una sesión y otra: probar el puerto antes.
+- Los scripts de captura dejan que Chrome elija su puerto (`cdp.mjs`): el número que reciben ya no se usa. Con un puerto fijo, abrir un Chrome detrás de otro fallaba.
 - El recorrido lee sus tramos sobre `--q` (`Barrio.module.css`), no sobre `--p`; los cortes están repetidos en `PHASES` y `STOPS` de `Barrio.tsx`.
 - `Cuadra` usa un id fijo para el degradé del cielo: si se dibuja dos veces en la misma página, hacerlo único.
 
