@@ -40,6 +40,13 @@ function ProductSheet({
     replace: true,
   })
 
+  // Va primero, para anotar dónde estaba el foco. Aparte del resto: que no vuelva a mover el foco cuando cambia onClose
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null
+    sheetRef.current?.focus()
+    return () => previousFocus?.focus()
+  }, [])
+
   // Otro producto en la misma ficha: arriba de todo y sin perder el foco
   useEffect(() => {
     const sheet = sheetRef.current
@@ -47,13 +54,6 @@ function ProductSheet({
     sheet.scrollTop = 0
     if (!sheet.contains(document.activeElement)) sheet.focus()
   }, [product?.id])
-
-  // Aparte del resto: que no vuelva a mover el foco cuando cambia onClose
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null
-    sheetRef.current?.focus()
-    return () => previousFocus?.focus()
-  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

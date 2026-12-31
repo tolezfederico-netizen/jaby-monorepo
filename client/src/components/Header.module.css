@@ -501,3 +501,46 @@ button.contactMenuItem {
   font-size: 0.8125rem;
   font-weight: 800;
 }
+
+/* Tablet: las columnas parejas no le dejan lugar al nombre; el buscador toma lo que sobra */
+@media (min-width: 768px) and (max-width: 999px) {
+  .headerInner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* Celular angosto: logo más chico y "Catálogo" solo, para que entre el nombre */
+@media (max-width: 359px) {
+  .logo,
+  .scrolled .logo {
+    width: 52px;
+    height: 36px;
+  }
+
+  .storeInfo {
+    gap: 0.4rem;
+  }
+
+  .storeName {
+    padding-left: 0;
+    font-size: 1rem;
+  }
+
+  .status {
+    font-size: 0.6875rem;
+  }
+
+  .catalogVerb {
+    display: none;
+  }
+
+  .catalogText::first-letter {
+    text-transform: uppercase;
+  }
+
+  .catalogText {
+    display: inline-block;
+  }
+}

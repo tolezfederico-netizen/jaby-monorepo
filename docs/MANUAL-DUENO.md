@@ -60,6 +60,7 @@ En **Categorías**, cada una dice si es para todos, para mayores de 18 o de bebi
 
 La portada se arma sola con tus destacados, tus categorías y lo que cargues en Configuración: si apagás el delivery, por ejemplo, deja de nombrarlo.
 
+- **Fuera de horario:** el cliente puede ir armando su reserva; el botón le dice cuándo abrís y recién ahí la puede mandar.
 - **Hoy no llego con los envíos:** Inicio → **Cortar el delivery por hoy**. La tienda sigue con retiro y el delivery vuelve solo. Si te arrepentís, **Volver a hacer delivery**.
 - **Cerrar unos días:** Inicio → **Pausar la tienda**. Elegí "Hasta un día" y vuelve sola, o "Hasta que la active yo". Para abrir antes, **Volver a tomar reservas**.
 - **Destacados, banner y videos:** en **Vidriera**. Los videos llevan el enlace de TikTok o Instagram y una imagen que subís vos.

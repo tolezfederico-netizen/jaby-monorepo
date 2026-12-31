@@ -169,6 +169,7 @@
   cursor: pointer;
   padding: 0.25rem;
   margin-left: 0.25rem;
+  min-width: 24px;
 }
 
 .removeBtn:hover {
@@ -780,5 +781,23 @@
 
   .submitButton {
     min-width: 17rem;
+  }
+}
+
+/* Con teclado, lo enfocado no queda detrás de la barra fija del total */
+:global(html):has(.actionBar) {
+  scroll-padding-bottom: 7rem;
+}
+
+/* Celular angosto: foto más chica y la descripción en las líneas que haga falta */
+@media (max-width: 359px) {
+  .cartItemImage {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cartItemDescription {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

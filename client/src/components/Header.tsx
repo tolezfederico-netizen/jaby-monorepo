@@ -385,7 +385,13 @@ function Header({ products, search, onSearchChange, onProductSelect, cart }: Hea
               to={isHome ? CATALOG_PATH : '/'}
               className={`${styles.actionButton} ${styles.catalogButton}`}
             >
-              {isHome ? 'Ver catálogo' : 'Inicio'}
+              {isHome ? (
+                <span className={styles.catalogText}>
+                  <span className={styles.catalogVerb}>Ver </span>catálogo
+                </span>
+              ) : (
+                'Inicio'
+              )}
             </Link>
           )}
         </div>

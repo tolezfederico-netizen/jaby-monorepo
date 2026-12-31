@@ -1708,3 +1708,10 @@
     min-width: 0;
   }
 }
+
+/* Con teclado, lo enfocado no queda detrás del botón de subir ni de la barra de la reserva */
+@media (max-width: 767px) {
+  :global(html):has(.scrollToTop) {
+    scroll-padding-bottom: 8.5rem;
+  }
+}

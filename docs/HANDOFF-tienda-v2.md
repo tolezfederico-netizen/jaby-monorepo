@@ -8,17 +8,15 @@
 
 ## Estado en una línea (30/12/2026)
 
-Etapa 1 aprobada (commit local). Etapa 2 aprobada (commit local). Etapa 3 aprobada el 30/12/2026 (commit local). Etapa 4 aprobada el 30/12/2026 (commit local). Etapa 5 aprobada el 30/12/2026 (commit local). Nada pusheado.
+Las seis etapas aprobadas (commits locales); la 6, el 31/12/2026. Nada pusheado.
 
 ## Próximo paso
 
-Etapa 6: revisión final, en un chat nuevo (Sonnet, esfuerzo medio). Las dos versiones a 320, 375, 1000, 1366 y 1920 px, con movimiento reducido, teclado y fluidez. Lo ya anotado para mirar:
+Publicar (`tienda-v2` a `master` y push) solo cuando el usuario lo pida.
 
-- A 320 px el encabezado de la portada animada corta el nombre del local.
-- Teclado en las portadas de la etapa 4 (el seguimiento ya se probó).
-- Tablet y 1920 px, sin probar en ninguna etapa.
-- Documentos al día: `CLAUDE.md`, `docs/MANUAL-DUENO.md` y `TODO.md`.
-- Le toca al usuario: celular físico, y una reserva y un pago de punta a punta.
+De la etapa 6, corregido: nombre del local cortado a 320 y 768 px, descripciones cortadas en el checkout a 320, foco del teclado perdido al cerrar la ficha (en `ProductSheet` el efecto que anota el foco anterior va primero), lo enfocado tapado por la barra fija, y botones de menos de 24 px. `etapa6.mjs ancho alto puerto [quieto]` recorre las dos versiones (desbordes, textos cortados, teclado, fluidez).
+
+Queda: en la portada animada, la primera bajada tiene algunos cuadros de 100 a 500 ms en Chrome sin ventana (la segunda va fluida y no hay tareas largas de código); mirarlo en un celular real. Le toca al usuario: celular físico, y una reserva y un pago de punta a punta.
 
 De la etapa 5: `lib/orderTracking.ts` decide la escena (`getTrackingScene`), el botón principal (`getTrackingAction`) y el texto del aviso (`getInProgressText`); `Cuadra` recibe `scene`. Esperando el pago y cancelada van sin escena. La persiana es la real del local: cerrado, una reserva lista no ofrece "Cómo llegar". El aviso (`components/OrderInProgress.tsx`) sale de la última reserva o del pago pendiente de este dispositivo y se deja de mostrar a los 3 días. "Repetir" del seguimiento y de "Ver mi última reserva" comparten `hooks/useRepeatOrder.ts`; sin el id del producto (enlace abierto en otro dispositivo) no se adivina entre variantes. Capturas: `etapa5.mjs cel|pc|chico` y `etapa5-extra.mjs` (repetir, avisos, teclado).
 
@@ -95,7 +93,7 @@ Mostrar cada una antes de seguir. Sin cambios de base ni de funciones. Sonnet, e
 
 ## Sin probar
 
-Celular físico, tablet, los 1920 px, y la reserva y el pago de punta a punta. Las portadas de la etapa 4 no se probaron con teclado. El seguimiento se probó solo con reservas simuladas.
+Celular físico, y la reserva y el pago de punta a punta. El seguimiento se probó solo con reservas simuladas.
 
 ## Límites
 

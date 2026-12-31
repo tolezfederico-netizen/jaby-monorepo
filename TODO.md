@@ -4,7 +4,6 @@ Las tareas en orden, con modelo y esfuerzo, están en [docs/PLAN-renovacion.md](
 
 ## Funcionalidad
 
-
 ## Técnico
 
 - [ ] Cargar `xlsx-js-style` recién al exportar: hoy infla el chunk de Clientes del admin (~640 KB).
