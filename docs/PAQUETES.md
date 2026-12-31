@@ -12,7 +12,7 @@ Cada paquete es una rama con su propio código: lo que no trae **no está**, no 
 
 ## Para arrancar en un chat nuevo
 
-**Estado (31/12/2026):** pasos 1, 2 y 3 hechos; sigue el 4 (manual del dueño e instalación por paquete). Modelo recomendado: Sonnet, esfuerzo medio.
+**Estado (31/12/2026):** pasos 1 a 4 hechos; sigue el 5 (videos), que se trabaja en la carpeta de ventas.
 
 Leer `CLAUDE.md` y este archivo. Fijarse en qué rama está parado el repo antes de editar: los documentos y los arreglos van en `master`.
 
@@ -150,18 +150,24 @@ Después, entregar la rama nueva en **la misma carpeta**. Desde ahí, esa es la 
 - **De Vidriera a Mostrador:** los productos quedan sin control de stock; se cargan las cantidades de los que quiera controlar, y los marcados agotados siguen así. Si tiene colores propios, sumar el encabezado de la planilla (`admin/src/lib/catalogSheetFile.ts`), que en Vidriera no existe.
 - **A Completo:** Reportes y Clientes ya muestran lo anterior, porque la base lo guardó siempre. La portada pasa a ser la animada (o `VITE_PORTADA=clasica` para dejarla como estaba). Mercado Pago arranca apagado: desplegar `mp-create-preference` y `mp-webhook`, y seguir `PAGO-ONLINE.md`.
 
+En los dos casos, mandarle el manual del paquete nuevo.
+
 ### Qué se probó (31/12/2026)
 
 En una copia del proyecto, con un cliente inventado y sin tocar GitHub ni Supabase: entrega de Vidriera, un arreglo de `master` que también toca archivos borrados, actualización, y suba a Mostrador y a Completo en la misma carpeta. En cada paso lo entregado es idéntico a la rama menos lo excluido, y el historial de Vidriera no tiene Reportes, Clientes, pago online, portada animada, Stock ni planilla. Lo entregado de cada paquete, instalado desde cero con `npm ci`, pasa tipos y pruebas y compila. Los frenos del script, probados uno por uno.
 
 Sin probar: una instalación real (push al repo del cliente, Supabase y Cloudflare).
 
+## Manual del dueño
+
+Un solo texto para los tres, `docs/MANUAL-DUENO.md`: un comentario al final del renglón dice en qué paquetes va. `entrega/manual.mjs` lo filtra y lo pasa a PDF con el nombre del comercio (`INSTALACION.md`, paso 10); al repo del cliente no va. Si el texto de un paquete nombra algo que no trae, falla `entrega/manual.test.mjs`. Se edita en `master`, como todo.
+
 ## Pasos
 
 1. ~~Rama `paquete/mostrador`~~ (hecha el 31/12/2026).
 2. ~~Rama `paquete/vidriera`~~ (hecha el 31/12/2026).
 3. ~~`entrega/entregar.mjs` y prueba de entrega, actualización y suba de paquete~~ (hecho el 31/12/2026).
-4. Manual del dueño e instalación por paquete.
+4. ~~Manual del dueño e instalación por paquete~~ (hecho el 31/12/2026).
 5. Al final: los videos (ver la carpeta de ventas).
 
 ## Probar sin tocar la base publicada
@@ -173,7 +179,6 @@ Sin probar: una instalación real (push al repo del cliente, Supabase y Cloudfla
 - `npm uninstall` en una rama saca la librería de `node_modules`: al volver a `master`, `npm install`.
 - En Windows, `npm run format:check` marca decenas de archivos que no se tocaron: revisar el formato solo de lo cambiado, con `--end-of-line auto`.
 - El `package-lock.json` puede quedar "modificado" solo por saltos de línea (`git diff --ignore-space-at-eol`).
-- La entrega excluye `docs/`, y ahí está el manual del dueño (`MANUAL-DUENO.md`), que hoy es el del Completo: resolver en el paso 4 cómo le llega, y que nombre solo lo que trae su paquete.
 
 ## Sin decidir
 

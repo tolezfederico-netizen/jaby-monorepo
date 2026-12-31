@@ -6,6 +6,7 @@ export default defineConfig({
       '{client,admin}/src/**/*.test.{ts,tsx}',
       'shared/**/*.test.ts',
       'pruebas-sql/**/*.test.ts',
+      'entrega/**/*.test.mjs',
     ],
     // Valores falsos: importar @jaby/shared crea el cliente de Supabase. Los tests no usan la red.
     env: {
